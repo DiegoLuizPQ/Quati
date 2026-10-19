@@ -25,7 +25,7 @@ test('MFA real: QR code, códigos únicos, confiança e step-up',async({page})=>
  await page.locator('summary').filter({hasText:'Senha'}).first().click();const password=page.locator('form[action="/conta/senha"]');await password.locator('[name=current_password]').fill('minha frase longa e segura 2026');await password.locator('[name=new_password]').fill('outra frase longa segura de teste');await password.evaluate(form=>form.submit());await expect(page.getByRole('alert')).toContainText('Confirme sua senha atual e o código');
  await page.locator('summary').filter({hasText:'Verificação em duas etapas'}).click();const disable=page.locator('form[action="/conta/mfa/desativar"]');await disable.locator('[name=current_password]').fill('minha frase longa e segura 2026');await disable.locator('[name=otp]').fill(codes[1]);await disable.getByRole('button',{name:'Desativar verificação em duas etapas'}).click();await expect(page).toHaveURL(/\/entrar$/);
 });
-test('etapas mantêm foco, permitem voltar e mostram erros junto do formulário',async({page})=>{
+test('etapas mantêm foco, permitem voltar e mostram erros em toast',async({page})=>{
  await page.setViewportSize({width:320,height:740});
  await page.goto('/entrar');await expect(page.locator('#email')).toBeFocused();await expect(page.locator('[name=password]')).toHaveCount(0);await expect(page.locator('[name=otp]')).toHaveCount(0);
  await page.getByLabel('E-mail',{exact:true}).fill('inexistente@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await expect(page.locator('#password')).toBeFocused();
@@ -48,4 +48,24 @@ test('celular carrega CSS, JavaScript e marca com a versão publicada',async({pa
  expect(assets.some(asset=>new URL(asset.url).pathname==='/assets/app.css')).toBe(true);
  expect(assets.some(asset=>new URL(asset.url).pathname==='/assets/app.js')).toBe(true);
  for(const asset of assets){expect(new URL(asset.url).searchParams.get('v')).toBe(release.version);expect(asset.status).toBe(200);}
+});
+test('toast de sucesso não desloca o cartão, pausa na leitura e desaparece',async({page})=>{
+ await page.clock.install();
+ await page.goto('/entrar');const before=await page.locator('.auth-card').boundingBox();
+ await page.goto('/reenviar-confirmacao');await page.getByLabel('E-mail da conta').fill('toast-success@example.test');await page.getByRole('button',{name:'Enviar instruções'}).click();
+ const toast=page.getByRole('status');await expect(toast).toContainText('Se houver uma conta elegível');await expect(page.locator('#main [data-toast]')).toHaveCount(0);
+ const after=await page.locator('.auth-card').boundingBox();expect(after.y).toBeCloseTo(before.y,0);
+ await page.screenshot({path:'var/e2e-results/toast-success-desktop.png',fullPage:true,animations:'disabled'});
+ await toast.hover();await page.clock.fastForward(7000);await expect(toast).toBeVisible();
+ await page.mouse.move(5,5);await page.clock.fastForward(6100);await expect(toast).toHaveCount(0);
+});
+test('toast de erro no celular pode ser fechado pelo teclado e não mostra a seta do e-mail',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.clock.install();
+ await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('toast-error@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Digite sua senha'})).toBeVisible();await expect(page.locator('.identity-chip')).toHaveText('toast-error@example.test');await expect(page.locator('.identity-chip [aria-hidden]')).toHaveCount(0);
+ await page.getByLabel('Senha',{exact:true}).fill('senha incorreta');await page.getByRole('button',{name:'Entrar na minha conta'}).click();
+ const toast=page.getByRole('alert');await expect(toast).toContainText('Não foi possível entrar');
+ await page.screenshot({path:'var/e2e-results/toast-error-mobile.png',fullPage:true,animations:'disabled'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const close=toast.getByRole('button',{name:'Fechar notificação'});await close.focus();await page.clock.fastForward(11000);await expect(toast).toBeVisible();await close.press('Enter');await expect(toast).toHaveCount(0);await expect(page.locator('#password')).toBeFocused();
 });

@@ -1,4 +1,4 @@
-# Evidências da versão 0.1.2
+# Evidências da versão 0.1.3
 
 Validação executada em 19/10/2026, com dados sintéticos, nesta implementação. Não é certificação de segurança ou autorização para produção.
 
@@ -9,7 +9,7 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 ## Resultados
 
 - PHPUnit: **35 testes**, **164 assertions**, aprovados em SQLite (rodada 0.1.2); rodada anterior também validada no MySQL local.
-- Playwright: **8 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
+- Playwright: **10 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
 - Lint PHP, container Symfony e templates Twig verificados; build npm gerado localmente.
 - Auditorias Composer do portal, Composer do OP e npm: nenhum advisory/vulnerabilidade conhecida reportado nas versões instaladas na data da execução.
 - Busca de segredos nos arquivos selecionados para o Git: sem chaves privadas, tokens reconhecíveis ou arquivos de runtime selecionados.
@@ -17,6 +17,12 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 - Verificação sintética dos bancos do portal e do OP: e-mail do fixture ausente em texto simples nos arquivos de banco.
 
 A rodada final foi concluída com os resultados acima. Os testes são reproduzíveis; os logs locais não são versionados porque podem conter dados de fixture, metadados e detalhes de runtime.
+
+## Toasts e tela de senha (0.1.3)
+
+Mensagens de erro e sucesso passam a notificações sobrepostas, sem deslocar o formulário, com botão de fechar e anúncios `alert`/`status`. Sucesso desaparece após 6 segundos e erro após 10; o tempo pausa durante hover, foco de teclado e aba oculta. Fechar pelo teclado devolve foco ao formulário. Sem JavaScript, as mensagens continuam visíveis. Em celular, os toasts aparecem na parte inferior, respeitando a área segura.
+
+Removida a seta decorativa ao lado do e-mail na etapa de senha, preservando troca de e-mail e Voltar. Versão elevada a 0.1.3 e assets compilados entregues no Git. PHPUnit: 35 testes/164 assertions. Playwright: 10 cenários, com pausa, expiração, fechamento por teclado, ausência de deslocamento do cartão e tela móvel.
 
 ## Versionamento de arquivos (0.1.2)
 

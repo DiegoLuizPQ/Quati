@@ -60,3 +60,7 @@ A versão central fica em `backend/src/Release.php`, na constante `Release::VERS
 Ao abrir, navegar ou atualizar a página após a publicação, o navegador recebe URLs novas e busca novamente os assets. Páginas já abertas não são recarregadas à força, preservando formulários em preenchimento. Páginas dinâmicas mantêm `Cache-Control: no-store, private`. Cookies de sessão, preferências de tema e dados locais não são apagados para atualizar assets.
 
 A atualização 0.1.2 não adiciona dependências nem migrations e não exige build no servidor. A limpeza/recriação do cache Symfony faz parte da atualização de cada versão.
+
+## Interface 0.1.3
+
+Toasts substituem mensagens fixas de erro e sucesso; removida a seta ao lado do e-mail na tela de senha. Não há dependências novas ou migrations. CSS e JavaScript já estão compilados e versionados: basta atualizar a branch, limpar/recriar os caches e executar a regressão conforme acima. Não executar build ou commits no servidor para esta atualização.
