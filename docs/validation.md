@@ -1,0 +1,62 @@
+# Evidências da versão 0.1.0
+
+Validação executada em 19/10/2026, com dados sintéticos, nesta implementação. Não é certificação de segurança ou autorização para produção.
+
+## Ambiente
+
+PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões exatas nos locks; MySQL local 8.0.46, SQLite e Chromium 141 pelo Playwright 1.56.1. O mínimo compatível é PHP 8.3; para a infraestrutura final, preferir PHP 8.5 corrigido após teste de compatibilidade e MySQL 8.4 LTS conforme especificação. A versão MySQL 8.4 e browsers adicionais ainda precisam de homologação.
+
+## Resultados
+
+- PHPUnit: **29 testes**, **115 assertions**, aprovados em SQLite e MySQL local.
+- Playwright: **6 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
+- Lint PHP, container Symfony e templates Twig verificados; build npm gerado localmente.
+- Auditorias Composer do portal, Composer do OP e npm: nenhum advisory/vulnerabilidade conhecida reportado nas versões instaladas na data da execução.
+- Busca de segredos nos arquivos selecionados para o Git: sem chaves privadas, tokens reconhecíveis ou arquivos de runtime selecionados.
+- Inspeção visual de login desktop, cadastro móvel e portal escuro: sem overflow horizontal nos tamanhos exercitados.
+- Verificação sintética dos bancos do portal e do OP: e-mail do fixture ausente em texto simples nos arquivos de banco.
+
+A rodada final foi concluída com os resultados acima. Os testes são reproduzíveis; os logs locais não são versionados porque podem conter dados de fixture, metadados e detalhes de runtime.
+
+## Cobertura da matriz SEC da especificação
+
+| ID | Estado e evidência |
+|---|---|
+| SEC-01 | Login correto/incorreto, conta não confirmada e inexistente; respostas genéricas |
+| SEC-02 | Limites persistentes/IP/conta testados; carga de 1.000 tentativas e capacidade concorrente ainda pendentes |
+| SEC-03 | Sessão revogada, ociosa e logout não mantêm acesso; tokens userinfo vinculados também bloqueados |
+| SEC-04 | ID token verificado por biblioteca; issuer/audience/expiração/alg none recusados; ID token não aceito como access token |
+| SEC-05 | S256 com verifier errado, plain, callback indevido, replay e vínculo de browser recusados; state/nonce conferidos no harness RP |
+| SEC-06 | POST sem CSRF/origem indevida recusado; Origin null só com same-origin e CSRF; HTTP não aceita credenciais |
+| SEC-07 | Serviço de revogação não altera sessão alheia; handlers usam o mesmo dono autenticado |
+| SEC-08 | Saída XSS escapada, SQLi não autentica e consultas parametrizadas |
+| SEC-09 | Argon2id, AEAD/AAD, HMAC separado, tokens verificadores e ausência sintética de PII em claro no OP/portal |
+| SEC-10 | Recovery preserva MFA; código reserva e passo TOTP de uso único; confiança não dispensa step-up; recuperação total ainda manual/política pendente |
+| SEC-11 | Sem concessão de tenant/licença no Quati; teste ponta a ponta real com Mutum/Nexora não executado |
+| SEC-12 | Falhas seguras nos limites implementados; indisponibilidade dos consumidores/Mutum reais ainda não exercitada |
+| SEC-13 | Envelope lê chave antiga e escreve na nova; recriptografia em massa e rollover OP operacional pendentes |
+| SEC-14 | Runbook documentado; backup/restauração em infraestrutura final não executados |
+| SEC-15 | CSP sem unsafe-inline no portal, anti-frame, no-store, TLS e cookies verificados |
+| SEC-16 | Chromium local exercitado; WebAuthn não implementado, conformance OpenID e outros browsers pendentes |
+
+## Gates que impedem considerar pronto para produção
+
+1. Conformance OpenID, prompt/max_age/step-up federado e perfil definitivo aprovados; refresh continuará bloqueado até seu ciclo de revogação estar implementado.
+2. Integração real Nexora/Mutum, callbacks, vínculo pessoal/empresarial, múltiplos tenants e negação por licença sem invalidar identidade.
+3. Passkeys para administradores e contas privilegiadas, política de recuperação total de fatores e autenticação operacional dos administradores.
+4. SMTP real, avaliação de fornecedores/região, aviso definitivo de privacidade e processo de atendimento aos titulares.
+5. PHP alvo/MySQL 8.4, capacidade/latência Argon2, observabilidade, TLS/segredos, restauração de backup e RPO/RTO.
+6. Pentest independente e correção dos achados aplicáveis antes do piloto com dados reais.
+
+## Fontes primárias e revisão de dependências
+
+- https://symfony.com/releases/7.4
+- https://symfony.com/doc/7.4/security.html
+- https://simplesamlphp.org/security/
+- https://simplesamlphp.org/docs/contrib_modules/oidc/2-oidc-installation.html
+- https://simplesamlphp.org/docs/contrib_modules/oidc/3-oidc-configuration.html
+- https://simplesamlphp.org/docs/stable/simplesamlphp-customauth.html
+- https://github.com/Spomky-Labs/otphp
+- https://www.php.net/supported-versions.php
+
+Código instalado e locks foram inspecionados. Em especial, a existência de implicit/plain e a persistência nativa de atributos motivaram as restrições e a minimização descritas no ADR-005. Consulte `sbom.json` para inventário exato de versões/licenças. Uma auditoria de pacotes sem advisories não comprova que a integração inteira está livre de vulnerabilidades.

@@ -1,0 +1,12 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+require dirname(__DIR__).'/vendor/autoload.php';
+require dirname(__DIR__).'/config/environment.php';
+$db = App\Service\DatabaseFactory::connect($_SERVER['DATABASE_URL'] ?? getenv('DATABASE_URL') ?: '');
+$config = new Doctrine\Migrations\Configuration\Migration\ConfigurationArray(['migrations_paths' => ['QuatiMigrations' => dirname(__DIR__).'/migrations'],'all_or_nothing' => false,'check_database_platform' => true]);
+$factory = Doctrine\Migrations\DependencyFactory::fromConnection($config, new Doctrine\Migrations\Configuration\Connection\ExistingConnection($db));
+$app = new Symfony\Component\Console\Application('Quati migrations');
+Doctrine\Migrations\Tools\Console\ConsoleRunner::addCommands($app, $factory);
+exit($app->run());

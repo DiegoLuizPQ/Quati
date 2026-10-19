@@ -1,0 +1,17 @@
+security:
+  session_fixation_strategy: migrate
+  providers:
+    quati: { id: App\Security\UserProvider }
+  firewalls:
+    main:
+      lazy: true
+      provider: quati
+      custom_authenticators: [App\Security\LoginAuthenticator]
+      entry_point: App\Security\LoginAuthenticator
+      login_throttling: { max_attempts: 5, interval: '1 minute' }
+      logout:
+        path: /sair
+        target: /entrar
+        enable_csrf: true
+  access_control:
+    - { path: '^/conta', roles: ROLE_USER }

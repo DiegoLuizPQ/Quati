@@ -1,0 +1,46 @@
+# Exemplo: adaptar no contexto http do Nginx.
+limit_req_zone $binary_remote_addr zone=quati_auth:10m rate=5r/s;
+# Excluir query strings dos logs evita guardar codes/state/tokens de links.
+log_format quati_safe '$remote_addr [$time_local] "$request_method $uri" $status $body_bytes_sent';
+
+server {
+    listen 443 ssl;
+    server_name auth.goootech.net;
+    root /srv/quati/public;
+    index index.php;
+    ssl_certificate /etc/letsencrypt/live/auth.goootech.net/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/auth.goootech.net/privkey.pem;
+    client_max_body_size 32k;
+    access_log /var/log/nginx/quati-access.log quati_safe;
+
+    location ~ /\. { deny all; }
+    location = /.well-known/openid-configuration {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /srv/quati/public/oidc/module.php;
+        fastcgi_param SCRIPT_NAME /oidc/module.php;
+        fastcgi_param PATH_INFO /oidc/.well-known/openid-configuration;
+        fastcgi_param HTTPS on;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+    location ~ ^/oidc/module\.php(/.*)$ {
+        limit_req zone=quati_auth burst=20 nodelay;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /srv/quati/public/oidc/module.php;
+        fastcgi_param SCRIPT_NAME /oidc/module.php;
+        fastcgi_param PATH_INFO $1;
+        fastcgi_param HTTPS on;
+        fastcgi_param HTTP_AUTHORIZATION $http_authorization;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+    location /assets/ { try_files $uri =404; }
+    location / { try_files $uri /index.php$is_args$args; }
+    location = /index.php {
+        limit_req zone=quati_auth burst=20 nodelay;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param HTTPS on;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+    location ~ \.php(?:/|$) { return 404; }
+}
+server { listen 80; server_name auth.goootech.net; return 301 https://auth.goootech.net$request_uri; }

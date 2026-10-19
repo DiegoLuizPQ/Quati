@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+/** Deployment policy in front of the upstream OP; token validation/issuance stays in SimpleSAMLphp. */
+final class OidcEntryPolicy
+{
+    public static function allowed(string $path, string $method, array $query, array $body): bool
+    {
+        $routes = ['/oidc/.well-known/openid-configuration' => ['GET'],'/oidc/authorization' => ['GET'],'/oidc/token' => ['POST'],'/oidc/userinfo' => ['GET','POST'],'/oidc/jwks' => ['GET'],'/oidc/end-session' => ['GET','POST'],'/quati/resume' => ['POST'],'/core/postredirect' => ['GET','POST']];
+        if (!isset($routes[$path]) || !in_array($method, $routes[$path], true)) {
+            return false;
+        }
+        if ($path === '/oidc/authorization') {
+            // A resumed native processing-chain state is checked by the upstream OP, not reconstructed here.
+            if (isset($query['AuthState'])) {
+                return is_string($query['AuthState']) && strlen($query['AuthState']) <= 2048;
+            }
+            foreach ($query as $v) {
+                if (!is_string($v)) {
+                    return false;
+                }
+            }
+            if (isset($query['request'],$query['request_uri']) || isset($query['request']) || isset($query['request_uri'])) {
+                return false;
+            }
+            if (($query['response_type'] ?? '') !== 'code' || ($query['code_challenge_method'] ?? '') !== 'S256' || !preg_match('/^[A-Za-z0-9_-]{43}$/', $query['code_challenge'] ?? '')) {
+                return false;
+            }
+            if (strlen($query['state'] ?? '') < 16 || strlen($query['state'] ?? '') > 512 || strlen($query['nonce'] ?? '') < 16 || strlen($query['nonce'] ?? '') > 512) {
+                return false;
+            }
+            $scopes = preg_split('/\s+/', trim($query['scope'] ?? ''));
+            if (!in_array('openid', $scopes, true) || array_diff($scopes, ['openid','email','profile'])) {
+                return false;
+            }
+            if (isset($query['prompt']) && !in_array($query['prompt'], ['none','consent'], true)) {
+                return false;
+            }
+            // prompt=login/max_age require tested step-up propagation; fail closed until that increment.
+            if (isset($query['max_age']) || isset($query['acr_values']) || ($query['response_mode'] ?? 'query') !== 'query') {
+                return false;
+            }
+        }
+        if ($path === '/oidc/token' && ($body['grant_type'] ?? '') !== 'authorization_code') {
+            return false;
+        }
+        return true;
+    }
+    public static function discovery(array $metadata): array
+    {
+        $metadata['response_types_supported'] = ['code'];
+        $metadata['grant_types_supported'] = ['authorization_code'];
+        $metadata['code_challenge_methods_supported'] = ['S256'];
+        $metadata['scopes_supported'] = ['openid','email','profile'];
+        return $metadata;
+    }
+}

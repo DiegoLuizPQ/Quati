@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\EventSubscriber;
+
+use App\Security\User;
+use App\Service\SessionService;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpKernel\Event\{RequestEvent,ResponseEvent};
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\Security\Http\Event\LogoutEvent;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+
+final class SecuritySubscriber implements EventSubscriberInterface
+{
+    public function __construct(private Security $security, private SessionService $sessions, private string $origin)
+    {
+    }
+    public static function getSubscribedEvents(): array
+    {
+        return ['kernel.request' => [['origin',20],['session',-10]],'kernel.response' => ['headers',-100],LogoutEvent::class => 'logout'];
+    }
+    public function origin(RequestEvent $e): void
+    {
+        if (!$e->isMainRequest()) {
+            return;
+        }$r = $e->getRequest();
+        if (!$r->isSecure()) {
+            if (!$r->isMethodSafe()) {
+                throw new \Symfony\Component\HttpKernel\Exception\HttpException(400, 'HTTPS obrigatório.');
+            }
+            $e->setResponse(new RedirectResponse(rtrim($this->origin, '/').$r->getRequestUri(), 301));
+            return;
+        }
+        if (!$r->isMethodSafe()) {
+            if ($r->headers->get('Sec-Fetch-Site') === 'cross-site') {
+                throw new AccessDeniedHttpException('Origem não permitida.');
+            }
+            $o = $r->headers->get('Origin');
+            if ($o !== null && !($o === 'null' && $r->headers->get('Sec-Fetch-Site') === 'same-origin') && !hash_equals(rtrim($this->origin, '/'), $o)) {
+                throw new AccessDeniedHttpException('Origem não permitida.');
+            }
+        }
+        if ($r->getPathInfo() === '/sair' && !$r->isMethod('POST')) {
+            throw new AccessDeniedHttpException('Use o botão de sair.');
+        }
+    }
+    public function session(RequestEvent $e): void
+    {
+        if (!$e->isMainRequest()) {
+            return;
+        }$u = $this->security->getUser();
+        if ($u instanceof User && !$this->sessions->valid($e->getRequest(), $u)) {
+            $e->getRequest()->getSession()->invalidate();
+            $e->setResponse(new RedirectResponse('/entrar'));
+        }
+    }
+    public function logout(LogoutEvent $e): void
+    {
+        $this->sessions->end($e->getRequest());
+    }
+    public function headers(ResponseEvent $e): void
+    {
+        $h = $e->getResponse()->headers;
+        $h->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'");
+        $h->set('Strict-Transport-Security', 'max-age=31536000');
+        $h->set('X-Content-Type-Options', 'nosniff');
+        $h->set('X-Frame-Options', 'DENY');
+        $h->set('Referrer-Policy', 'no-referrer');
+        $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $h->set('Cache-Control', 'no-store, private');
+        $h->set('X-Request-ID', bin2hex(random_bytes(12)));
+        $h->remove('X-Powered-By');
+    }
+}

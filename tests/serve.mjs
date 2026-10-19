@@ -1,0 +1,19 @@
+import {spawn,spawnSync} from 'node:child_process';
+import {randomBytes,generateKeyPairSync} from 'node:crypto';
+import {mkdirSync,readFileSync,rmSync,writeFileSync,chmodSync,renameSync} from 'node:fs';
+import https from 'node:https';import http from 'node:http';import {resolve} from 'node:path';
+mkdirSync('var/e2e',{recursive:true});rmSync('var/cache/dev',{recursive:true,force:true});rmSync('var/e2e/db.sqlite',{force:true});rmSync('var/e2e/op.sqlite',{force:true});
+const run=randomBytes(12).toString('hex');
+const env={...process.env,APP_ENV:'dev',APP_DEBUG:'0',SSO_ENABLED:'1',SSP_SECRET_SALT:randomBytes(32).toString('hex'),SSP_ADMIN_PASSWORD_HASH:'disabled-admin',OIDC_DATABASE_DSN:'sqlite:'+resolve('var/e2e/op-'+run+'.sqlite'),OIDC_DATABASE_USER:'',OIDC_DATABASE_PASSWORD:'',SIMPLESAMLPHP_CONFIG_DIR:resolve('oidc/config'),QUATI_ROOT:resolve('.'),APP_ORIGIN:'https://localhost:18443',APP_SECRET:randomBytes(32).toString('hex'),DATABASE_URL:'sqlite:///'+resolve('var/e2e/db-'+run+'.sqlite'),DATA_KEYS:JSON.stringify({v1:randomBytes(32).toString('base64')}),DATA_ACTIVE_KEY:'v1',MFA_KEYS:JSON.stringify({v1:randomBytes(32).toString('base64')}),MFA_ACTIVE_KEY:'v1',EMAIL_INDEX_KEY:randomBytes(32).toString('base64'),MAILER_DSN:'null://null',MAIL_FROM:'account@example.test',CHECK_BREACHED_PASSWORDS:'0'};
+for(const args of [['bin/migrate','migrations:migrate','--no-interaction'],['tests/seed.php']]){const r=spawnSync('php',args,{env,stdio:'inherit'});if(r.status!==0)process.exit(1);}
+for(const dir of ['cache','log','data','sessions','cert'])mkdirSync('oidc/var/'+dir,{recursive:true});
+const pair=generateKeyPairSync('rsa',{modulusLength:3072,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
+for(const [file,value] of [['oidc_module.key',pair.privateKey],['oidc_module.crt',pair.publicKey]]){const temp='oidc/var/cert/'+file+'.tmp';writeFileSync(temp,value,{mode:0o600});renameSync(temp,'oidc/var/cert/'+file);}
+writeFileSync('var/e2e/client.json',JSON.stringify({client_id:'test-rp',name:'RP de teste',redirect_uris:['https://localhost:18443/rp/callback']}));
+writeFileSync('var/e2e/client-two.json',JSON.stringify({client_id:'test-rp-two',name:'Segundo RP de teste',redirect_uris:['https://localhost:18443/rp-two/callback']}));
+for(const args of [['bin/install-oidc'],['oidc/vendor/simplesamlphp/simplesamlphp/modules/oidc/bin/install.php'],['bin/register-oidc-client','var/e2e/client.json'],['bin/register-oidc-client','var/e2e/client-two.json']]){const r=spawnSync('php',args,{env,stdio:'inherit'});if(r.status!==0)process.exit(1);}
+spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-keyout','var/e2e/test.key','-out','var/e2e/test.crt','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost'],{stdio:'ignore'});
+const php=spawn('php',['-S','127.0.0.1:18080','tests/router.php'],{env,stdio:['ignore','ignore','inherit']});
+const server=https.createServer({key:readFileSync('var/e2e/test.key'),cert:readFileSync('var/e2e/test.crt')},(req,res)=>{const proxy=http.request({hostname:'127.0.0.1',port:18080,path:req.url,method:req.method,headers:req.headers},up=>{res.writeHead(up.statusCode,up.headers);up.pipe(res);});proxy.on('error',()=>{res.writeHead(503);res.end('starting');});req.pipe(proxy);});
+server.listen(18443,'::',()=>console.log('Harness de teste em https://localhost:18443'));
+const stop=()=>{php.kill();server.close();process.exit(0);};process.on('SIGTERM',stop);process.on('SIGINT',stop);

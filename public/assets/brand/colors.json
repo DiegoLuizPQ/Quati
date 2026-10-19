@@ -1,0 +1,42 @@
+{
+  "brand": "Quati",
+  "company": "Goootech",
+  "slug": "quati",
+  "colors": {
+    "primary": "#C46A3B",
+    "primary_dark": "#984A27",
+    "accent": "#E5A578",
+    "text_light": "#153052",
+    "text_dark": "#F5F1EB",
+    "bg_light": "#FFFFFF",
+    "bg_dark": "#0F1724",
+    "neutral": "#F7F2ED",
+    "border_light": "#D9C8BC",
+    "surface_dark": "#182538",
+    "border_dark": "#63738A"
+  },
+  "formats": [
+    "PNG RGBA",
+    "WebP lossless",
+    "ICO"
+  ],
+  "source": "Raster gerado por IA; não é vetor editável.",
+  "typography": {
+    "wordmark": "URW Gothic Demi, letras minúsculas",
+    "interface": "system-ui, sans-serif"
+  },
+  "modes": {
+    "light": {
+      "logo": "site-ready/light/logo.png",
+      "horizontal": "site-ready/light/logo-horizontal.png",
+      "icon": "site-ready/light/icon.png",
+      "favicon": "site-ready/light/favicon.ico"
+    },
+    "dark": {
+      "logo": "site-ready/dark/logo.png",
+      "horizontal": "site-ready/dark/logo-horizontal.png",
+      "icon": "site-ready/dark/icon.png",
+      "favicon": "site-ready/dark/favicon.ico"
+    }
+  }
+}

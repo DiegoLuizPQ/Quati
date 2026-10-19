@@ -1,0 +1,1 @@
+{"client_id":"mutum-web","name":"Mutum","redirect_uris":["https://mutum.goootech.net/oidc/callback"],"secret_env":"MUTUM_OIDC_CLIENT_SECRET"}

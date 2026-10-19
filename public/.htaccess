@@ -1,0 +1,9 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^oidc/module\.php(/.*)?$ - [END]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [END]
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

@@ -1,0 +1,1 @@
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><label>Senha atual<input name="current_password" type="password" autocomplete="current-password" maxlength="1024" required></label>{% if app.user.mfa %}<label>Código do autenticador ou de recuperação<input name="otp" autocomplete="one-time-code" maxlength="32" required></label>{% endif %}

@@ -1,0 +1,28 @@
+{
+  "name": "goootech/quati-oidc-runtime",
+  "description": "Motor OIDC isolado do portal Quati",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.3",
+    "simplesamlphp/simplesamlphp": "^2.5",
+    "simplesamlphp/simplesamlphp-module-oidc": "^6.4.6",
+    "doctrine/dbal": "^4.3",
+    "symfony/dotenv": "7.4.*"
+  },
+  "config": {
+    "allow-plugins": {
+      "simplesamlphp/composer-module-installer": true,
+      "simplesamlphp/composer-xmlprovider-installer": true
+    },
+    "sort-packages": true
+  },
+  "extra": {
+    "simplesamlphp-module-dir": "modules"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\Service\\": "../backend/src/Service/"
+    }
+  }
+}

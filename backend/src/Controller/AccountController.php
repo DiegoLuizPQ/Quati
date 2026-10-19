@@ -1,0 +1,205 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Security\User;
+use App\Service\{AccountService,SessionService,MfaService,Crypto,AbuseLimiter};
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpFoundation\{Request,Response};
+
+#[Route('/conta')]
+final class AccountController extends AbstractController
+{
+    public function __construct(private Connection $db, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private Crypto $crypto, private AbuseLimiter $limiter)
+    {
+    }
+    private function user(): User
+    {
+        $u = $this->getUser();
+        if (!$u instanceof User) {
+            throw $this->createAccessDeniedException();
+        }return $u;
+    }
+    #[Route('', methods:['GET'])] public function overview(Request $r): Response
+    {
+        $u = $this->user();
+        $events = $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]);
+        return $this->render('account.html.twig', ['sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
+    }
+    #[Route('/perfil', methods:['POST'])] public function profile(Request $r): Response
+    {
+        $this->csrf($r);
+        $name = trim((string)$r->request->get('name', ''));
+        if (mb_strlen($name) > 80) {
+            $this->addFlash('error', 'Use até 80 caracteres no nome.');
+            return $this->redirect('/conta');
+        }
+        $u = $this->user();
+        $this->db->update('users', ['name_cipher' => $this->crypto->encrypt($name, 'name:'.$u->id)], ['id' => $u->id]);
+        $this->accounts->audit($u->id, 'profile.updated');
+        $this->addFlash('success', 'Nome atualizado.');
+        return $this->redirect('/conta');
+    }
+    #[Route('/senha', methods:['POST'])] public function password(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+            $this->accounts->changePassword($this->user()->id, (string)$r->request->get('new_password', ''));
+            $r->getSession()->invalidate();
+            return $this->redirect('/entrar');
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+            return $this->redirect('/conta');
+        }
+    }
+    #[Route('/email', methods:['POST'])] public function email(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+            $this->accounts->requestEmailChange($this->user()->id, (string)$r->request->get('new_email', ''));
+            $this->addFlash('success', 'Se o endereço estiver disponível, você receberá um link para confirmar a alteração.');
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+        }return $this->redirect('/conta');
+    }
+    #[Route('/mfa/preparar', methods:['POST'])] public function prepareMfa(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+            if ($this->user()->mfa) {
+                throw new \InvalidArgumentException('A verificação em duas etapas já está ativa.');
+            }$seed = $this->mfa->newSecret();
+            $r->getSession()->set('pending_totp', $this->crypto->encrypt($seed, 'pending:'.$this->user()->id, true));
+            $r->getSession()->set('pending_totp_at', time());
+            return $this->redirect('/conta/mfa/configurar');
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+            return $this->redirect('/conta');
+        }
+    }
+    #[Route('/mfa/configurar', methods:['GET','POST'])] public function setupMfa(Request $r): Response
+    {
+        $u = $this->user();
+        $pending = $r->getSession()->get('pending_totp');
+        if (!is_string($pending) || $r->getSession()->get('pending_totp_at', 0) < time() - 600 || $u->mfa) {
+            $this->addFlash('error', 'Inicie novamente a configuração do autenticador.');
+            return $this->redirect('/conta');
+        }
+        $seed = $this->crypto->decrypt($pending, 'pending:'.$u->id, true);
+        if ($r->isMethod('POST')) {
+            $this->csrf($r);
+            $this->limiter->check('mfa-enroll', $r->getClientIp() ?? 'unknown', $u->id, 5);
+            try {
+                $codes = $this->mfa->enroll($u->id, $seed, (string)$r->request->get('otp', ''));
+                $r->getSession()->invalidate();
+                return $this->render('auth/codes.html.twig', ['codes' => $codes]);
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('error', $e->getMessage());
+            }
+        }
+        return $this->render('auth/mfa.html.twig', ['secret' => $seed,'provisioning' => $this->mfa->provisioning($seed, $u->email)]);
+    }
+    #[Route('/mfa/desativar', methods:['POST'])] public function disableMfa(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+            if (!$this->user()->mfa) {
+                throw new \InvalidArgumentException('O autenticador não está ativo.');
+            }$this->mfa->disable($this->user()->id);
+            $r->getSession()->invalidate();
+            return $this->redirect('/entrar');
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+            return $this->redirect('/conta');
+        }
+    }
+    #[Route('/mfa/codigos', methods:['POST'])] public function recoveryCodes(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+            $u = $this->user();
+            if (!$u->mfa) {
+                throw new \InvalidArgumentException('Ative primeiro o autenticador.');
+            }$codes = $this->db->transactional(function () use ($u) {
+                $this->accounts->credentialsChanged($u->id);
+                $codes = $this->mfa->regenerate($u->id);
+                $this->accounts->audit($u->id, 'mfa.recovery_rotated');
+                $this->accounts->notify($this->db->fetchAssociative('SELECT * FROM users WHERE id = ?', [$u->id]), 'Novos códigos de recuperação foram emitidos no Quati.');
+                return $codes;
+            });
+            $r->getSession()->invalidate();
+            return $this->render('auth/codes.html.twig', ['codes' => $codes]);
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+            return $this->redirect('/conta');
+        }
+    }
+    #[Route('/sessao/{id}/revogar', methods:['POST'])] public function revokeSession(string $id, Request $r): Response
+    {
+        return $this->revoke($r, 'auth_sessions', $id);
+    }
+    #[Route('/dispositivo/{id}/revogar', methods:['POST'])] public function revokeDevice(string $id, Request $r): Response
+    {
+        return $this->revoke($r, 'trusted_devices', $id);
+    }
+    private function revoke(Request $r, string $table, string $id): Response
+    {
+        $this->csrf($r);
+        if (!$this->sessions->revoke($table, $id, $this->user()->id)) {
+            throw $this->createNotFoundException();
+        }$this->addFlash('success', 'Acesso revogado.');
+        return $this->redirect('/conta');
+    }
+    #[Route('/exportar', methods:['POST'])] public function export(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+            return $this->redirect('/conta');
+        }$u = $this->user();
+        $this->accounts->audit($u->id, 'privacy.export');
+        $resp = $this->json(['id' => $u->id,'email' => $u->email,'name' => $u->name,'email_verified' => $u->verified,'mfa_enabled' => $u->mfa,'sessions' => $this->sessions->listing('auth_sessions', $u->id),'trusted_devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC', [$u->id])]);
+        $resp->headers->set('Content-Disposition', 'attachment; filename="quati-meus-dados.json"');
+        return $resp;
+    }
+    #[Route('/exclusao', methods:['POST'])] public function deletion(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+            $u = $this->user();
+            $this->db->insert('privacy_requests', ['id' => AccountService::id(),'user_id' => $u->id,'kind' => 'deletion','status' => 'pending','created_at' => time()]);
+            $this->accounts->audit($u->id, 'privacy.deletion_requested');
+            $this->addFlash('success', 'Solicitação registrada. A Goootech analisará vínculos e obrigações antes da exclusão.');
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+        }return $this->redirect('/conta');
+    }
+    private function proof(Request $r): void
+    {
+        $u = $this->user();
+        $this->limiter->check('step-up', $r->getClientIp() ?? 'unknown', $u->id, 10);
+        $row = $this->db->fetchAssociative('SELECT password_hash FROM users WHERE id = ?', [$u->id]);
+        $p = (string)$r->request->get('current_password', '');
+        if (strlen($p) > 1024 || !password_verify($this->accounts->normalizePassword($p), $row['password_hash']) || ($u->mfa && !$this->mfa->verify($u->id, (string)$r->request->get('otp', '')))) {
+            throw new \InvalidArgumentException('Confirme sua senha atual e o código do autenticador, se ativado.');
+        }
+    }
+    private function csrf(Request $r): void
+    {
+        if (!$this->isCsrfTokenValid('account', $r->request->get('_csrf_token'))) {
+            throw new \Symfony\Component\HttpKernel\Exception\HttpException(403, 'Atualize a página e tente novamente.');
+        }
+    }
+}

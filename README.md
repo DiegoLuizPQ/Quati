@@ -1,5 +1,106 @@
 # Quati
 
-Central de identidade da Goootech. Implementação em desenvolvimento na branch `feature/quati-identity-foundation`.
+Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
 
-PHP, MySQL e OpenID Connect. Identidades pertencem ao Quati; organizações e licenças pertencem ao Mutum.
+**Versão 0.1.0 · homologação.** O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+
+## O que esta versão entrega
+
+- Cadastro mínimo com e-mail, nome opcional e senha; confirmação do endereço por link de uso único.
+- Login pelo Symfony Security, Argon2id, limite de tentativas por IP/conta, respostas neutras e verificação de senhas comprometidas.
+- Recuperação que preserva MFA; troca de e-mail só depois de confirmar o novo endereço; mudanças críticas exigem senha e segundo fator quando ativo.
+- TOTP com QR code local, códigos de reserva de uso único, revogação e notificações cifradas em outbox.
+- Sessões com 30 minutos de inatividade e 12 horas absolutas; encerramento remoto.
+- Navegador confiável opcional por 30 dias absolutos, revogável, sem fingerprint e sem dispensar a senha ou a confirmação de ações sensíveis.
+- Portal responsivo em português, temas claro/escuro, logos, ícones, favicon e cores do Quati.
+- Exportação autenticada de dados, registro de solicitação de exclusão e histórico de segurança.
+- Motor SimpleSAMLphp/OIDC isolado, adaptador de autenticação e perfil externo restrito a Code + PKCE S256. Access tokens de 5 minutos, sem refresh na V1.
+- E-mail/nome cifrados, índice HMAC separado, segredos TOTP com chave própria, trilhas sem credenciais e migrations versionadas.
+
+Quati autentica a pessoa. **Mutum** mantém empresas, contratos, vínculos e licenças. **Nexora e os demais produtos** aplicam permissões internas. Não há tabelas de licenciamento ou compartilhamento de senhas entre esses sistemas.
+
+## Organização
+
+```text
+backend/src/          aplicação, serviços, segurança e controllers
+frontend/             templates Twig, CSS e JavaScript
+public/               único document root; assets compilados e entrada OIDC protegida
+config/               configuração versionada, sem credenciais reais
+migrations/           schema próprio do Quati
+oidc/                composer independente, configuração e módulo adaptador do OP
+tests/               integração, negativos de segurança e navegador real
+docs/                arquitetura, privacidade, aceite, OIDC, instalação e operação
+```
+
+## Instalação em homologação
+
+PHP **8.3+** corrigido, Composer **2.9+**, Node **22+**, MySQL **8.4 LTS** para implantação. Extensões: PDO/MySQL, Sodium, OpenSSL, cURL, intl, mbstring, XML, GMP e BCMath. SQLite é necessário para os testes rápidos. O motor OIDC tem requisitos próprios fixados no seu lockfile.
+
+```bash
+git clone https://github.com/DiegoLuizPQ/Quati.git
+cd Quati
+git switch feature/quati-identity-foundation
+composer install --no-interaction --prefer-dist
+composer install --working-dir=oidc --no-interaction --prefer-dist
+npm ci --ignore-scripts
+npm run build
+php bin/generate-secrets
+```
+
+Edite **`.env` fora do Git**: origem HTTPS, URL de um banco vazio do Quati, SMTP real, remetente e banco próprio do OP. O gerador cria chaves aleatórias diferentes e não as imprime. Ele se recusa a sobrescrever um arquivo existente. `SSO_ENABLED=0` é o padrão até configurar e validar o OP. Não há senha administrativa ou conta de cliente predefinida.
+
+```bash
+php bin/migrate migrations:migrate --no-interaction
+php bin/console cache:clear --env=prod
+php bin/console cache:warmup --env=prod
+```
+
+Aponte o servidor web para **`public/`**, mantenha HTTPS e configure PHP-FPM. Exemplos e permissões em [docs/install.md](docs/install.md). Para habilitar SSO, siga [docs/oidc.md](docs/oidc.md), gere chaves próprias e registre os callbacks reais. Não exponha o diretório `oidc/vendor` por alias: use exclusivamente a entrada controlada `public/oidc/module.php`.
+
+Execute o worker a cada minuto e a limpeza diariamente, com o usuário da aplicação:
+
+```bash
+php bin/console quati:mail:deliver
+php bin/console quati:cleanup
+```
+
+`null://null` descarta mensagens e existe apenas no harness automatizado. Use SMTP com TLS em homologação real e valide SPF/DKIM/DMARC antes do piloto.
+
+## Testes pelo terminal
+
+```bash
+composer validate --strict
+composer validate --working-dir=oidc --strict
+composer audit
+composer audit --working-dir=oidc
+php bin/console lint:container
+php bin/console lint:twig frontend/templates
+vendor/bin/phpunit
+npm audit --audit-level=high
+npm run build
+npx playwright install chromium
+npm test
+```
+
+`npm test` cria uma infraestrutura **local e sintética** com HTTPS, bancos SQLite descartáveis, dois RPs, chaves temporárias e uma conta de fixture. Nunca deve ser apontado a produção. O harness MySQL separado é `node tests/mysql-harness.mjs`; exige `mysqld` e diretório local descartável. Alternativamente, execute `QUATI_TEST_MYSQL_URL=... vendor/bin/phpunit` exclusivamente em um banco de teste cujo nome comece com `quati_test`: as tabelas desse banco são recriadas.
+
+Os testes não dependem do GitHub Actions. [Evidências e limites](docs/validation.md).
+
+## Documentação
+
+- [Instalação e permissões](docs/install.md)
+- [Perfil OIDC e integração dos produtos](docs/oidc.md)
+- [Endpoints e modelo de dados](docs/api.md)
+- [ADRs](docs/adr/001-architecture.md)
+- [Modelo de ameaças](docs/security/threat-model.md)
+- [Inventário de dados](docs/security/data-inventory.md)
+- [Operação, chaves, backup e rollback](docs/operations.md)
+- [Roadmap e gates](docs/roadmap.md)
+- [Validação](docs/validation.md)
+- [Guia da identidade visual](docs/Quati_Guia_Identidade_Visual.pdf)
+
+## Limites desta entrega
+
+Passkeys/WebAuthn, Google/Microsoft, administração web privilegiada, convites de serviço, gestão automática de exclusão e integrações comerciais Mutum ainda não foram entregues. Não existem botões que simulem essas funções. `prompt=login`, `max_age`, ACR e refresh são rejeitados pelo perfil experimental até implementar e testar a propagação de step-up e o ciclo completo de revogação correspondente. Logout central não encerra magicamente uma sessão local de produto: o consumidor precisa aplicar sua política de expiração/consulta.
+
+O teste local não substitui conformance oficial, testes reais nos consumidores, SMTP contratado, MySQL 8.4 na infraestrutura final, restauração de backup, revisão legal, acessibilidade completa e pentest independente. Veja o checklist de liberação antes de utilizar dados de clientes reais.

@@ -1,0 +1,43 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+$root = dirname(__DIR__);
+require $root.'/oidc/vendor/autoload.php';
+require $root.'/config/environment.php';
+if (($argv[1] ?? '') === '' || !is_file($argv[1])) {
+    fwrite(STDERR, "Uso: php bin/register-oidc-client /caminho/client.json\n");
+    exit(1);
+}
+$data = json_decode(file_get_contents($argv[1]), true, 16, JSON_THROW_ON_ERROR);
+if (!preg_match('/^[a-z0-9_-]{3,64}$/', $data['client_id'] ?? '')) {
+    throw new RuntimeException('client_id inválido.');
+}
+$redirects = $data['redirect_uris'] ?? [];
+if (!is_array($redirects) || !$redirects) {
+    throw new RuntimeException('Cadastre callbacks HTTPS exatos.');
+}
+foreach ($redirects as $uri) {
+    if (!is_string($uri) || !filter_var($uri, FILTER_VALIDATE_URL) || parse_url($uri, PHP_URL_SCHEME) !== 'https' || str_contains($uri, '*') || parse_url($uri, PHP_URL_FRAGMENT) || parse_url($uri, PHP_URL_USER) || parse_url($uri, PHP_URL_PASS)) {
+        throw new RuntimeException('Callback inválido.');
+    }
+}
+$secretEnv = $data['secret_env'] ?? null;
+$secret = $secretEnv ? (string)getenv($secretEnv) : '';
+if ($secretEnv && strlen($secret) < 32) {
+    throw new RuntimeException('Configure um segredo de cliente com pelo menos 32 caracteres no ambiente.');
+}
+putenv('SIMPLESAMLPHP_CONFIG_DIR='.$root.'/oidc/config');
+require $root.'/oidc/vendor/simplesamlphp/simplesamlphp/src/_autoload.php';
+$_SERVER['REQUEST_URI'] = '/oidc/module.php/oidc/';
+$_SERVER['SERVER_NAME'] = parse_url($_SERVER['APP_ORIGIN'], PHP_URL_HOST);
+$_SERVER['SERVER_PORT'] = (string)(parse_url($_SERVER['APP_ORIGIN'], PHP_URL_PORT) ?: 443);
+$_SERVER['HTTPS'] = 'on';
+$container = new SimpleSAML\Module\oidc\Services\Container();
+$repository = $container->get(SimpleSAML\Module\oidc\Repositories\ClientRepository::class);
+if ($repository->findById($data['client_id'])) {
+    throw new RuntimeException('Cliente já cadastrado; revisão explícita necessária para alterações.');
+}
+$client = new SimpleSAML\Module\oidc\Entities\ClientEntity($data['client_id'], $secret, $data['name'] ?? $data['client_id'], 'Cliente Goootech registrado por CLI', $redirects, ['openid','email','profile'], true, $secretEnv !== null, 'quati-portal');
+$repository->add($client);
+echo "Cliente cadastrado; nenhum segredo foi impresso.\n";

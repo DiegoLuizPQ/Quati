@@ -1,0 +1,64 @@
+# Integração OIDC — perfil experimental V1
+
+## Motor e limites
+
+SimpleSAMLphp 2.5 + módulo OIDC 6.4, com versões exatas no lock independente. Não há parser JWT, assinatura, verificação de PKCE ou emissão OAuth implementados pelo Quati. O adaptador liga o portal Symfony à fonte oficial de autenticação do SimpleSAMLphp, limita a superfície exposta e vincula artefatos emitidos pela biblioteca à sessão central revogável.
+
+A biblioteca nativa anuncia/aceita recursos mais amplos que a política Quati. Por isso **somente `public/oidc/module.php` deve ser publicado**. A entrada restringe authorization a `code`, PKCE S256, `openid email profile`, state/nonce, callbacks validados pelo OP; bloqueia implicit, refresh, request objects/URIs e administração web. O discovery é obtido do motor e filtrado para refletir esse perfil real. Não publicar o front controller nativo por uma segunda URL.
+
+`prompt=login`, `max_age`, ACR/step-up federado, offline_access e refresh são rejeitados até um incremento com testes específicos. Passkeys não estão implementadas. Os testes locais são uma PoC e não certificação OpenID.
+
+## Habilitação em homologação
+
+1. Instale as dependências dos dois Composers e execute as migrations do Quati.
+2. `php bin/install-oidc` copia o módulo adaptador para a instalação gerenciada pelo Composer, sem editar arquivos de terceiros. Repita após reinstalar vendor.
+3. Configure os valores `OIDC_DATABASE_*`, salt do OP e origem. Gere chaves RSA de pelo menos 3072 bits **no servidor**, em `oidc/var/cert/oidc_module.key` e `oidc_module.crt` (esta última contém a chave pública). Permissões 0600/0640 conforme o usuário do PHP-FPM. A chave privada não deve ser versionada.
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out oidc/var/cert/oidc_module.key
+openssl pkey -in oidc/var/cert/oidc_module.key -pubout -out oidc/var/cert/oidc_module.crt
+chmod 600 oidc/var/cert/oidc_module.key oidc/var/cert/oidc_module.crt
+```
+
+4. Apenas para o ambiente de PoC, ative `SSO_ENABLED=1` e defina o diretório de configuração antes de migrar o banco **nativo** do OP:
+
+```bash
+SIMPLESAMLPHP_CONFIG_DIR="$(pwd)/oidc/config" php oidc/vendor/simplesamlphp/simplesamlphp/modules/oidc/bin/install.php
+```
+
+5. Prepare um JSON de cliente com `client_id`, `name` e `redirect_uris` HTTPS exatas. Exemplos de Nexora e Mutum são modelos; callbacks precisam existir nos produtos. O comando de registro não configura esses produtos.
+
+```bash
+php bin/register-oidc-client docs/clients/nexora.example.json
+```
+
+Se usar `secret_env`, forneça o segredo forte somente no ambiente/cofre. Não o passe em argumentos nem no JSON versionado. **Limite do upstream:** client secrets confidenciais são mantidos pelo OP em sua representação nativa; um dump desse banco exige proteção de infraestrutura (criptografia/segregação) e revisão adicional. O teste local usa clientes públicos com PKCE, trocando tokens exclusivamente no backend do harness. Não presumir hash de client secret onde o motor não o fornece.
+
+6. Valide discovery, JWKS e o fluxo completo pelo endereço HTTPS real. Bloqueie a área administrativa do OP também no servidor. `SSO_ENABLED=0` retorna indisponibilidade sem inventar discovery ou sessão.
+
+## Fluxo e minimização
+
+Produto gera `state`, `nonce` e `code_verifier` em seu backend, persiste a transação server-side e redireciona o navegador ao Quati. O usuário digita credenciais só no Quati. A fonte SSP cria um handoff de 10 minutos, vinculado a um cookie de navegador e estado SSP cifrado. O portal autentica e confirma com CSRF. A prova de retorno usa POST, ticket único de 60 segundos e sessão central ainda válida; não coloca ticket de autenticação em query string.
+
+O OP recebe ID opaco, confirmação do e-mail e metadados internos de sessão. **Não recebe e-mail/nome em texto simples para persistir em suas tabelas.** Quando userinfo é chamado com access token validado pela biblioteca, o adaptador adiciona e-mail/nome somente se os escopos respectivos estiverem autorizados, lendo os campos cifrados do Quati na fronteira de resposta. Esses claims não são gravados novamente no banco do OP.
+
+O adaptador guarda verificadores de authorization codes e identificadores de access tokens, vinculados à sessão e à versão de credenciais. O token endpoint recusa code associado a sessão revogada; userinfo recusa access token cujo vínculo central perdeu validade. ID token usado como bearer em userinfo é recusado. Nenhum JWT é validado apenas por decode.
+
+## Consumidor web / BFF
+
+- Callback compara o state com a transação de uso único guardada no backend.
+- Token exchange via HTTPS usa code_verifier e, se cadastrado, autenticação do cliente.
+- Biblioteca OIDC/JWT mantida valida assinatura/JWKS e alg permitido, issuer exato, audience, expiração/iat/nbf e nonce.
+- `sub` é a chave imutável. Nunca CPF/e-mail como identidade ou tenant_id informado pelo browser como autorização.
+- Tokens ficam no backend; o navegador recebe cookie próprio de sessão do produto.
+- Produto consulta Mutum para vínculo da pessoa com a organização e direitos contratados, e aplica suas permissões internas. Falha do Mutum não cria autorização artificial.
+
+## Logout e revogação
+
+Logout do portal revoga a sessão central. Novas autorizações e chamadas userinfo vinculadas a ela falham. Um access token previamente validado de forma offline pode permanecer utilizável por até 5 minutos; uma sessão local do produto tem política própria. O consumidor deve usar TTL curto e revalidação apropriada; não anunciar logout global imediato até implementar/testar back-channel em todos os produtos. A V1 não aceita refresh e não promete rotação de refresh ainda não implementada.
+
+## PoC reproduzível
+
+`npm test` inicializa um OP real local, dois clientes de teste, chaves temporárias e HTTPS. Testa login inicial, Code+PKCE, validação de ID token com biblioteca, segundo aplicativo sem nova senha, mesma identidade, userinfo com escopo, rejeição de ID token como access token, revogação e replay. Testes adicionais recusam implicit, PKCE plain, callback indevido e refresh. Ainda faltam a suíte oficial OpenID e os consumidores reais.
+
+Fontes primárias consultadas em 19/10/2026: documentação oficial SimpleSAMLphp (OIDC instalação/configuração e custom auth sources); código instalado do módulo OIDC; documentação Symfony Security 7.4; biblioteca OTPHP. Uma instalação sem advisories conhecidos não equivale a conformidade ou pentest.

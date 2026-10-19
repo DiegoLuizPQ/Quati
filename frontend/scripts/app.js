@@ -1,0 +1,8 @@
+import QRCode from 'qrcode';
+const root=document.documentElement;
+let saved=null;try{saved=localStorage.getItem('quati-theme');}catch{}
+root.dataset.theme=['light','dark'].includes(saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.querySelector('[data-theme-toggle]')?.addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('quati-theme',root.dataset.theme);}catch{}});
+for(const button of document.querySelectorAll('[data-password]'))button.addEventListener('click',()=>{const input=document.getElementById(button.dataset.password);if(!input)return;const show=input.type==='password';input.type=show?'text':'password';button.textContent=show?'Ocultar':'Mostrar';button.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');});
+const tokenInput=document.querySelector('[data-token-input]');if(tokenInput){const token=new URLSearchParams(location.hash.slice(1)).get('token');history.replaceState(null,'',location.pathname);if(token&&/^[a-f0-9]{64}$/.test(token))tokenInput.value=token;const valid=/^[a-f0-9]{64}$/.test(tokenInput.value);const button=document.querySelector('[data-token-form] button[type=submit]');if(button)button.disabled=!valid;const message=document.querySelector('[data-token-message]');if(message&&valid)message.textContent='Este link é de uso único. Confirme apenas se você solicitou esta ação.';}
+for(const canvas of document.querySelectorAll('[data-qr]')){QRCode.toCanvas(canvas,canvas.dataset.qr,{width:220,margin:2,color:{dark:'#153052',light:'#FFFFFF'}},()=>{});canvas.removeAttribute('data-qr');}

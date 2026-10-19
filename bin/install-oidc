@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+$root = dirname(__DIR__);
+$base = $root.'/oidc/vendor/simplesamlphp/simplesamlphp';
+if (!is_dir($base)) {
+    fwrite(STDERR, "Execute composer install --working-dir=oidc primeiro.\n");
+    exit(1);
+}
+$source = $root.'/oidc/modules/quati';
+$dest = $base.'/modules/quati';
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $p) {
+    $target = $dest.substr($p->getPathname(), strlen($source));
+    if ($p->isDir()) {
+        if (!is_dir($target)) {
+            mkdir($target, 0755, true);
+        }
+    } else {
+        if (!is_dir(dirname($target))) {
+            mkdir(dirname($target), 0755, true);
+        }copy($p->getPathname(), $target);
+    }
+}
+foreach (['cache','log','data','cert','sessions'] as $dir) {
+    if (!is_dir($root.'/oidc/var/'.$dir)) {
+        mkdir($root.'/oidc/var/'.$dir, 0700, true);
+    }
+}
+echo "Módulo Quati instalado no runtime OIDC. Configure HTTPS, chaves e banco; execute a PoC antes de habilitar em produção.\n";

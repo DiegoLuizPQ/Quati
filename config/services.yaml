@@ -1,0 +1,34 @@
+parameters:
+  app.origin: '%env(APP_ORIGIN)%'
+services:
+  _defaults: { autowire: true, autoconfigure: true }
+  App\:
+    resource: '../backend/src/'
+    exclude: '../backend/src/{Kernel.php,Security/User.php}'
+  Doctrine\DBAL\Connection:
+    factory: ['App\Service\DatabaseFactory', 'connect']
+    arguments: ['%env(DATABASE_URL)%']
+  App\Service\Crypto:
+    arguments:
+      $dataKeys: '%env(json:DATA_KEYS)%'
+      $dataActive: '%env(DATA_ACTIVE_KEY)%'
+      $mfaKeys: '%env(json:MFA_KEYS)%'
+      $mfaActive: '%env(MFA_ACTIVE_KEY)%'
+      $indexKey: '%env(EMAIL_INDEX_KEY)%'
+  App\Service\AccountService:
+    arguments: { $origin: '%app.origin%', $checkBreached: '%env(bool:CHECK_BREACHED_PASSWORDS)%' }
+  Symfony\Component\Mailer\MailerInterface:
+    factory: ['App\Service\MailFactory', 'create']
+    arguments: ['%env(MAILER_DSN)%']
+  App\Command\DeliverMailCommand:
+    arguments: { $from: '%env(MAIL_FROM)%' }
+  App\Service\OidcBridge:
+    arguments: { $enabled: '%env(bool:SSO_ENABLED)%' }
+  App\EventSubscriber\SecuritySubscriber:
+    arguments: { $origin: '%app.origin%' }
+    tags:
+      - { name: kernel.event_listener, event: Symfony\Component\Security\Http\Event\LogoutEvent, method: logout, dispatcher: security.event_dispatcher.main, priority: 128 }
+
+when@test:
+  services:
+    logger: { class: Psr\Log\NullLogger }
