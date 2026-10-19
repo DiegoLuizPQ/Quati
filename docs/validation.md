@@ -1,4 +1,4 @@
-# Evidências da versão 0.1.4
+# Evidências da versão 0.1.5
 
 Validação executada em 19/10/2026, com dados sintéticos, nesta implementação. Não é certificação de segurança ou autorização para produção.
 
@@ -8,8 +8,8 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 
 ## Resultados
 
-- PHPUnit: **40 testes**, **215 assertions**, aprovados em SQLite e MySQL local na rodada 0.1.4.
-- Playwright: **11 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
+- PHPUnit: **41 testes**, **245 assertions**, aprovados em SQLite na rodada 0.1.5; a rodada 0.1.4 (40 testes/215 assertions) também foi validada em MySQL local.
+- Playwright: **12 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
 - Lint PHP, container Symfony e templates Twig verificados; build npm gerado localmente.
 - Auditorias Composer do portal, Composer do OP e npm: nenhum advisory/vulnerabilidade conhecida reportado nas versões instaladas na data da execução.
 - Busca de segredos nos arquivos selecionados para o Git: sem chaves privadas, tokens reconhecíveis ou arquivos de runtime selecionados.
@@ -17,6 +17,14 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 - Verificação sintética dos bancos do portal e do OP: e-mail do fixture ausente em texto simples nos arquivos de banco.
 
 A rodada final foi concluída com os resultados acima. Os testes são reproduzíveis; os logs locais não são versionados porque podem conter dados de fixture, metadados e detalhes de runtime.
+
+## Conta com visual limpo (0.1.5)
+
+Painel baseado na referência visual enviada pelo proprietário, com marca e cores do Quati, cabeçalho compacto, menu lateral, resumo e seis seções independentes. Sem slogans e parágrafos introdutórios; detalhes de uma ação são mostrados ao abrir o controle. Menu expansível em celular, navegação SSR e retornos direcionados à seção relevante.
+
+PHPUnit: 41 testes/245 assertions, com cobertura adicional de renderização das seções, formulários relevantes e rejeição de seção desconhecida. Playwright: 12 cenários. O novo cenário exercita 18 combinações de seção/largura (1440, 390 e 320 pixels), limites de palavras, parágrafos, rolagem horizontal, navegação móvel e tema escuro. Lints de container e 17 templates válidos; CSS compilado. Capturas de desktop claro, mobile e segurança escura revisadas visualmente.
+
+As métricas são limites objetivos de densidade textual; não substituem revisão visual. Critérios em `docs/ui-guidelines.md`.
 
 ## Recuperação de cadastro pendente (0.1.4)
 

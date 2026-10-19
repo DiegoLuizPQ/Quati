@@ -70,3 +70,7 @@ Toasts substituem mensagens fixas de erro e sucesso; removida a seta ao lado do 
 `/recuperar` passa a enviar um link de conclusão para contas cujo e-mail não foi confirmado. Esse link permite definir nova senha e confirmar o endereço no mesmo POST, após validação do token e CSRF. Não exige dependências, build ou migrations: a coluna existente de finalidade do token já comporta `activate`. Usar os comandos de atualização e cache acima. Não alterar `.env`, SMTP, cron, bancos existentes ou configurações de outros sistemas para esta atualização.
 
 Depois de atualizar, testar com uma conta controlada ainda não confirmada: pedir recuperação, aguardar o worker SMTP já configurado e usar o novo link de conclusão, válido por 30 minutos. Links anteriores não são convertidos nesse novo fluxo; solicitar um novo pelo site após atualizar.
+
+## Conta com visual limpo 0.1.5
+
+Branch `feature/quati-conta-visual-limpo`, criada da main consolidada em `b937ad1`. Redesenha a conta com menu lateral, resumo e seções independentes, além de menu expansível em celular. A regressão passa a limitar texto visível e verificar responsividade. Sem dependências novas ou migrations; CSS já compilado e versionado. Atualizar pela branch explícita, recriar os caches e executar os testes; não fazer build/commit/push no servidor. Não mesclar com main sem autorização do proprietário.

@@ -27,8 +27,12 @@ final class AccountController extends AbstractController
     #[Route('', methods:['GET'])] public function overview(Request $r): Response
     {
         $u = $this->user();
-        $events = $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]);
-        return $this->render('account.html.twig', ['sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
+        $section = (string)$r->query->get('secao', 'inicio');
+        if (!in_array($section, ['inicio', 'perfil', 'seguranca', 'dispositivos', 'atividade', 'privacidade'], true)) {
+            return $this->redirect('/conta');
+        }
+        $events = $section === 'atividade' ? $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]) : [];
+        return $this->render('account.html.twig', ['section' => $section, 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
     }
     #[Route('/boas-vindas', methods:['GET','POST'])] public function onboarding(Request $r): Response
     {
@@ -69,13 +73,13 @@ final class AccountController extends AbstractController
         $name = trim((string)$r->request->get('name', ''));
         if (mb_strlen($name) > 80) {
             $this->addFlash('error', 'Use até 80 caracteres no nome.');
-            return $this->redirect('/conta');
+            return $this->redirect('/conta?secao=perfil');
         }
         $u = $this->user();
         $this->db->update('users', ['name_cipher' => $this->crypto->encrypt($name, 'name:'.$u->id)], ['id' => $u->id]);
         $this->accounts->audit($u->id, 'profile.updated');
         $this->addFlash('success', 'Nome atualizado.');
-        return $this->redirect('/conta');
+        return $this->redirect('/conta?secao=perfil');
     }
     #[Route('/senha', methods:['POST'])] public function password(Request $r): Response
     {
@@ -87,7 +91,7 @@ final class AccountController extends AbstractController
             return $this->redirect('/entrar');
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-            return $this->redirect('/conta');
+            return $this->redirect('/conta?secao=seguranca');
         }
     }
     #[Route('/email', methods:['POST'])] public function email(Request $r): Response
@@ -99,7 +103,7 @@ final class AccountController extends AbstractController
             $this->addFlash('success', 'Se o endereço estiver disponível, você receberá um link para confirmar a alteração.');
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-        }return $this->redirect('/conta');
+        }return $this->redirect('/conta?secao=seguranca');
     }
     #[Route('/mfa/preparar', methods:['POST'])] public function prepareMfa(Request $r): Response
     {
@@ -114,7 +118,7 @@ final class AccountController extends AbstractController
             return $this->redirect('/conta/mfa/configurar');
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-            return $this->redirect('/conta');
+            return $this->redirect('/conta?secao=seguranca');
         }
     }
     #[Route('/mfa/configurar', methods:['GET','POST'])] public function setupMfa(Request $r): Response
@@ -155,7 +159,7 @@ final class AccountController extends AbstractController
             return $this->redirect('/entrar');
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-            return $this->redirect('/conta');
+            return $this->redirect('/conta?secao=seguranca');
         }
     }
     #[Route('/mfa/codigos', methods:['POST'])] public function recoveryCodes(Request $r): Response
@@ -177,7 +181,7 @@ final class AccountController extends AbstractController
             return $this->render('auth/codes.html.twig', ['codes' => $codes]);
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-            return $this->redirect('/conta');
+            return $this->redirect('/conta?secao=seguranca');
         }
     }
     #[Route('/sessao/{id}/revogar', methods:['POST'])] public function revokeSession(string $id, Request $r): Response
@@ -194,7 +198,7 @@ final class AccountController extends AbstractController
         if (!$this->sessions->revoke($table, $id, $this->user()->id)) {
             throw $this->createNotFoundException();
         }$this->addFlash('success', 'Acesso revogado.');
-        return $this->redirect('/conta');
+        return $this->redirect('/conta?secao=dispositivos');
     }
     #[Route('/exportar', methods:['POST'])] public function export(Request $r): Response
     {
@@ -203,7 +207,7 @@ final class AccountController extends AbstractController
             $this->proof($r);
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-            return $this->redirect('/conta');
+            return $this->redirect('/conta?secao=privacidade');
         }$u = $this->user();
         $this->accounts->audit($u->id, 'privacy.export');
         $resp = $this->json(['id' => $u->id,'email' => $u->email,'name' => $u->name,'email_verified' => $u->verified,'mfa_enabled' => $u->mfa,'sessions' => $this->sessions->listing('auth_sessions', $u->id),'trusted_devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC', [$u->id])]);
@@ -221,7 +225,7 @@ final class AccountController extends AbstractController
             $this->addFlash('success', 'Solicitação registrada. A Goootech analisará vínculos e obrigações antes da exclusão.');
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-        }return $this->redirect('/conta');
+        }return $this->redirect('/conta?secao=privacidade');
     }
     private function proof(Request $r): void
     {

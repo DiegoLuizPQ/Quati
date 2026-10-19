@@ -233,6 +233,7 @@ final class IdentityTest extends WebTestCase
         $this->user();
         $this->login();
         $this->client->followRedirect();
+        $this->client->request('GET', '/conta?secao=perfil');
         $this->client->submitForm('Salvar nome', ['name' => "<script>alert('x')</script>"]);
         $this->client->followRedirect();
         self::assertStringNotContainsString("<script>alert('x')</script>", $this->client->getResponse()->getContent());
@@ -565,6 +566,25 @@ final class IdentityTest extends WebTestCase
         self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM action_tokens WHERE purpose = ?', ['activate']));
         self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM action_tokens WHERE purpose = ?', ['reset']));
         self::assertSame(2, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+    }
+
+    public function testAccountSectionsAreSeparatedAndOnlyShowRelevantForms(): void
+    {
+        $this->user();
+        $this->login();
+        $this->client->followRedirect();
+        self::assertSelectorCount(3, '.account-tile');
+        self::assertSelectorNotExists('input[name="current_password"]');
+        self::assertSelectorNotExists('input[name="name"]');
+        foreach (['perfil' => 'Dados pessoais', 'seguranca' => 'Segurança', 'dispositivos' => 'Dispositivos', 'atividade' => 'Atividade', 'privacidade' => 'Privacidade'] as $section => $title) {
+            $this->client->request('GET', '/conta?secao='.$section);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', $title);
+            self::assertSelectorExists('[data-account-view="'.$section.'"]');
+            self::assertSelectorExists('.account-nav a[aria-current="page"][href="/conta?secao='.$section.'"]');
+        }
+        $this->client->request('GET', '/conta?secao=invalid');
+        self::assertResponseRedirects('/conta');
     }
 
 }

@@ -42,3 +42,9 @@ Ao concluir, `credentialsChanged` invalida todos os links pendentes, sessões e 
 Tokens são guardados como verificadores SHA-256, e mensagens/links ficam na outbox cifrada. A origem do link vem de `APP_ORIGIN`, não de headers enviados pelo solicitante. Reutilização, finalidade incorreta, expiração, CSRF, senhas inválidas e resposta neutra são cobertos por regressão. A UI de confirmação oferece acesso à recuperação e a tela do link permite solicitar um novo quando necessário.
 
 Referência de revisão: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+
+## Navegação da conta (0.1.5)
+
+`/conta` mostra um resumo compacto. O parâmetro `secao` aceita somente `inicio`, `perfil`, `seguranca`, `dispositivos`, `atividade` e `privacidade`; valor desconhecido volta para `/conta`. A seção selecionada é renderizada no servidor, com navegação acessível também sem JavaScript. Os endpoints POST existentes são mantidos; retornos de edição e validação direcionam à seção da ação.
+
+Diretrizes e limites de texto em `docs/ui-guidelines.md`.

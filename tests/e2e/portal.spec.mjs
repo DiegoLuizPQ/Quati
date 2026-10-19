@@ -7,7 +7,7 @@ test('login, tema, perfil, sessão e logout no navegador real',async({page,conte
  await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);await expect(page.getByRole('heading',{name:'Olá, Cláudio.'})).toBeVisible();
  await page.screenshot({path:'var/e2e-results/account-dark.png',fullPage:true});
  const cookies=await context.cookies();const session=cookies.find(c=>c.name==='__Host-quati_session');expect(session?.secure).toBe(true);expect(session?.httpOnly).toBe(true);expect(session?.sameSite).toBe('Lax');
- await page.getByLabel('Nome de exibição').fill('Cláudio de teste');await page.getByRole('button',{name:'Salvar nome'}).click();await expect(page.getByRole('heading',{name:'Olá, Cláudio de teste.'})).toBeVisible();
+ await page.getByRole('navigation',{name:'Minha conta',exact:true}).getByRole('link',{name:'Dados pessoais',exact:true}).click();await page.getByLabel('Nome de exibição').fill('Cláudio de teste');await page.getByRole('button',{name:'Salvar nome'}).click();await expect(page.getByLabel('Nome de exibição')).toHaveValue('Cláudio de teste');await page.goto('/conta');await expect(page.getByRole('heading',{name:'Olá, Cláudio de teste.'})).toBeVisible();
  await page.getByRole('button',{name:'Sair ↗'}).click();await expect(page).toHaveURL(/\/entrar$/);await page.goto('/conta');await expect(page).toHaveURL(/\/entrar$/);expect(errors).toEqual([]);
 });
 test('layout móvel sem rolagem horizontal e cadastro com resposta neutra',async({page})=>{
@@ -17,12 +17,12 @@ test('layout móvel sem rolagem horizontal e cadastro com resposta neutra',async
 test('MFA real: QR code, códigos únicos, confiança e step-up',async({page})=>{
  const {spawnSync}=await import('node:child_process');
  await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();
- await page.locator('summary').filter({hasText:'Verificação em duas etapas'}).click();const setup=page.locator('form[action="/conta/mfa/preparar"]');await setup.locator('[name=current_password]').fill('minha frase longa e segura 2026');await setup.getByRole('button',{name:'Configurar autenticador'}).click();
+ await page.goto('/conta?secao=seguranca');await page.locator('summary').filter({hasText:'Verificação em duas etapas'}).click();const setup=page.locator('form[action="/conta/mfa/preparar"]');await setup.locator('[name=current_password]').fill('minha frase longa e segura 2026');await setup.getByRole('button',{name:'Configurar autenticador'}).click();
  await expect(page).toHaveURL(/\/conta\/mfa\/configurar$/);const seed=(await page.locator('code.secret').textContent()).trim();await expect(page.locator('canvas')).toBeVisible();expect(await page.locator('canvas').evaluate(c=>c.width)).toBeGreaterThan(0);
  const code=spawnSync('php',['tests/totp-code.php'],{input:seed,encoding:'utf8'});expect(code.status).toBe(0);await page.getByLabel('Código que aparece no aplicativo').fill(code.stdout.trim());await page.getByRole('button',{name:'Ativar verificação em duas etapas'}).click();await expect(page.getByRole('heading',{name:'Seus códigos de recuperação.'})).toBeVisible();const codes=await page.locator('.recovery-codes code').allTextContents();expect(codes).toHaveLength(10);
  await page.getByRole('link',{name:'Já guardei. Entrar novamente'}).click();await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page.getByRole('heading',{name:'Confirme que é você'})).toBeVisible();await page.getByLabel('Código do autenticador ou de recuperação').fill(codes[0]);await page.getByLabel('Confiar neste navegador por 30 dias').check();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(page).toHaveURL(/\/conta$/);
  await page.getByRole('button',{name:'Sair ↗'}).click();await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);
- await page.locator('summary').filter({hasText:'Senha'}).first().click();const password=page.locator('form[action="/conta/senha"]');await password.locator('[name=current_password]').fill('minha frase longa e segura 2026');await password.locator('[name=new_password]').fill('outra frase longa segura de teste');await password.evaluate(form=>form.submit());await expect(page.getByRole('alert')).toContainText('Confirme sua senha atual e o código');
+ await page.goto('/conta?secao=seguranca');await page.locator('summary').filter({hasText:'Senha'}).first().click();const password=page.locator('form[action="/conta/senha"]');await password.locator('[name=current_password]').fill('minha frase longa e segura 2026');await password.locator('[name=new_password]').fill('outra frase longa segura de teste');await password.evaluate(form=>form.submit());await expect(page.getByRole('alert')).toContainText('Confirme sua senha atual e o código');
  await page.locator('summary').filter({hasText:'Verificação em duas etapas'}).click();const disable=page.locator('form[action="/conta/mfa/desativar"]');await disable.locator('[name=current_password]').fill('minha frase longa e segura 2026');await disable.locator('[name=otp]').fill(codes[1]);await disable.getByRole('button',{name:'Desativar verificação em duas etapas'}).click();await expect(page).toHaveURL(/\/entrar$/);
 });
 test('etapas mantêm foco, permitem voltar e mostram erros em toast',async({page})=>{
@@ -79,4 +79,29 @@ test('cadastro pendente recupera senha, confirma e-mail e oferece MFA sem login 
  await expect(page).toHaveURL(/\/entrar$/);await expect(page.getByRole('status')).toContainText('E-mail confirmado e nova senha salva');
  await page.getByLabel('E-mail',{exact:true}).fill('pending@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta\/boas-vindas$/);await expect(page.getByRole('button',{name:'Sim, ativar'})).toBeVisible();await page.getByRole('button',{name:'Agora não'}).click();await expect(page).toHaveURL(/\/conta$/);
  await page.getByRole('button',{name:'Sair ↗'}).click();await page.goto(fixture.url);await page.getByLabel('Nova senha',{exact:true}).fill(password);await page.getByLabel('Confirme sua nova senha').fill(password);await page.getByRole('button',{name:'Salvar senha e confirmar e-mail'}).click();await expect(page.getByRole('alert')).toContainText('Este link é inválido, expirou ou já foi utilizado');
+});
+test('conta limpa: orçamento de texto, navegação e layout em desktop e celular',async({page})=>{
+ await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);
+ const sections={inicio:120,perfil:90,seguranca:100,dispositivos:220,atividade:250,privacidade:90};
+ for(const width of [1440,390,320]){
+  await page.setViewportSize({width,height:900});
+  for(const [section,budget] of Object.entries(sections)){
+   await page.goto(section==='inicio'?'/conta':'/conta?secao='+section);
+   const view=page.locator('[data-account-view]');await expect(view).toHaveAttribute('data-account-view',section);
+   const visible=await view.innerText();const words=visible.trim().split(/\s+/u).filter(Boolean).length;
+   expect(words,`Texto visível em ${section}, ${width}px`).toBeLessThanOrEqual(budget);
+   const pageWords=(await page.locator('body').innerText()).trim().split(/\s+/u).filter(Boolean).length;
+   expect(pageWords,`Texto total em ${section}, ${width}px`).toBeLessThanOrEqual(budget+60);
+   expect(visible).not.toMatch(/Vamos cuidar da sua conta|SEU ESPAÇO NA GOOOTECH|Pronta para conectar|Muitas possibilidades/i);
+   // Only visible prose counts; action-specific help stays inside collapsed details.
+   const paragraphs=await view.locator('p').evaluateAll(nodes=>nodes.filter(n=>n.checkVisibility()).map(n=>n.innerText.trim()));
+   for(const paragraph of paragraphs)expect(paragraph.length).toBeLessThanOrEqual(150);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overflow em ${section}, ${width}px`).toBe(true);
+   await page.mouse.move(1,1);
+   if(width===1440&&section==='inicio')await page.screenshot({path:'var/e2e-results/account-clean-desktop.png',fullPage:true,animations:'disabled'});
+   if(width===390&&section==='inicio')await page.screenshot({path:'var/e2e-results/account-clean-mobile.png',fullPage:true,animations:'disabled'});
+  }
+ }
+ await page.setViewportSize({width:390,height:844});await page.goto('/conta');await page.locator('.account-mobile-menu summary').click();await page.getByRole('navigation',{name:'Seções da conta'}).getByRole('link',{name:'Segurança',exact:true}).click();await expect(page.getByRole('heading',{name:'Segurança',exact:true})).toBeVisible();await page.locator('summary').filter({hasText:'Senha'}).click();await expect(page.locator('form[action="/conta/senha"] [name=current_password]')).toBeVisible();
+ await page.getByRole('button',{name:'Alternar tema claro e escuro'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'var/e2e-results/account-clean-security-dark.png',fullPage:true,animations:'disabled'});
 });

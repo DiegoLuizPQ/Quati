@@ -19,7 +19,7 @@ test('OIDC real: discovery, Code + PKCE, identidade e rejeição de replay',asyn
  const t2=await request.post(d.token_endpoint,{form:{grant_type:'authorization_code',client_id:'test-rp-two',redirect_uri:'https://localhost:18443/rp-two/callback',code:c2.searchParams.get('code'),code_verifier:v2}});expect(t2.status()).toBe(200);const tokens2=await t2.json();
  const checked2=spawnSync('php',['tests/verify-id-token.php'],{input:JSON.stringify({id_token:tokens2.id_token,nonce:n2,audience:'test-rp-two'}),encoding:'utf8'});expect(checked2.status,checked2.stderr).toBe(0);expect(JSON.parse(checked2.stdout).sub).toBe(claims.sub);
  const info2=await request.get(d.userinfo_endpoint,{headers:{Authorization:'Bearer '+tokens2.access_token}});expect(info2.status()).toBe(200);expect((await info2.json()).email).toBe('claudio@example.test');
- await page.goto('/conta');await page.getByRole('button',{name:'Encerrar',exact:true}).first().click();
+ await page.goto('/conta?secao=dispositivos');await page.getByRole('button',{name:'Encerrar',exact:true}).first().click();
  const revoked=await request.get(d.userinfo_endpoint,{headers:{Authorization:'Bearer '+tokens2.access_token}});expect(revoked.status()).toBe(401);
  const replay=await request.post(d.token_endpoint,{form:body});expect(replay.status()).toBeGreaterThanOrEqual(400);
 

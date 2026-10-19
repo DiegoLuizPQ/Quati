@@ -1,0 +1,26 @@
+# Interface do Quati
+
+## Conta — versão 0.1.5
+
+A referência fornecida pelo proprietário é o painel do Google One: cabeçalho compacto, menu lateral, conteúdo central, bordas discretas, bastante espaço livre e poucas palavras. Preservar a marca e a paleta Quati. Não adicionar slogans, parágrafos promocionais ou explicações repetidas ao lado de controles autoexplicativos.
+
+A página inicial mostra saudação, conta/e-mail/status e três atalhos. Cada configuração tem sua seção: Dados pessoais, Segurança, Dispositivos, Atividade e Privacidade. Apenas uma seção é renderizada por vez. Ajuda necessária à execução ou às consequências de uma ação fica dentro do formulário correspondente; não remover rótulos ou avisos de segurança para reduzir texto.
+
+Mobile usa menu expansível nativo; não depende de JavaScript para a navegação. As ações existentes, CSRF, autenticação, prova de senha/MFA e toasts continuam válidos. Após editar ou falhar na validação, a navegação retorna à seção correspondente.
+
+## Regressão de densidade visual
+
+O cenário Playwright `conta limpa` verifica as seis seções em 1440, 390 e 320 pixels. Limita palavras **visíveis** no conteúdo e texto total da página, tamanho de parágrafos visíveis (150 caracteres), ausência de slogans antigos, rolagem horizontal e funcionamento da navegação móvel. Ajuda em details fechado não entra na contagem; a expansão e a presença dos campos também são exercitadas.
+
+| Seção | Limite de palavras visíveis no conteúdo |
+|---|---:|
+| Início | 120 |
+| Dados pessoais | 90 |
+| Segurança | 100 |
+| Dispositivos | 220 |
+| Atividade | 250 |
+| Privacidade | 90 |
+
+O limite da página inteira é o da seção mais 60 palavras para navegação e cabeçalho. Os testes usam dados sintéticos estáveis, para não confundir conteúdo fornecido pelo usuário com novas explicações de interface.
+
+Esses limites são critérios objetivos contra excesso de texto, não uma avaliação completa da estética. Capturas desktop, mobile e tema escuro devem ser inspecionadas ao mudar o layout. Não aumentar os limites apenas para contornar um teste; revisar primeiro a necessidade do texto.
