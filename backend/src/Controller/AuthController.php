@@ -177,7 +177,7 @@ final class AuthController extends AbstractController
     }
     #[Route('/saude', methods:['GET'])] public function health(): Response
     {
-        return $this->json(['service' => 'quati','status' => 'ok','version' => '0.1.1']);
+        return $this->json(['service' => 'quati','status' => 'ok','version' => \App\Release::VERSION]);
     }
     private function csrf(Request $r, string $id): void
     {

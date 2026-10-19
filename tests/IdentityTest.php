@@ -458,4 +458,23 @@ final class IdentityTest extends WebTestCase
         self::assertNotNull($this->db->fetchOne('SELECT totp_cipher FROM users'));
     }
 
+    public function testReleaseVersionsEveryLocalAssetAndKeepsLoginUncached(): void
+    {
+        $this->client->request('GET', '/entrar');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Quati-Version', \App\Release::VERSION);
+        self::assertSelectorExists('meta[name="quati-version"][content="'.\App\Release::VERSION.'"]');
+        $urls = $this->client->getCrawler()->filter('[src^="/assets/"], [href^="/assets/"]')->each(function ($node) {
+            return $node->attr('src') ?? $node->attr('href');
+        });
+        self::assertGreaterThanOrEqual(7, count($urls));
+        foreach ($urls as $url) {
+            parse_str(parse_url($url, PHP_URL_QUERY) ?? '', $query);
+            self::assertSame(\App\Release::VERSION, $query['v'] ?? null);
+        }
+        self::assertStringContainsString('no-store', $this->client->getResponse()->headers->get('Cache-Control'));
+        $this->client->request('GET', '/saude');
+        self::assertSame(\App\Release::VERSION, json_decode($this->client->getResponse()->getContent(), true)['version']);
+    }
+
 }

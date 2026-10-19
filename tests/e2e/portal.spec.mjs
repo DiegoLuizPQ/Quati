@@ -35,3 +35,17 @@ test('etapas mantêm foco, permitem voltar e mostram erros junto do formulário'
  await page.getByLabel('Crie uma senha',{exact:true}).fill('uma frase de teste bem segura');await page.getByLabel('Confirme sua senha',{exact:true}).fill('uma outra frase diferente segura');await page.getByRole('button',{name:'Criar minha conta'}).click();await expect(page.getByRole('alert')).toContainText('As senhas precisam ser iguais');await expect(page.locator('#password')).toHaveValue('');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+test('celular carrega CSS, JavaScript e marca com a versão publicada',async({page,request})=>{
+ await page.setViewportSize({width:390,height:844});
+ const release=await (await request.get('/saude')).json();
+ const assets=[];page.on('response',response=>{if(new URL(response.url()).pathname.startsWith('/assets/'))assets.push({url:response.url(),status:response.status()});});
+ await page.goto('/entrar');
+ await expect(page.locator('meta[name="quati-version"]')).toHaveAttribute('content',release.version);
+ await expect(page.getByRole('heading',{name:'Entrar',exact:true})).toBeVisible();
+ await expect(page.locator('link[rel=stylesheet]')).toHaveAttribute('href','/assets/app.css?v='+release.version);
+ await expect(page.locator('script[src]')).toHaveAttribute('src','/assets/app.js?v='+release.version);
+ const theme=await page.locator('html').getAttribute('data-theme');await page.getByRole('button',{name:'Alternar tema claro e escuro'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme',theme==='dark'?'light':'dark');
+ expect(assets.some(asset=>new URL(asset.url).pathname==='/assets/app.css')).toBe(true);
+ expect(assets.some(asset=>new URL(asset.url).pathname==='/assets/app.js')).toBe(true);
+ for(const asset of assets){expect(new URL(asset.url).searchParams.get('v')).toBe(release.version);expect(asset.status).toBe(200);}
+});

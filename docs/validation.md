@@ -1,4 +1,4 @@
-# Evidências da versão 0.1.1
+# Evidências da versão 0.1.2
 
 Validação executada em 19/10/2026, com dados sintéticos, nesta implementação. Não é certificação de segurança ou autorização para produção.
 
@@ -8,8 +8,8 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 
 ## Resultados
 
-- PHPUnit: **34 testes**, **150 assertions**, aprovados em SQLite e MySQL local.
-- Playwright: **7 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
+- PHPUnit: **35 testes**, **164 assertions**, aprovados em SQLite (rodada 0.1.2); rodada anterior também validada no MySQL local.
+- Playwright: **8 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
 - Lint PHP, container Symfony e templates Twig verificados; build npm gerado localmente.
 - Auditorias Composer do portal, Composer do OP e npm: nenhum advisory/vulnerabilidade conhecida reportado nas versões instaladas na data da execução.
 - Busca de segredos nos arquivos selecionados para o Git: sem chaves privadas, tokens reconhecíveis ou arquivos de runtime selecionados.
@@ -17,6 +17,12 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 - Verificação sintética dos bancos do portal e do OP: e-mail do fixture ausente em texto simples nos arquivos de banco.
 
 A rodada final foi concluída com os resultados acima. Os testes são reproduzíveis; os logs locais não são versionados porque podem conter dados de fixture, metadados e detalhes de runtime.
+
+## Versionamento de arquivos (0.1.2)
+
+Versão central em `Release::VERSION`. Templates de login, conta e erro adicionam a versão às URLs de CSS, JavaScript, logos e ícones. `/saude`, meta tag e header usam a mesma versão. Teste PHPUnit confere as URLs de assets, cabeçalhos e resposta de saúde. O cenário adicional no Chromium móvel verifica respostas HTTP 200 dos assets versionados, CSS e funcionamento do JavaScript de troca de tema. Páginas dinâmicas continuam com `no-store` e não há limpeza de cookies ou recarga forçada durante preenchimento.
+
+A rodada 0.1.2 executou PHPUnit em SQLite e oito cenários Playwright; a rodada anterior (34 testes/150 assertions) também passou no MySQL local. Não houve mudanças de banco nesta atualização.
 
 ## Fluxos sequenciais (0.1.1)
 

@@ -3,16 +3,17 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <title>{% block title %}Quati · Sua conta Goootech{% endblock %}</title>
+ <meta name="quati-version" content="{{ quati_version }}">
  <meta name="description" content="Uma conta para os produtos da Goootech. Gerencie seus acessos e a segurança da sua identidade.">
- <link rel="icon" href="/assets/brand/favicon-light.ico" media="(prefers-color-scheme: light)">
- <link rel="icon" href="/assets/brand/favicon-dark.ico" media="(prefers-color-scheme: dark)">
- <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
- <link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script>
+ <link rel="icon" href="/assets/brand/favicon-light.ico?v={{ quati_version }}" media="(prefers-color-scheme: light)">
+ <link rel="icon" href="/assets/brand/favicon-dark.ico?v={{ quati_version }}" media="(prefers-color-scheme: dark)">
+ <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v={{ quati_version }}">
+ <link rel="stylesheet" href="/assets/app.css?v={{ quati_version }}"><script src="/assets/app.js?v={{ quati_version }}" defer></script>
 </head>
 <body class="{% block page_class %}{% endblock %}">
 <a class="skip" href="#main">Ir ao conteúdo</a>
 {% block header %}<header class="topbar">
- <a class="brand" href="/" aria-label="Quati, início"><img class="only-light" src="/assets/brand/logo-light.webp" alt="quati"><img class="only-dark" src="/assets/brand/logo-dark.webp" alt="quati"><span class="brand-by">por goootech</span></a>
+ <a class="brand" href="/" aria-label="Quati, início"><img class="only-light" src="/assets/brand/logo-light.webp?v={{ quati_version }}" alt="quati"><img class="only-dark" src="/assets/brand/logo-dark.webp?v={{ quati_version }}" alt="quati"><span class="brand-by">por goootech</span></a>
  <nav aria-label="Navegação principal"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">◐ <span>Tema</span></button>{% if app.user %}<form method="post" action="/sair"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="text-button" type="submit">Sair ↗</button></form>{% else %}<a href="/entrar">Minha conta ↗</a>{% endif %}</nav>
 </header>{% endblock %}
 <main id="main">{% for type,messages in app.flashes %}{% for message in messages %}<div class="flash flash-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</div>{% endfor %}{% endfor %}{% block body %}{% endblock %}</main>

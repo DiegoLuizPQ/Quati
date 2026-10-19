@@ -1,5 +1,5 @@
 {% extends 'base.html.twig' %}
 {% block page_class %}auth-page{% endblock %}
 {% block header %}{% endblock %}
-{% block body %}<div class="auth-layout"><section class="auth-card" aria-label="Conta Quati"><a class="auth-brand" href="/entrar" aria-label="Quati, início"><img class="only-light" src="/assets/brand/logo-light.webp" alt="quati"><img class="only-dark" src="/assets/brand/logo-dark.webp" alt="quati"></a>{% block form %}{% endblock %}</section></div>{% endblock %}
+{% block body %}<div class="auth-layout"><section class="auth-card" aria-label="Conta Quati"><a class="auth-brand" href="/entrar" aria-label="Quati, início"><img class="only-light" src="/assets/brand/logo-light.webp?v={{ quati_version }}" alt="quati"><img class="only-dark" src="/assets/brand/logo-dark.webp?v={{ quati_version }}" alt="quati"></a>{% block form %}{% endblock %}</section></div>{% endblock %}
 {% block footer %}<footer class="auth-footer"><span>Goootech</span><a href="/privacidade">Privacidade</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">◐ <span>Tema</span></button></footer>{% endblock %}

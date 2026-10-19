@@ -36,9 +36,12 @@ Os assets compilados de `public/assets/` são entregues versionados para que est
 
 Para a atualização de interface 0.1.1, não há dependências novas nem migration. A mudança de `package-lock.json` apenas acompanha o número de versão do projeto; não exige `npm ci` nesta atualização.
 
-Após atualizar, executar os lints, PHPUnit isolado e cache:
+Após atualizar, recriar o cache de produção e limpar o cache de testes antes de executar a regressão. Isso evita reutilizar o container de serviços de uma versão anterior:
 
 ```bash
+php8.3 bin/console cache:clear --env=prod --no-debug
+php8.3 bin/console cache:warmup --env=prod --no-debug
+APP_ENV=test APP_DEBUG=1 php8.3 bin/console cache:clear --env=test --no-warmup
 unset QUATI_TEST_MYSQL_URL
 php8.3 bin/console lint:container
 php8.3 bin/console lint:twig frontend/templates
@@ -49,3 +52,11 @@ git status --short
 ```
 
 Testes usam SQLite temporário. Nunca apontar testes destrutivos para bancos reais. Migrations futuras exigem avaliação do SQL, backup quando necessário e autorização do proprietário antes da execução. Não alterar o document root, as configurações globais ou outros domínios. Não fazer merge automático com `main`.
+
+## Versão e cache do navegador (0.1.2)
+
+A versão central fica em `backend/src/Release.php`, na constante `Release::VERSION`. Incrementar a cada publicação e acompanhar esse número em `package.json`, `package-lock.json` e README. Templates usam a variável Twig `quati_version` para adicionar `?v=VERSAO` às URLs de CSS, JavaScript, logos e ícones. Novos assets locais também devem utilizar essa variável. O cache compilado dos templates Twig também usa um diretório por versão, evitando misturar telas de publicações diferentes. A rota `/saude`, o header `X-Quati-Version` e a meta tag `quati-version` mostram a mesma versão.
+
+Ao abrir, navegar ou atualizar a página após a publicação, o navegador recebe URLs novas e busca novamente os assets. Páginas já abertas não são recarregadas à força, preservando formulários em preenchimento. Páginas dinâmicas mantêm `Cache-Control: no-store, private`. Cookies de sessão, preferências de tema e dados locais não são apagados para atualizar assets.
+
+A atualização 0.1.2 não adiciona dependências nem migrations e não exige build no servidor. A limpeza/recriação do cache Symfony faz parte da atualização de cada versão.

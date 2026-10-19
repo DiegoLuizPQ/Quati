@@ -71,6 +71,7 @@ final class SecuritySubscriber implements EventSubscriberInterface
         $h->set('Referrer-Policy', 'no-referrer');
         $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
         $h->set('Cache-Control', 'no-store, private');
+        $h->set('X-Quati-Version', \App\Release::VERSION);
         $h->set('X-Request-ID', bin2hex(random_bytes(12)));
         $h->remove('X-Powered-By');
     }

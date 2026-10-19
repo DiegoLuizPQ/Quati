@@ -1,4 +1,5 @@
 parameters:
+  app.version: !php/const App\Release::VERSION
   app.origin: '%env(APP_ORIGIN)%'
 services:
   _defaults: { autowire: true, autoconfigure: true }
