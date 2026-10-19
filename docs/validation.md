@@ -1,4 +1,4 @@
-# Evidências da versão 0.1.0
+# Evidências da versão 0.1.1
 
 Validação executada em 19/10/2026, com dados sintéticos, nesta implementação. Não é certificação de segurança ou autorização para produção.
 
@@ -8,8 +8,8 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 
 ## Resultados
 
-- PHPUnit: **29 testes**, **115 assertions**, aprovados em SQLite e MySQL local.
-- Playwright: **6 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
+- PHPUnit: **34 testes**, **150 assertions**, aprovados em SQLite e MySQL local.
+- Playwright: **7 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
 - Lint PHP, container Symfony e templates Twig verificados; build npm gerado localmente.
 - Auditorias Composer do portal, Composer do OP e npm: nenhum advisory/vulnerabilidade conhecida reportado nas versões instaladas na data da execução.
 - Busca de segredos nos arquivos selecionados para o Git: sem chaves privadas, tokens reconhecíveis ou arquivos de runtime selecionados.
@@ -17,6 +17,16 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 - Verificação sintética dos bancos do portal e do OP: e-mail do fixture ausente em texto simples nos arquivos de banco.
 
 A rodada final foi concluída com os resultados acima. Os testes são reproduzíveis; os logs locais não são versionados porque podem conter dados de fixture, metadados e detalhes de runtime.
+
+## Fluxos sequenciais (0.1.1)
+
+- Login em telas de e-mail, senha e código MFA quando ativo; a primeira etapa não consulta nem revela se a conta existe.
+- Cadastro em nome, e-mail e senha/confirmar senha; confirmação de e-mail e primeira autenticação antecedem a escolha opcional de ativar MFA.
+- Etapas públicas validadas no servidor, CSRF preservado e nenhuma senha guardada entre telas. Cadastro parcial expira em 30 minutos.
+- Prova de senha para MFA vinculada à sessão do navegador e à versão das credenciais, válida por 5 minutos; nenhum acesso à conta antes do segundo fator. Alteração de credenciais, troca de e-mail da jornada e conclusão removem a prova.
+- Escolha de MFA permite continuar sem ativar ou seguir para QR code e códigos de recuperação; início do cadastro e configuração preservam a continuidade SSO.
+- Chromium: desktop, temas claro/escuro, telas de 390 e 320 pixels, foco inicial, voltar/trocar e-mail e erros de confirmação de senha. Inspeção visual das capturas de login desktop e cadastro móvel.
+- Nenhuma migration ou alteração de dependência nesta atualização.
 
 ## Cobertura da matriz SEC da especificação
 

@@ -30,6 +30,39 @@ final class AccountController extends AbstractController
         $events = $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]);
         return $this->render('account.html.twig', ['sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
     }
+    #[Route('/boas-vindas', methods:['GET','POST'])] public function onboarding(Request $r): Response
+    {
+        $u = $this->user();
+        if (!$r->getSession()->get('registration_security') || $u->mfa) {
+            return $this->redirect('/conta');
+        }
+        if ($r->isMethod('POST')) {
+            $this->csrf($r);
+            $choice = $r->request->get('choice');
+            if (!in_array($choice, ['enable', 'later'], true)) {
+                throw $this->createAccessDeniedException();
+            }
+            if ($choice === 'enable') {
+                if ($r->getSession()->get('registration_security_at', 0) < time() - 600) {
+                    $r->getSession()->invalidate();
+                    $this->addFlash('error', 'Entre novamente para configurar o autenticador.');
+                    return $this->redirect('/entrar');
+                }
+                // Session was established with the password immediately before this enrollment.
+                $seed = $this->mfa->newSecret();
+                $r->getSession()->set('pending_totp', $this->crypto->encrypt($seed, 'pending:'.$u->id, true));
+                $r->getSession()->set('pending_totp_at', time());
+                return $this->redirect('/conta/mfa/configurar');
+            }
+            $r->getSession()->remove('registration_security');
+            $r->getSession()->remove('registration_security_at');
+            $r->getSession()->remove('pending_totp');
+            $r->getSession()->remove('pending_totp_at');
+            $next = $r->getSession()->remove('sso_request');
+            return $this->redirect(is_string($next) && preg_match('/^[a-f0-9]{64}$/', $next) ? '/sso/autorizar?request='.$next : '/conta');
+        }
+        return $this->render('auth/security-choice.html.twig');
+    }
     #[Route('/perfil', methods:['POST'])] public function profile(Request $r): Response
     {
         $this->csrf($r);
@@ -98,7 +131,11 @@ final class AccountController extends AbstractController
             $this->limiter->check('mfa-enroll', $r->getClientIp() ?? 'unknown', $u->id, 5);
             try {
                 $codes = $this->mfa->enroll($u->id, $seed, (string)$r->request->get('otp', ''));
+                $next = $r->getSession()->get('sso_request');
                 $r->getSession()->invalidate();
+                if (is_string($next) && preg_match('/^[a-f0-9]{64}$/', $next)) {
+                    $r->getSession()->set('sso_request', $next);
+                }
                 return $this->render('auth/codes.html.twig', ['codes' => $codes]);
             } catch (\InvalidArgumentException $e) {
                 $this->addFlash('error', $e->getMessage());

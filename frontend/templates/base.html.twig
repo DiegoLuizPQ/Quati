@@ -9,12 +9,12 @@
  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
  <link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script>
 </head>
-<body>
+<body class="{% block page_class %}{% endblock %}">
 <a class="skip" href="#main">Ir ao conteúdo</a>
-<header class="topbar">
+{% block header %}<header class="topbar">
  <a class="brand" href="/" aria-label="Quati, início"><img class="only-light" src="/assets/brand/logo-light.webp" alt="quati"><img class="only-dark" src="/assets/brand/logo-dark.webp" alt="quati"><span class="brand-by">por goootech</span></a>
  <nav aria-label="Navegação principal"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">◐ <span>Tema</span></button>{% if app.user %}<form method="post" action="/sair"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="text-button" type="submit">Sair ↗</button></form>{% else %}<a href="/entrar">Minha conta ↗</a>{% endif %}</nav>
-</header>
+</header>{% endblock %}
 <main id="main">{% for type,messages in app.flashes %}{% for message in messages %}<div class="flash flash-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</div>{% endfor %}{% endfor %}{% block body %}{% endblock %}</main>
-<footer class="footer"><span>© {{ 'now'|date('Y') }} Goootech</span><span>Uma identidade. Novas possibilidades.</span><a href="/privacidade">Privacidade e seus dados</a></footer>
+{% block footer %}<footer class="footer"><span>© {{ 'now'|date('Y') }} Goootech</span><span>Uma identidade. Novas possibilidades.</span><a href="/privacidade">Privacidade e seus dados</a></footer>{% endblock %}
 </body></html>

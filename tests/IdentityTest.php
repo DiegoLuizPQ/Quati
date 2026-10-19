@@ -61,9 +61,29 @@ final class IdentityTest extends WebTestCase
     }
     private function login(string $email = 'claudio@example.com', string $password = self::PASSWORD, string $otp = '', bool $trust = false): void
     {
-        $this->client->request('GET', '/entrar');
-        $this->client->submitForm('Entrar na minha conta', ['email' => $email,'password' => $password,'otp' => $otp] + ($trust ? ['trust' => '1'] : []));
+        $this->client->request('GET', '/entrar?trocar=1');
+        $this->client->submitForm('Avançar', ['email' => $email]);
+        $this->client->followRedirect();
+        $this->client->submitForm('Entrar na minha conta', ['password' => $password]);
+        if ($otp !== '' && $this->client->getRequest()->getSession()->has('login_mfa')) {
+            $this->client->followRedirect();
+            $this->client->submitForm('Confirmar', ['otp' => $otp] + ($trust ? ['trust' => '1'] : []));
+        }
+        if ($this->client->getResponse()->isRedirect('/conta/boas-vindas')) {
+            $this->client->followRedirect();
+            $this->client->submitForm('Agora não');
+        }
     }
+    private function registrationForm(): \Symfony\Component\DomCrawler\Form
+    {
+        $this->client->request('GET', '/cadastro');
+        $this->client->submitForm('Avançar', ['name' => 'Cláudio']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Avançar', ['email' => 'claudio@example.com']);
+        $this->client->followRedirect();
+        return $this->client->getCrawler()->selectButton('Criar minha conta')->form(['password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD]);
+    }
+
     private function latestToken(string $purpose = 'verify'): string
     {
         foreach ($this->db->fetchAllAssociative('SELECT * FROM mail_outbox WHERE payload_cipher IS NOT NULL ORDER BY created_at DESC') as $m) {
@@ -75,9 +95,8 @@ final class IdentityTest extends WebTestCase
     }
     public function testRegistrationVerificationAndNoPlaintextSecrets(): void
     {
-        $this->client->request('GET', '/cadastro');
-        $this->client->submitForm('Criar minha conta', ['email' => 'claudio@example.com','password' => self::PASSWORD,'name' => 'Cláudio']);
-        self::assertResponseRedirects('/entrar');
+        $this->client->submit($this->registrationForm());
+        self::assertResponseRedirects('/cadastro/confirmacao');
         $row = $this->db->fetchAssociative('SELECT * FROM users');
         self::assertStringNotContainsString('claudio', $row['email_cipher']);
         self::assertStringStartsWith('$argon2id$', $row['password_hash']);
@@ -309,10 +328,9 @@ final class IdentityTest extends WebTestCase
     }
     public function testSameOriginNullOriginStillRequiresCsrf(): void
     {
-        $this->client->request('GET', '/cadastro');
-        $form = $this->client->getCrawler()->selectButton('Criar minha conta')->form(['email' => 'same@example.com','password' => self::PASSWORD]);
+        $form = $this->registrationForm();
         $this->client->submit($form, [], ['HTTP_ORIGIN' => 'null','HTTP_SEC_FETCH_SITE' => 'same-origin']);
-        self::assertResponseRedirects('/entrar');
+        self::assertResponseRedirects('/cadastro/confirmacao');
         self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
     }
     public function testPlainHttpDoesNotAcceptCredentials(): void
@@ -347,4 +365,97 @@ final class IdentityTest extends WebTestCase
         $this->login();
         self::assertResponseRedirects('/sso/autorizar?request='.$request);
     }
+    public function testLoginFirstScreenOnlyAsksEmailAndDoesNotRevealAccountExistence(): void
+    {
+        $this->user();
+        foreach (['claudio@example.com', 'unknown@example.com'] as $email) {
+            $this->client->request('GET', '/entrar?trocar=1');
+            self::assertSelectorNotExists('input[name="password"]');
+            self::assertSelectorNotExists('input[name="otp"]');
+            $this->client->submitForm('Avançar', ['email' => $email]);
+            $this->client->followRedirect();
+            self::assertSelectorExists('input[name="password"]');
+            self::assertSelectorNotExists('input[name="otp"]');
+        }
+    }
+    public function testMfaChallengeDoesNotGrantAccessAndExpires(): void
+    {
+        $u = $this->user();
+        $m = static::getContainer()->get(MfaService::class);
+        $secret = $m->newSecret();
+        $codes = $m->enroll($u['id'], $secret, TOTP::createFromSecret($secret)->now());
+        $this->login();
+        self::assertResponseRedirects('/entrar');
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+        $this->client->request('GET', '/conta');
+        self::assertResponseRedirects('/entrar');
+        $this->client->followRedirect();
+        self::assertSelectorExists('input[name="otp"]');
+        self::assertSelectorNotExists('input[name="password"]');
+        $this->client->submitForm('Confirmar', ['otp' => '000000']);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+        $session = $this->client->getRequest()->getSession();
+        $proof = $session->get('login_mfa');
+        self::assertArrayNotHasKey('password', $proof);
+        $proof['at'] = time() - 301;
+        $session->set('login_mfa', $proof);
+        $session->save();
+        $this->client->request('GET', '/entrar');
+        self::assertSelectorNotExists('input[name="otp"]');
+        self::assertSelectorExists('input[name="password"]');
+    }
+    public function testMfaChallengeCannotBeReusedAfterCredentialChangeOrInAnotherBrowser(): void
+    {
+        $u = $this->user();
+        $m = static::getContainer()->get(MfaService::class);
+        $secret = $m->newSecret();
+        $codes = $m->enroll($u['id'], $secret, TOTP::createFromSecret($secret)->now());
+        $this->login();
+        $this->client->followRedirect();
+        $form = $this->client->getCrawler()->selectButton('Confirmar')->form(['otp' => $codes[0]]);
+        $this->accounts->changePassword($u['id'], 'uma nova frase segura para testar');
+        $this->client->submit($form);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+        $this->client->restart();
+        $this->client->request('GET', '/entrar');
+        $csrf = $this->client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/entrar', ['_step' => 'mfa', '_csrf_token' => $csrf, 'otp' => $codes[1]]);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+    }
+    public function testRegistrationRequiresOrderedStepsAndMatchingPasswords(): void
+    {
+        $this->client->request('GET', '/cadastro');
+        self::assertSelectorExists('input[name="name"]');
+        self::assertSelectorNotExists('input[name="password"]');
+        $csrf = $this->client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/cadastro', ['_step' => 'password', '_csrf_token' => $csrf, 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD]);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        $form = $this->registrationForm();
+        $form['password_confirmation'] = 'uma senha diferente e longa';
+        $this->client->submit($form);
+        self::assertSelectorTextContains('[role="alert"]', 'As senhas precisam ser iguais');
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        self::assertArrayNotHasKey('password', $this->client->getRequest()->getSession()->get('registration'));
+    }
+    public function testNewAccountCanChooseToActivateMfaAfterEmailConfirmation(): void
+    {
+        $this->client->submit($this->registrationForm());
+        $this->client->request('GET', '/confirmar');
+        $this->client->submit($this->client->getCrawler()->filter('form')->form(['token' => $this->latestToken()]));
+        $this->client->followRedirect();
+        $this->client->submitForm('Avançar', ['email' => 'claudio@example.com']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Entrar na minha conta', ['password' => self::PASSWORD]);
+        self::assertResponseRedirects('/conta/boas-vindas');
+        $this->client->followRedirect();
+        self::assertSelectorExists('button[value="later"]');
+        $this->client->submitForm('Sim, ativar');
+        self::assertResponseRedirects('/conta/mfa/configurar');
+        $this->client->followRedirect();
+        $secret = $this->client->getCrawler()->filter('code.secret')->text();
+        $this->client->submitForm('Ativar verificação em duas etapas', ['otp' => TOTP::createFromSecret($secret)->now()]);
+        self::assertSelectorCount(10, '.recovery-codes code');
+        self::assertNotNull($this->db->fetchOne('SELECT totp_cipher FROM users'));
+    }
+
 }

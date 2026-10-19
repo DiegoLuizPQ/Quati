@@ -18,25 +18,94 @@ final class AuthController extends AbstractController
     {
         return $this->redirect('/conta');
     }
-    #[Route('/entrar', name:'login', methods:['GET','POST'])] public function login(): Response
+    #[Route('/entrar', name:'login', methods:['GET','POST'])] public function login(Request $r): Response
     {
         if ($this->getUser()) {
             return $this->redirect('/conta');
-        }return $this->render('auth/login.html.twig');
-    }
-    #[Route('/cadastro', methods:['GET','POST'])] public function register(Request $r): Response
-    {
+        }
+        $session = $r->getSession();
+        if ($r->query->get('trocar') === '1') {
+            $session->remove('login_email');
+            $session->remove('login_mfa');
+        }
         if ($r->isMethod('POST')) {
-            $this->csrf($r, 'register');
-            $this->limiter->check('register', $r->getClientIp() ?? 'unknown', (string)$r->request->get('email', ''), 5);
+            $this->csrf($r, 'login');
             try {
-                $this->accounts->register((string)$r->request->get('email', ''), (string)$r->request->get('password', ''), (string)$r->request->get('name', ''));
-                $this->addFlash('success', 'Se o cadastro puder ser concluído, você receberá um e-mail com os próximos passos.');
+                $session->set('login_email', $this->accounts->email((string)$r->request->get('email', '')));
+                $session->remove('login_mfa');
                 return $this->redirect('/entrar');
             } catch (\InvalidArgumentException $e) {
                 $this->addFlash('error', $e->getMessage());
             }
-        }return $this->render('auth/register.html.twig');
+        }
+        $challenge = $session->get('login_mfa');
+        if (is_array($challenge) && ($challenge['at'] ?? 0) < time() - 300) {
+            $session->remove('login_mfa');
+            $challenge = null;
+            $this->addFlash('error', 'O tempo para confirmar terminou. Digite sua senha novamente.');
+        }
+        return $this->render('auth/login.html.twig', ['email' => $session->get('login_email', ''), 'mfa' => is_array($challenge)]);
+    }
+    #[Route('/cadastro', methods:['GET','POST'])] public function register(Request $r): Response
+    {
+        if ($this->getUser()) {
+            return $this->redirect('/conta');
+        }
+        $session = $r->getSession();
+        $data = $session->get('registration', []);
+        if (($data['at'] ?? 0) < time() - 1800) {
+            $data = [];
+            $session->remove('registration');
+        }
+        $step = isset($data['email']) ? 'password' : (isset($data['name']) ? 'email' : 'name');
+        // Back links only expose steps whose prerequisites have already been completed.
+        $back = $r->query->get('etapa');
+        if ($back === 'nome' || ($back === 'email' && isset($data['name']))) {
+            $step = $back === 'nome' ? 'name' : 'email';
+        }
+        if ($r->isMethod('POST')) {
+            $this->csrf($r, 'register');
+            try {
+                $submitted = (string)$r->request->get('_step', '');
+                if ($submitted === 'name') {
+                    $step = 'name';
+                    $name = trim((string)$r->request->get('name', ''));
+                    if (mb_strlen($name) > 80) {
+                        throw new \InvalidArgumentException('Use até 80 caracteres no nome.');
+                    }
+                    $session->set('registration', ['name' => $name, 'at' => time()]);
+                    return $this->redirect('/cadastro');
+                }
+                if ($submitted === 'email' && isset($data['name'])) {
+                    $step = 'email';
+                    $data['email'] = $this->accounts->email((string)$r->request->get('email', ''));
+                    $session->set('registration', $data);
+                    return $this->redirect('/cadastro');
+                }
+                if ($submitted !== 'password' || !isset($data['email'], $data['name'])) {
+                    return $this->redirect('/cadastro');
+                }
+                $password = (string)$r->request->get('password', '');
+                if ($password !== (string)$r->request->get('password_confirmation', '')) {
+                    throw new \InvalidArgumentException('As senhas precisam ser iguais.');
+                }
+                $this->limiter->check('register', $r->getClientIp() ?? 'unknown', $data['email'], 5);
+                $this->accounts->register($data['email'], $password, $data['name']);
+                $session->remove('registration');
+                $session->set('registration_sent', true);
+                return $this->redirect('/cadastro/confirmacao');
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('error', $e->getMessage());
+            }
+        }
+        return $this->render('auth/register.html.twig', ['step' => $step, 'data' => $data]);
+    }
+    #[Route('/cadastro/confirmacao', methods:['GET'])] public function registrationSent(Request $r): Response
+    {
+        if (!$r->getSession()->get('registration_sent')) {
+            return $this->redirect('/cadastro');
+        }
+        return $this->render('auth/confirmation.html.twig');
     }
     #[Route('/recuperar', methods:['GET','POST'])] public function recover(Request $r): Response
     {
@@ -86,6 +155,9 @@ final class AuthController extends AbstractController
                     if (is_string($sso) && preg_match('/^[a-f0-9]{64}$/', $sso)) {
                         $r->getSession()->set('sso_request', $sso);
                     }
+                    if ($purpose === 'verify') {
+                        $r->getSession()->set('registration_security', true);
+                    }
                     $r->getSession()->getFlashBag()->add('success', 'Tudo certo. Entre com os dados da sua conta.');
                     return $this->redirect('/entrar');
                 }
@@ -105,7 +177,7 @@ final class AuthController extends AbstractController
     }
     #[Route('/saude', methods:['GET'])] public function health(): Response
     {
-        return $this->json(['service' => 'quati','status' => 'ok','version' => '0.1.0']);
+        return $this->json(['service' => 'quati','status' => 'ok','version' => '0.1.1']);
     }
     private function csrf(Request $r, string $id): void
     {
