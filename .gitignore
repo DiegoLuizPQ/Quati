@@ -16,3 +16,8 @@
 /.php-cs-fixer.cache
 /playwright-report/
 /test-results/
+
+# Arquivos padrão do HestiaCP na raiz; o site é servido por /public/.
+# Não ignorar public/index.php ou futuros public/robots.txt.
+/index.html
+/robots.txt
