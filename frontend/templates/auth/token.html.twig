@@ -1,1 +1,17 @@
-{% extends 'auth/layout.html.twig' %}{% block form %}<h1>{{ purpose == 'reset' ? 'Uma nova senha.' : 'Só falta confirmar.' }}</h1><p class="auth-subtitle">{{ purpose == 'reset' ? 'Escolha uma nova frase-senha. As sessões anteriores serão encerradas.' : 'Confirme abaixo para concluir esta etapa da sua conta.' }}</p><form method="post" class="stack" data-token-form><input type="hidden" name="_csrf_token" value="{{ csrf_token('token') }}"><input type="hidden" name="token" data-token-input value="{{ app.request.request.get('token', '') }}">{% if purpose == 'reset' %}<label for="password">Nova senha</label><div class="password-field"><input id="password" name="password" type="password" minlength="15" maxlength="128" autocomplete="new-password" required><button type="button" data-password="password">Mostrar</button></div><p class="hint">De 15 a 128 caracteres. Espaços são permitidos.</p>{% endif %}<button class="button primary full" type="submit">{{ purpose == 'reset' ? 'Salvar nova senha' : 'Confirmar e continuar' }} →</button></form><p class="hint" data-token-message>Abra o link completo enviado ao seu e-mail.</p><noscript><p>Para concluir com segurança, habilite JavaScript neste domínio e abra novamente o link do e-mail.</p></noscript><a href="/entrar" class="back-link">← Voltar para entrar</a>{% endblock %}
+{% extends 'auth/layout.html.twig' %}
+{% block title %}{{ purpose == 'activate' ? 'Concluir cadastro' : (purpose == 'reset' ? 'Redefinir senha' : 'Confirmar e-mail') }} · Quati{% endblock %}
+{% block form %}
+<h1>{{ purpose == 'activate' ? 'Conclua seu cadastro' : (purpose == 'reset' ? 'Uma nova senha.' : 'Só falta confirmar.') }}</h1>
+<p class="auth-subtitle">{{ purpose == 'activate' ? 'Defina uma nova senha. Ao salvar, seu e-mail também será confirmado.' : (purpose == 'reset' ? 'Escolha uma nova frase-senha. As sessões anteriores serão encerradas.' : 'Confirme abaixo para concluir esta etapa da sua conta.') }}</p>
+<form method="post" class="stack" data-token-form>
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('token') }}"><input type="hidden" name="token" data-token-input value="{{ app.request.request.get('token', '') }}">
+{% if purpose in ['reset', 'activate'] %}
+<label for="password">Nova senha</label><div class="password-field"><input id="password" name="password" type="password" minlength="15" maxlength="128" autocomplete="new-password" aria-describedby="password-help" required><button type="button" data-password="password" aria-label="Mostrar senha">Mostrar</button></div><p id="password-help" class="hint">De 15 a 128 caracteres. Espaços são permitidos.</p>
+{% if purpose == 'activate' %}<label for="password_confirmation">Confirme sua nova senha</label><div class="password-field"><input id="password_confirmation" name="password_confirmation" type="password" minlength="15" maxlength="128" autocomplete="new-password" required><button type="button" data-password="password_confirmation" aria-label="Mostrar confirmação da senha">Mostrar</button></div>{% endif %}
+{% endif %}
+<button class="button primary full" type="submit">{{ purpose == 'activate' ? 'Salvar senha e confirmar e-mail' : (purpose == 'reset' ? 'Salvar nova senha' : 'Confirmar e continuar') }} →</button>
+</form><p class="hint" data-token-message>Abra o link completo enviado ao seu e-mail.</p>
+<noscript><p>Para concluir com segurança, habilite JavaScript neste domínio e abra novamente o link do e-mail.</p></noscript>
+{% if purpose in ['reset', 'activate'] %}<a href="/recuperar" class="auth-help">Solicitar novo link</a>{% endif %}
+<a href="/entrar" class="back-link">← Voltar para entrar</a>
+{% endblock %}

@@ -15,4 +15,13 @@ $crypto = new App\Service\Crypto(json_decode(getenv('DATA_KEYS'), true), 'v1', j
 $accounts = new App\Service\AccountService($db, $crypto, 'https://localhost:18443', false);
 $accounts->register('claudio@example.test', 'minha frase longa e segura 2026', 'Cláudio');
 $db->executeStatement('UPDATE users SET verified_at = ?', [time()]);
+$accounts->register('pending@example.test', 'senha antiga para cadastro pendente', 'Pessoa pendente');
+$accounts->requestToken('pending@example.test', 'reset');
+foreach ($db->fetchAllAssociative('SELECT id, payload_cipher FROM mail_outbox WHERE payload_cipher IS NOT NULL') as $mail) {
+    $payload = json_decode($crypto->decrypt($mail['payload_cipher'], 'mail:'.$mail['id']), true);
+    if ($payload['to'] === 'pending@example.test' && preg_match('~https://localhost:18443/concluir-cadastro#token=[a-f0-9]{64}~', $payload['text'], $match)) {
+        file_put_contents(dirname(__DIR__).'/var/e2e/recovery-fixture.json', json_encode(['url' => $match[0]], JSON_THROW_ON_ERROR), LOCK_EX);
+        chmod(dirname(__DIR__).'/var/e2e/recovery-fixture.json', 0600);
+    }
+}
 echo "Fixtures locais criadas.\n";

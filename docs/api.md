@@ -9,7 +9,8 @@ Todos os formulários de mutação usam POST e CSRF Symfony. Origin incompatíve
 | `/entrar` | GET/POST | Login first-party, senha e MFA quando ativado |
 | `/cadastro` | GET/POST | Cadastro mínimo; resposta neutra |
 | `/confirmar` | GET/POST | Confirmação de e-mail, consumo único no POST |
-| `/recuperar` | GET/POST | Solicitação neutra de redefinição |
+| `/recuperar` | GET/POST | Solicitação neutra de redefinição ou conclusão de cadastro pendente |
+| `/concluir-cadastro` | GET/POST | Token activate: nova senha e confirmação de e-mail, sem login automático |
 | `/reenviar-confirmacao` | GET/POST | Novo link de verificação |
 | `/redefinir` | GET/POST | Alteração de senha; preserva MFA e invalida sessões |
 | `/confirmar-email` | GET/POST | Confirmação no novo endereço |

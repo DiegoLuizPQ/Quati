@@ -1,4 +1,4 @@
-# Evidências da versão 0.1.3
+# Evidências da versão 0.1.4
 
 Validação executada em 19/10/2026, com dados sintéticos, nesta implementação. Não é certificação de segurança ou autorização para produção.
 
@@ -8,8 +8,8 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 
 ## Resultados
 
-- PHPUnit: **35 testes**, **164 assertions**, aprovados em SQLite (rodada 0.1.2); rodada anterior também validada no MySQL local.
-- Playwright: **10 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
+- PHPUnit: **40 testes**, **215 assertions**, aprovados em SQLite e MySQL local na rodada 0.1.4.
+- Playwright: **11 cenários** em navegador real, incluindo login/tema/perfil/logout, layout móvel/cadastro, MFA completo, OIDC com dois RPs, tentativas inválidas e S256 com verifier errado.
 - Lint PHP, container Symfony e templates Twig verificados; build npm gerado localmente.
 - Auditorias Composer do portal, Composer do OP e npm: nenhum advisory/vulnerabilidade conhecida reportado nas versões instaladas na data da execução.
 - Busca de segredos nos arquivos selecionados para o Git: sem chaves privadas, tokens reconhecíveis ou arquivos de runtime selecionados.
@@ -17,6 +17,14 @@ PHP CLI 8.3.6 com patches da distribuição Ubuntu; Symfony 7.4.21 e versões ex
 - Verificação sintética dos bancos do portal e do OP: e-mail do fixture ausente em texto simples nos arquivos de banco.
 
 A rodada final foi concluída com os resultados acima. Os testes são reproduzíveis; os logs locais não são versionados porque podem conter dados de fixture, metadados e detalhes de runtime.
+
+## Recuperação de cadastro pendente (0.1.4)
+
+`/recuperar` emite token de conclusão para contas ainda não confirmadas. Só a conclusão por POST com CSRF, token correto, dentro do prazo e senhas válidas confirma o e-mail e troca a senha atomicamente. Pedido e GET não modificam credenciais. Token aleatório de 32 bytes, verificador SHA-256, validade de 30 minutos, finalidade separada e invalidação dos links anteriores após sucesso. MFA é preservado; não há login automático.
+
+Cinco testes PHP adicionais cobrem: emissão sem alteração da conta; fluxo após confirmação antiga expirada; troca de senha e invalidação/replay; finalidade incorreta, expiração e CSRF; senhas divergentes/fracas; resposta neutra para contas pendentes, confirmadas e inexistentes. A regressão usa 40 testes/215 assertions em SQLite e MySQL local.
+
+O cenário Chromium adicional percorre o pedido, link sintético do e-mail, nova senha, confirmação, entrada posterior, escolha de MFA e rejeição da reutilização. O SMTP real e a tarefa já configurada no servidor do proprietário não são modificados nem usados pelos testes locais.
 
 ## Toasts e tela de senha (0.1.3)
 

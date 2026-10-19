@@ -64,3 +64,9 @@ A atualização 0.1.2 não adiciona dependências nem migrations e não exige bu
 ## Interface 0.1.3
 
 Toasts substituem mensagens fixas de erro e sucesso; removida a seta ao lado do e-mail na tela de senha. Não há dependências novas ou migrations. CSS e JavaScript já estão compilados e versionados: basta atualizar a branch, limpar/recriar os caches e executar a regressão conforme acima. Não executar build ou commits no servidor para esta atualização.
+
+## Recuperação de cadastro pendente 0.1.4
+
+`/recuperar` passa a enviar um link de conclusão para contas cujo e-mail não foi confirmado. Esse link permite definir nova senha e confirmar o endereço no mesmo POST, após validação do token e CSRF. Não exige dependências, build ou migrations: a coluna existente de finalidade do token já comporta `activate`. Usar os comandos de atualização e cache acima. Não alterar `.env`, SMTP, cron, bancos existentes ou configurações de outros sistemas para esta atualização.
+
+Depois de atualizar, testar com uma conta controlada ainda não confirmada: pedir recuperação, aguardar o worker SMTP já configurado e usar o novo link de conclusão, válido por 30 minutos. Links anteriores não são convertidos nesse novo fluxo; solicitar um novo pelo site após atualizar.

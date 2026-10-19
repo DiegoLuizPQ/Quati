@@ -26,3 +26,19 @@ Cartão central com a logo Quati, uma tarefa por tela, campos com rótulos, foco
 ## Atualização do servidor
 
 Branch: `feature/quati-auth-sequencial`, baseada em `feature/quati-identity-foundation`. Sem migration e sem dependências novas; CSS compilado já versionado em `public/assets/app.css`. Após atualizar, recrie o cache Symfony com o mesmo usuário e ambiente de execução do site. Não execute PHPUnit no banco do site: use o harness isolado de testes.
+
+## Recuperar cadastro pendente (0.1.4)
+
+O mesmo ponto de entrada `/recuperar` atende quem já confirmou o e-mail e quem abandonou o cadastro:
+
+- Conta confirmada: envia o link de redefinição já existente.
+- Conta ativa com e-mail pendente: emite um token `activate`, de 32 bytes aleatórios, válido por 30 minutos. O e-mail leva a `/concluir-cadastro#token=...`, onde a pessoa define e confirma uma nova senha.
+- Conta inexistente ou inativa: mantém a mesma resposta pública, sem criar conta ou emitir token.
+
+Pedir o link não confirma o e-mail, não muda a senha e não invalida links anteriores. Abrir a página com GET também não altera a conta, evitando ativação por scanners de e-mail. Apenas POST com CSRF, token válido e senhas iguais dentro da política confirma o endereço e grava a nova senha, na mesma transação.
+
+Ao concluir, `credentialsChanged` invalida todos os links pendentes, sessões e navegadores confiáveis e incrementa a versão de segurança. O identificador da conta é preservado, e MFA existente nunca é removido. O usuário recebe um aviso de alteração e precisa entrar com a nova senha; não há login automático. A escolha opcional de MFA e a continuidade SSO ficam preservadas.
+
+Tokens são guardados como verificadores SHA-256, e mensagens/links ficam na outbox cifrada. A origem do link vem de `APP_ORIGIN`, não de headers enviados pelo solicitante. Reutilização, finalidade incorreta, expiração, CSRF, senhas inválidas e resposta neutra são cobertos por regressão. A UI de confirmação oferece acesso à recuperação e a tela do link permite solicitar um novo quando necessário.
+
+Referência de revisão: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html

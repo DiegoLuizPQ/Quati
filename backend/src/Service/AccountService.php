@@ -93,8 +93,9 @@ final class AccountService
         }
         if ($purpose === 'verify' && $row['verified_at']) {
             return;
-        }if ($purpose === 'reset' && !$row['verified_at']) {
-            return;
+        }
+        if ($purpose === 'reset' && !$row['verified_at']) {
+            $purpose = 'activate';
         }
         $this->db->transactional(fn () => $this->issueToken($row['id'], $purpose, $email));
     }
@@ -102,17 +103,18 @@ final class AccountService
     {
         $token = bin2hex(random_bytes(32));
         $now = time();
-        $this->db->insert('action_tokens', ['id' => self::id(),'user_id' => $id,'purpose' => $purpose,'verifier' => hash('sha256', $token),'payload' => $payload,'created_at' => $now,'expires_at' => $now + ($purpose === 'reset' ? 1800 : 3600)]);
-        $path = ['verify' => 'confirmar','reset' => 'redefinir','email' => 'confirmar-email'][$purpose];
-        $subject = ['verify' => 'Confirme seu e-mail no Quati','reset' => 'Redefina sua senha no Quati','email' => 'Confirme seu novo e-mail no Quati'][$purpose];
-        $this->queueMail($email, $subject, "Olá!\n\nPara continuar, abra o endereço abaixo:\n".rtrim($this->origin, '/').'/'.$path.'#token='.$token."\n\nO link expira e só pode ser usado uma vez. Se não foi você, ignore esta mensagem.\n\nGoootech / Quati");
+        $this->db->insert('action_tokens', ['id' => self::id(),'user_id' => $id,'purpose' => $purpose,'verifier' => hash('sha256', $token),'payload' => $payload,'created_at' => $now,'expires_at' => $now + (in_array($purpose, ['reset', 'activate'], true) ? 1800 : 3600)]);
+        $path = ['verify' => 'confirmar','reset' => 'redefinir','activate' => 'concluir-cadastro','email' => 'confirmar-email'][$purpose];
+        $subject = ['verify' => 'Confirme seu e-mail no Quati','reset' => 'Redefina sua senha no Quati','activate' => 'Conclua seu cadastro no Quati','email' => 'Confirme seu novo e-mail no Quati'][$purpose];
+        $instruction = $purpose === 'activate' ? 'Você poderá definir uma nova senha e confirmar seu e-mail. A conta só será concluída depois de salvar a senha pelo link.' : 'Para continuar, abra o endereço abaixo:';
+        $this->queueMail($email, $subject, "Olá!\n\n".$instruction."\n".rtrim($this->origin, '/').'/'.$path.'#token='.$token."\n\nO link expira e só pode ser usado uma vez. Se não foi você, ignore esta mensagem.\n\nGoootech / Quati");
     }
     public function consumeToken(string $token, string $purpose, ?string $password = null): bool
     {
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             return false;
         }
-        $hash = $purpose === 'reset' ? $this->hashPassword($this->passwordPolicy($password ?? '')) : null;
+        $hash = in_array($purpose, ['reset', 'activate'], true) ? $this->hashPassword($this->passwordPolicy($password ?? '')) : null;
         try {
             return $this->db->transactional(function () use ($token, $purpose, $hash) {
                 $row = $this->db->fetchAssociative('SELECT * FROM action_tokens WHERE verifier = ? AND purpose = ?', [hash('sha256', $token),$purpose]);
@@ -129,8 +131,12 @@ final class AccountService
                 }
                 if ($purpose === 'verify') {
                     $this->db->executeStatement('UPDATE users SET verified_at = COALESCE(verified_at, ?) WHERE id = ?', [time(),$u['id']]);
-                } elseif ($purpose === 'reset') {
-                    $this->db->update('users', ['password_hash' => $hash], ['id' => $u['id']]);
+                } elseif (in_array($purpose, ['reset', 'activate'], true)) {
+                    $changes = ['password_hash' => $hash];
+                    if ($purpose === 'activate') {
+                        $changes['verified_at'] = $u['verified_at'] ?: time();
+                    }
+                    $this->db->update('users', $changes, ['id' => $u['id']]);
                     $this->credentialsChanged($u['id']);
                     $this->notify($u, 'Sua senha do Quati foi alterada. Se não reconhece esta ação, procure o suporte oficial.');
                 } elseif ($purpose === 'email') {

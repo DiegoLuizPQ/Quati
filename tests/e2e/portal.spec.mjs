@@ -69,3 +69,14 @@ test('toast de erro no celular pode ser fechado pelo teclado e não mostra a set
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  const close=toast.getByRole('button',{name:'Fechar notificação'});await close.focus();await page.clock.fastForward(11000);await expect(toast).toBeVisible();await close.press('Enter');await expect(toast).toHaveCount(0);await expect(page.locator('#password')).toBeFocused();
 });
+test('cadastro pendente recupera senha, confirma e-mail e oferece MFA sem login automático',async({page})=>{
+ const {readFileSync}=await import('node:fs');const fixture=JSON.parse(readFileSync('var/e2e/recovery-fixture.json','utf8'));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/recuperar');await page.getByLabel('E-mail da conta').fill('pending@example.test');await page.getByRole('button',{name:'Enviar instruções'}).click();await expect(page.getByRole('status')).toContainText('Se houver uma conta elegível');
+ await page.goto(fixture.url);await expect(page.getByRole('heading',{name:'Conclua seu cadastro'})).toBeVisible();expect(new URL(page.url()).hash).toBe('');
+ await expect(page.locator('[name=token]')).toHaveValue(/[a-f0-9]{64}/);await page.screenshot({path:'var/e2e-results/pending-recovery-mobile.png',fullPage:true,animations:'disabled'});
+ const password='minha nova frase para recuperar cadastro';await page.getByLabel('Nova senha',{exact:true}).fill(password);await page.getByLabel('Confirme sua nova senha').fill(password);await page.getByRole('button',{name:'Salvar senha e confirmar e-mail'}).click();
+ await expect(page).toHaveURL(/\/entrar$/);await expect(page.getByRole('status')).toContainText('E-mail confirmado e nova senha salva');
+ await page.getByLabel('E-mail',{exact:true}).fill('pending@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta\/boas-vindas$/);await expect(page.getByRole('button',{name:'Sim, ativar'})).toBeVisible();await page.getByRole('button',{name:'Agora não'}).click();await expect(page).toHaveURL(/\/conta$/);
+ await page.getByRole('button',{name:'Sair ↗'}).click();await page.goto(fixture.url);await page.getByLabel('Nova senha',{exact:true}).fill(password);await page.getByLabel('Confirme sua nova senha').fill(password);await page.getByRole('button',{name:'Salvar senha e confirmar e-mail'}).click();await expect(page.getByRole('alert')).toContainText('Este link é inválido, expirou ou já foi utilizado');
+});

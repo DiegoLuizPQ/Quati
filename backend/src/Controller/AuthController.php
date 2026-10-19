@@ -137,6 +137,10 @@ final class AuthController extends AbstractController
     {
         return $this->consume($r, 'reset');
     }
+    #[Route('/concluir-cadastro', methods:['GET','POST'])] public function completeRegistration(Request $r): Response
+    {
+        return $this->consume($r, 'activate');
+    }
     #[Route('/confirmar-email', methods:['GET','POST'])] public function confirmEmail(Request $r): Response
     {
         return $this->consume($r, 'email');
@@ -147,18 +151,21 @@ final class AuthController extends AbstractController
             $this->csrf($r, 'token');
             $this->limiter->check('token', $r->getClientIp() ?? 'unknown', '', 20);
             try {
+                if ($purpose === 'activate' && $r->request->get('password') !== $r->request->get('password_confirmation')) {
+                    throw new \InvalidArgumentException('As senhas precisam ser iguais.');
+                }
                 $ok = $this->accounts->consumeToken((string)$r->request->get('token', ''), $purpose, $r->request->get('password'));
                 $this->addFlash($ok ? 'success' : 'error', $ok ? 'Tudo certo. Entre com os dados da sua conta.' : 'Este link é inválido, expirou ou já foi utilizado.');
                 if ($ok) {
-                    $sso = $purpose === 'verify' ? $r->getSession()->get('sso_request') : null;
+                    $sso = in_array($purpose, ['verify', 'activate'], true) ? $r->getSession()->get('sso_request') : null;
                     $r->getSession()->invalidate();
                     if (is_string($sso) && preg_match('/^[a-f0-9]{64}$/', $sso)) {
                         $r->getSession()->set('sso_request', $sso);
                     }
-                    if ($purpose === 'verify') {
+                    if (in_array($purpose, ['verify', 'activate'], true)) {
                         $r->getSession()->set('registration_security', true);
                     }
-                    $r->getSession()->getFlashBag()->add('success', 'Tudo certo. Entre com os dados da sua conta.');
+                    $r->getSession()->getFlashBag()->add('success', $purpose === 'activate' ? 'E-mail confirmado e nova senha salva. Entre para continuar.' : 'Tudo certo. Entre com os dados da sua conta.');
                     return $this->redirect('/entrar');
                 }
             } catch (\InvalidArgumentException $e) {

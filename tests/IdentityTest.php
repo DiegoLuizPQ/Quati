@@ -477,4 +477,94 @@ final class IdentityTest extends WebTestCase
         self::assertSame(\App\Release::VERSION, json_decode($this->client->getResponse()->getContent(), true)['version']);
     }
 
+    public function testPendingRecoveryQueuesCompletionWithoutChangingAccount(): void
+    {
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $before = $this->db->fetchAssociative('SELECT * FROM users');
+        $this->client->request('GET', '/recuperar');
+        $this->client->submitForm('Enviar instruções', ['email' => 'claudio@example.com']);
+        self::assertResponseRedirects('/entrar');
+        $token = $this->latestToken('activate');
+        $issued = $this->db->fetchAssociative('SELECT * FROM action_tokens WHERE purpose = ?', ['activate']);
+        self::assertSame(1800, (int)$issued['expires_at'] - (int)$issued['created_at']);
+        self::assertNotSame($token, $issued['verifier']);
+        $after = $this->db->fetchAssociative('SELECT * FROM users');
+        self::assertNull($after['verified_at']);
+        self::assertSame($before['password_hash'], $after['password_hash']);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+        $this->client->request('GET', '/concluir-cadastro');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('input[name="password_confirmation"]');
+        self::assertNull($this->db->fetchOne('SELECT consumed_at FROM action_tokens WHERE verifier = ?', [hash('sha256', $token)]));
+        self::assertNull($this->db->fetchOne('SELECT verified_at FROM users'));
+    }
+    public function testPendingRecoveryConfirmsEmailChangesPasswordAndInvalidatesOldLinks(): void
+    {
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $oldVerify = $this->latestToken('verify');
+        $this->db->executeStatement('UPDATE action_tokens SET expires_at = ?', [time() - 1]);
+        $this->accounts->requestToken('claudio@example.com', 'reset');
+        $token = $this->latestToken('activate');
+        $this->accounts->requestToken('claudio@example.com', 'reset');
+        $this->client->request('GET', '/concluir-cadastro');
+        $newPassword = 'minha nova frase para concluir cadastro';
+        $this->client->submitForm('Salvar senha e confirmar e-mail', ['token' => $token, 'password' => $newPassword, 'password_confirmation' => $newPassword]);
+        self::assertResponseRedirects('/entrar');
+        $u = $this->db->fetchAssociative('SELECT * FROM users');
+        self::assertNotNull($u['verified_at']);
+        self::assertTrue(password_verify($newPassword, $u['password_hash']));
+        self::assertFalse(password_verify(self::PASSWORD, $u['password_hash']));
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM action_tokens WHERE consumed_at IS NULL'));
+        self::assertFalse($this->accounts->consumeToken($token, 'activate', $newPassword));
+        self::assertFalse($this->accounts->consumeToken($oldVerify, 'verify'));
+        $this->login(password:self::PASSWORD);
+        self::assertResponseRedirects('/entrar');
+        $this->login(password:$newPassword);
+        self::assertResponseRedirects('/conta');
+    }
+    public function testPendingRecoveryRejectsWrongPurposeExpiredLinksAndMissingCsrf(): void
+    {
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $verify = $this->latestToken('verify');
+        $this->accounts->requestToken('claudio@example.com', 'reset');
+        $token = $this->latestToken('activate');
+        self::assertFalse($this->accounts->consumeToken($verify, 'activate', self::PASSWORD));
+        self::assertFalse($this->accounts->consumeToken($token, 'reset', self::PASSWORD));
+        $this->client->request('POST', '/concluir-cadastro', ['token' => $token, 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(403);
+        $this->db->executeStatement('UPDATE action_tokens SET expires_at = ?', [time() - 1]);
+        self::assertFalse($this->accounts->consumeToken($token, 'activate', self::PASSWORD));
+        self::assertNull($this->db->fetchOne('SELECT verified_at FROM users'));
+        self::assertNull($this->db->fetchOne('SELECT consumed_at FROM action_tokens WHERE verifier = ?', [hash('sha256', $token)]));
+    }
+    public function testPendingRecoveryRequiresMatchingStrongPasswords(): void
+    {
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $this->accounts->requestToken('claudio@example.com', 'reset');
+        $token = $this->latestToken('activate');
+        $this->client->request('GET', '/concluir-cadastro');
+        $this->client->submitForm('Salvar senha e confirmar e-mail', ['token' => $token, 'password' => self::PASSWORD, 'password_confirmation' => 'uma senha diferente para testar']);
+        self::assertSelectorTextContains('[role="alert"]', 'As senhas precisam ser iguais');
+        $this->client->submitForm('Salvar senha e confirmar e-mail', ['token' => $token, 'password' => 'curta', 'password_confirmation' => 'curta']);
+        self::assertSelectorTextContains('[role="alert"]', '15 a 128 caracteres');
+        self::assertNull($this->db->fetchOne('SELECT verified_at FROM users'));
+        self::assertNull($this->db->fetchOne('SELECT consumed_at FROM action_tokens WHERE verifier = ?', [hash('sha256', $token)]));
+    }
+    public function testRecoveryResponseIsTheSameForPendingVerifiedAndUnknownAccounts(): void
+    {
+        $this->accounts->register('pending@example.com', self::PASSWORD, 'Pendente');
+        $this->user();
+        foreach (['pending@example.com', 'claudio@example.com', 'unknown@example.com'] as $email) {
+            $this->client->request('GET', '/recuperar');
+            $this->client->submitForm('Enviar instruções', ['email' => $email]);
+            self::assertResponseRedirects('/entrar');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('[role="status"]', 'Se houver uma conta elegível, enviaremos as instruções ao e-mail informado.');
+        }
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM action_tokens WHERE purpose = ?', ['activate']));
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM action_tokens WHERE purpose = ?', ['reset']));
+        self::assertSame(2, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+    }
+
 }
