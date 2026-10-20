@@ -147,3 +147,7 @@ Branch própria `fix/quati-loading-foto`, criada da main 0.1.18. Ao salvar foto,
 Branch `feature/quati-marca-goootech`, criada da main 0.1.19. Símbolo original preservado e nome visível Goootech em lettering SVG, com variantes clara/escura. Os SVGs e o CSS compilado estão versionados. Não há novas dependências ou migrações; atualizar por fast-forward, limpar/aquecer cache e rodar lint/PHPUnit. A marca é visual: não mudar domínios, issuer OIDC, banco ou segredos.
 
 Nesta rodada o terminal de desenvolvimento ficou indisponível. A regressão de marca foi adicionada, mas PHPUnit, Twig e Playwright não foram executados pelo autor; validar no servidor com o procedimento acima e executar a suíte de navegador somente por `npm test` no ambiente isolado de desenvolvimento/homologação. Não interpretar resultados anteriores como validação desta versão.
+
+## Correção do lettering Goootech · 0.1.21
+
+Na branch `feature/quati-marca-goootech`, o lettering foi redesenhado em caminhos vetoriais com G maiúsculo, três letras “o” e “e” legível; o animal original, a paleta e as variantes claro/escuro foram preservados. A versão 0.1.21 invalida o cache dos SVGs; não há alterações em banco, rotas, identidade OIDC ou dependências. Testar telas de login, cadastro e conta em desktop/mobile e ambos os temas antes do merge.
