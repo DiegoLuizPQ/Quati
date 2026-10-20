@@ -9,7 +9,7 @@ test('marca Goootech preserva o quati e cabe no computador e celular nos dois te
   const symbol=readFileSync('public/assets/brand/symbol-'+theme+'.webp');
   expect(createHash('sha1').update(Buffer.from('blob '+symbol.length+'\0')).update(symbol).digest('hex')).toBe(sha);
   const response=await request.get('/assets/brand/goootech-'+theme+'.svg');expect(response.status()).toBe(200);
-  const svg=await response.text();expect(svg).toContain('<title id="brand-title">Goootech</title>');expect(svg).toContain('<path');expect(svg).not.toMatch(/<script|<text|<image|<foreignObject|@import|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i);
+  const svg=await response.text();expect(svg).toContain('<title id="brand-title">Goootech</title>');expect(svg).toContain('<path');expect(svg).toContain('id="glyph-G"');expect(svg).toContain('id="glyph-e"');expect((svg.match(/data-letter="o"/g)||[])).toHaveLength(3);expect((svg.match(/<use href="#glyph-/g)||[])).toHaveLength(8);expect(svg).toContain('data-letter="G"');expect(svg).not.toMatch(/<script|<text|<image|<foreignObject|@import|https?:\/\/(?!www\.w3\.org\/2000\/svg)/i);
  }
  const check=async(label)=>{
   for(const [width,height] of [[1440,900],[390,844],[320,740]]){
