@@ -3,7 +3,7 @@
 | Área ASVS aplicável | Estado na V1 | Evidência / pendência |
 |---|---|---|
 | Arquitetura e limites | Implementado | ADRs, inventário e modelo de ameaças antes do schema |
-| Senhas e armazenamento | Implementado | Argon2id, NFC, 15–128, verificação de vazamento; benchmark final pendente |
+| Senhas e armazenamento | Implementado | Argon2id, NFC, 8–128, verificação de vazamento; benchmark final pendente |
 | MFA e recuperação | TOTP implementado | QR local, replay/reserva, prova atual; passkeys e recuperação total de fatores pendentes |
 | Sessões | Implementado | Host-only/Secure/HttpOnly/Lax, rotação, idle/absoluto, revogação e navegador confiável |
 | Autorização de recursos | Implementado no domínio | Recursos de sessão/dispositivo ligados ao dono; multi-tenant Mutum pendente |

@@ -218,7 +218,29 @@ final class IdentityTest extends WebTestCase
     {
         self::assertSame('uma frase segura com café', $this->accounts->passwordPolicy("uma frase segura com cafe\u{0301}"));
         $this->expectException(\InvalidArgumentException::class);
-        $this->accounts->passwordPolicy('senha curta');
+        $this->accounts->passwordPolicy('Ab3!xY7');
+    }
+    public function testEightCharacterPasswordWorksForRegistrationResetAndChange(): void
+    {
+        $password = 'Ab3!xY7?';
+        self::assertSame($password, $this->accounts->passwordPolicy($password));
+        self::assertSame(str_repeat('á', 128), $this->accounts->passwordPolicy(str_repeat('á', 128)));
+        $form = $this->registrationForm();
+        self::assertSelectorExists('input[name="password"][minlength="8"][maxlength="128"]');
+        $form['password'] = $password;
+        $form['password_confirmation'] = $password;
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+        $row = $this->db->fetchAssociative('SELECT * FROM users');
+        self::assertTrue(password_verify($password, $row['password_hash']));
+        self::assertTrue($this->accounts->consumeToken($this->latestToken('verify'), 'verify'));
+        $this->accounts->requestToken('claudio@example.com', 'reset');
+        self::assertTrue($this->accounts->consumeToken($this->latestToken('reset'), 'reset', 'Cd5!wZ9?'));
+        $this->accounts->changePassword($row['id'], 'Ef7!vQ2?');
+        $this->login(password:'Ef7!vQ2?');
+        self::assertResponseRedirects('/conta');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->accounts->passwordPolicy(str_repeat('á', 129));
     }
     public function testRateLimitPersistsAcrossRequests(): void
     {
@@ -548,7 +570,7 @@ final class IdentityTest extends WebTestCase
         $this->client->submitForm('Salvar senha e confirmar e-mail', ['token' => $token, 'password' => self::PASSWORD, 'password_confirmation' => 'uma senha diferente para testar']);
         self::assertSelectorTextContains('[role="alert"]', 'As senhas precisam ser iguais');
         $this->client->submitForm('Salvar senha e confirmar e-mail', ['token' => $token, 'password' => 'curta', 'password_confirmation' => 'curta']);
-        self::assertSelectorTextContains('[role="alert"]', '15 a 128 caracteres');
+        self::assertSelectorTextContains('[role="alert"]', '8 a 128 caracteres');
         self::assertNull($this->db->fetchOne('SELECT verified_at FROM users'));
         self::assertNull($this->db->fetchOne('SELECT consumed_at FROM action_tokens WHERE verifier = ?', [hash('sha256', $token)]));
     }

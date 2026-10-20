@@ -1,3 +1,9 @@
+# Validação da versão 0.1.6
+
+A política passa a aceitar 8 a 128 caracteres no cadastro, conclusão de cadastro, recuperação e troca de senha. Regressão cobre senha com exatamente 8 caracteres em cadastro, redefinição e troca, rejeição de 7 e 129 caracteres e normalização Unicode. O cenário móvel usa uma senha de 8 caracteres para exercitar a validação nativa do navegador.
+
+Validação em 20/10/2026: PHPUnit aprovado em SQLite (42 testes, 255 assertions); lint do container e dos 17 templates aprovado. O cenário Playwright foi atualizado, mas sua execução nesta rodada foi bloqueada pela ausência do executável Chromium no ambiente; os resultados 0.1.5 abaixo são históricos.
+
 # Evidências da versão 0.1.5
 
 Validação executada em 19/10/2026, com dados sintéticos, nesta implementação. Não é certificação de segurança ou autorização para produção.

@@ -12,7 +12,7 @@ Trocar e-mail/Voltar cancela qualquer prova de senha pendente. MFA não cria uma
 
 1. Nome de exibição opcional.
 2. E-mail.
-3. Senha e confirmação, mantendo a política de 15 a 128 caracteres.
+3. Senha e confirmação, mantendo a política de 8 a 128 caracteres.
 4. Orientação de confirmação por e-mail, com resposta neutra para duplicidade.
 5. Após confirmar o link e entrar, escolha **Sim, ativar** ou **Agora não** para a verificação em duas etapas.
 6. Ativar abre o autenticador; a configuração só é concluída com um código válido. Os códigos de recuperação são exibidos uma única vez e é solicitada nova entrada. Adiar segue para a conta/produto e permite ativar depois em Minha conta.

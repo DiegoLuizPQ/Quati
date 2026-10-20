@@ -28,8 +28,8 @@ final class AccountService
     public function passwordPolicy(string $p): string
     {
         $p = $this->normalizePassword($p);
-        if (mb_strlen($p) < 15 || mb_strlen($p) > 128) {
-            throw new \InvalidArgumentException('Use uma frase-senha de 15 a 128 caracteres. Espaços são permitidos.');
+        if (mb_strlen($p) < 8 || mb_strlen($p) > 128) {
+            throw new \InvalidArgumentException('Use uma senha de 8 a 128 caracteres. Espaços são permitidos.');
         }
         $common = ['123456789012345','1234567890123456','passwordpassword','senhasenhasenha123','quatiquatiquati123'];
         if (in_array(mb_strtolower($p), $common, true)) {
