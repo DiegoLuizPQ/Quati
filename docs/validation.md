@@ -176,3 +176,11 @@ Removido `config/reference.php` do controle do Git e incluído no `.gitignore`. 
 - O mínimo de 8 caracteres permanece e a mudança para 15 foi retirada do backlog. O envio real de foto após o ajuste PHP-FPM foi confirmado pelo proprietário. Isso não substitui auditoria de backups, infraestrutura ou integrações de outros produtos.
 
 Detalhes de execução e limites em `security/test-isolation.md`. Os resultados das rodadas anteriores com harness compartilhado são históricos; a partir desta entrega, chamar somente o launcher seguro.
+
+## QUI-001 — navegação visível na rolagem · 0.1.17
+
+- PHPUnit: **57 testes / 498 asserções** aprovados em SQLite (PHP local 8.3.6); Node de isolamento: **5 cenários aprovados**.
+- Playwright: **16 cenários aprovados** pelo launcher isolado, incluindo o novo cenário de rolagem real com os três formulários de segurança abertos, sem inserir espaçadores artificiais. Tamanhos: 1440×600, 1024×360, 390×600 e 320×480, com temas claro/escuro.
+- A regressão confere deslocamento do conteúdo, cabeçalho no topo, lateral abaixo dele e dentro da altura disponível, lateral oculta no celular, ausência de rolagem horizontal, limites e acesso ao dropdown, foco por teclado, toast de perfil e diálogo de foto acessível acima da página. Screenshots revisados em computador, janela baixa e celular.
+- Controle negativo: executado o mesmo cenário com o CSS compilado da 0.1.16, mantendo o teste novo. Reproduziu a falha: após rolar, o cabeçalho ficou em y = -748 px em vez de 0. Restaurado o CSS corrigido, a suíte completa passou.
+- Container e **18 templates Twig válidos**, assets compilados, `git diff --check` e verificação de segredos aprovados. Esta rodada não executou teste no servidor público, MySQL real ou auditoria de infraestrutura; nenhuma dependência ou migração foi adicionada.

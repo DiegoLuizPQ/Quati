@@ -158,3 +158,35 @@ test('sessão vencida, inativa ou revogada volta ao login sem ciclo de redirecio
  }
  await login();
 });
+
+test('cabeçalho e lateral permanecem visíveis ao rolar, com menu, foco e modal acessíveis',async({page})=>{
+ await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);
+ for(const [width,height,theme] of [[1440,600,'light'],[1024,360,'dark'],[390,600,'light'],[320,480,'dark']]){
+  await page.setViewportSize({width,height});await page.goto('/conta?secao=seguranca');await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+  // Open real forms to create a long page without a spacer or synthetic layout.
+  for(const summary of await page.locator('.setting>summary').all())await summary.click();
+  await page.evaluate(()=>{document.documentElement.style.scrollBehavior='auto';window.scrollTo({top:0,behavior:'instant'});});await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+  const header=page.locator('.account-topbar');const before=await header.boundingBox();expect(before.y).toBe(0);
+  const contentBefore=await page.locator('.account-content').boundingBox();
+  await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(200);
+  const after=await header.boundingBox();expect(after.y).toBe(0);expect(after.height).toBe(width>800?72:64);
+  expect((await page.locator('.account-content').boundingBox()).y).toBeLessThan(contentBefore.y-200);
+  if(width>800){
+   const sidebar=await page.locator('.account-sidebar').boundingBox();expect(sidebar.y).toBe(after.height);expect(sidebar.y+sidebar.height).toBeLessThanOrEqual(height);
+   const footer=page.locator('.account-sidebar-footer');await expect(footer).toBeInViewport();await expect(page.getByRole('navigation',{name:'Minha conta'}).getByRole('link',{name:'Início'})).toBeInViewport();
+  }else await expect(page.locator('.account-sidebar')).not.toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const trigger=page.getByLabel('Abrir menu da conta');await trigger.click();const menu=page.getByRole('navigation',{name:'Menu da conta',exact:true});await expect(menu).toBeVisible();
+  const bounds=await menu.boundingBox();expect(bounds.y).toBeGreaterThanOrEqual(after.height);expect(bounds.y+bounds.height).toBeLessThanOrEqual(height);
+  const personal=menu.getByRole('link',{name:'Dados pessoais',exact:true});await personal.hover();expect(await personal.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+  await page.screenshot({path:`var/e2e-results/sticky-scroll-${width}.png`});await page.keyboard.press('Escape');
+  const field=page.getByLabel('Novo e-mail',{exact:true});await field.evaluate(n=>n.scrollIntoView({block:'start',behavior:'instant'}));await field.focus();await page.keyboard.press('Tab');
+  const focused=await page.locator(':focus').boundingBox();expect(focused.y).toBeGreaterThanOrEqual(after.height);expect(focused.y+focused.height).toBeLessThanOrEqual(height);
+  await trigger.click();await personal.click();await expect(page.getByRole('heading',{name:'Dados pessoais',exact:true})).toBeVisible();
+  const name=page.getByLabel('Nome de exibição');await name.fill(await name.inputValue());await page.getByRole('button',{name:'Salvar nome'}).click();await expect(page.getByRole('status')).toBeVisible();
+  await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));await trigger.click();await expect(menu).toBeVisible();await personal.click();
+  await page.getByLabel('Alterar foto do perfil').click();const dialog=page.getByRole('dialog',{name:'Foto do perfil',exact:true});await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+  await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(page.getByLabel('Alterar foto do perfil')).toBeFocused();
+ }
+});

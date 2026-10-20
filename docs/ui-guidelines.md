@@ -44,3 +44,9 @@ O dropdown reúne uma foto/inicial maior, nome e e-mail em um cartão superior, 
 ## Destaque das opções (0.1.13)
 
 Hover e foco de teclado preenchem toda a linha do dropdown com um azul claro visível, como no print de referência. No tema escuro, usar azul mais claro que a superfície da linha. Texto e ícones continuam legíveis; foco tem contorno interno adicional e o clique pressionado tem um tom próprio. A regressão compara a mudança visual do fundo e a equivalência entre mouse e teclado nos dois temas.
+
+## Rolagem da conta (QUI-001 · 0.1.17)
+
+O cabeçalho permanece aderente ao topo (72 px no computador, 64 px até 800 px). A lateral ocupa a altura disponível abaixo dele e permanece visível; em janelas baixas, seu conteúdo pode rolar internamente. No celular, preservar a lateral oculta e o cabeçalho compacto. O conteúdo mantém a rolagem normal da página, sem criar outro painel de rolagem.
+
+Reservar margem de rolagem para campos e controles alcançados por teclado. O menu da foto fica acima das notificações; o diálogo nativo de foto permanece na camada superior. O atalho “Ir ao conteúdo” deve continuar visível quando recebe foco. Não adicionar textos explicativos à interface para este comportamento.

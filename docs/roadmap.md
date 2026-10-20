@@ -26,7 +26,7 @@ Cada entrega informa o que foi testado e o que ainda impede uso real. Instalaç�
 
 | ID | Ajuste | Estado |
 |---|---|---|
-| QUI-001 | Manter o cabeçalho superior e o menu lateral da conta visíveis durante a rolagem, seguindo o comportamento de referência do Google. | Pendente de implementação e regressão; solicitado em 20/10/2026. |
+| QUI-001 | Manter o cabeçalho superior e o menu lateral da conta visíveis durante a rolagem, seguindo o comportamento de referência do Google. | Implementado com regressão de rolagem na 0.1.17; solicitado em 20/10/2026. |
 
 Critérios de aceite do QUI-001:
 
@@ -36,7 +36,7 @@ Critérios de aceite do QUI-001:
 - No celular, manter o cabeçalho visível e preservar a navegação compacta atual, sem adicionar uma lateral que ocupe a tela nem criar rolagem horizontal.
 - Acrescentar regressão de navegador com página suficientemente longa e rolagem real: conferir a posição do cabeçalho/lateral antes e depois de rolar, os limites de sobreposição e o acesso ao menu da foto em computador e celular.
 
-QUI-001 permanece pendente; a versão 0.1.16 trata exclusivamente do isolamento dos testes e atualização da lista de segurança.
+QUI-001 entregue na 0.1.17, nesta mesma branch por solicitação do proprietário. Cabeçalho aderente ao topo e lateral abaixo dele; lateral com rolagem própria quando a altura disponível for pequena.
 
 
 ## Controle de segurança atualizado em 20/10/2026
@@ -52,4 +52,4 @@ QUI-001 permanece pendente; a versão 0.1.16 trata exclusivamente do isolamento 
 | QSEC-007 | Temporário privado no FPM e envio real confirmados | Proteção dos backups e restauração seguem no plano operacional. |
 | QSEC-008 | Isolamento E2E implementado na 0.1.16 | Regressões Node/PHP e suíte de navegador na cópia privada. |
 
-Sequência após QSEC-008: armazenamento/backups/restauração; coleta externa e alertas; logout e integração dos produtos; passkeys/recuperação; auditoria final. Disco observado com 825 MiB livres (91% usado) após limpeza; não considerar resolvida a capacidade de crescimento. QUI-001 será uma rodada visual própria, preservando esta branch de segurança. Não realizar merge com main sem autorização.
+Sequência após QSEC-008: armazenamento/backups/restauração; coleta externa e alertas; logout e integração dos produtos; passkeys/recuperação; auditoria final. Capacidade ampliada pelo proprietário: raiz ext4 de 29 GiB, 21 GiB livres e 29% de uso, conforme saída enviada em 20/10/2026. Backups e restauração seguem pendentes. QUI-001 foi implementado nesta branch a pedido do proprietário. Não realizar merge com main sem autorização.

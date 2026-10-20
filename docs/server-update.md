@@ -129,3 +129,7 @@ Mesma branch `fix/quati-seguranca`. Sem migrations, bibliotecas novas, build no 
 O comando completo `npm test` agora cria uma cópia temporária privada e executa tudo nela. Usar esse comando em desenvolvimento/staging com os dois vendors, node_modules e Chromium instalados; não chamar `tests/serve.mjs` ou o CLI Playwright diretamente. Não executar a suíte de navegador como parte do deploy no servidor apertado: ela demanda cópia de dependências, memória e navegador. Não é necessário reinstalar OIDC no servidor para esta atualização, pois o adaptador de produção não mudou.
 
 Estado operacional informado pelo proprietário em 20/10/2026: envio de foto confirmado após aplicar template Hestia `quati-private-PHP-8_3`, temporário `/home/goootech/tmp/quati-uploads` 0700. Disco observado com 825 MiB livres (91% usado); capacidade, backups/restauração e coleta externa de alertas continuam pendentes. A senha mínima de 8 caracteres é decisão encerrada, retirada da lista de mudanças. QUI-001 permanece registrado para uma rodada visual própria.
+
+## QUI-001 · 0.1.17
+
+Nesta mesma branch `fix/quati-seguranca`, cabeçalho e lateral permanecem visíveis durante a rolagem da conta. Não há novas dependências ou migrações. O CSS compilado está versionado; baixar por fast-forward, limpar/aquecer o cache de produção e executar lint/PHPUnit conforme o procedimento acima. A versão dos assets passa para 0.1.17, invalidando as URLs anteriores no navegador. A regressão com rolagem real é executada pelo launcher E2E isolado em desenvolvimento/homologação.
