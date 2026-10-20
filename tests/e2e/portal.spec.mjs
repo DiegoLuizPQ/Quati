@@ -135,3 +135,14 @@ test('menu da foto: dados pessoais e saída com teclado e celular',async({page})
  }
  await trigger.click();await menu.getByRole('link',{name:'Dados pessoais',exact:true}).click();await expect(page.getByRole('heading',{name:'Dados pessoais',exact:true})).toBeVisible();await trigger.click();await menu.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/entrar$/);
 });
+
+test('sessão vencida, inativa ou revogada volta ao login sem ciclo de redirecionamentos',async({page})=>{
+ const {readFileSync}=await import('node:fs');const {resolve}=await import('node:path');const {spawnSync}=await import('node:child_process');
+ const database=readFileSync('var/e2e/session-db-path.txt','utf8');expect(database.startsWith(resolve('var/e2e')+'/db-')).toBe(true);expect(database).toMatch(/db-[a-f0-9]{24}\.sqlite$/);
+ const login=async()=>{await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);};
+ for(const change of ['expires_at = 1','last_seen = 1','revoked_at = 1']){
+  await login();const result=spawnSync('php',['-r','$db=new PDO("sqlite:".$argv[1]);$db->exec("UPDATE auth_sessions SET ".$argv[2]);',database,change],{encoding:'utf8'});expect(result.status).toBe(0);
+  const response=await page.goto('/conta');expect(response.status()).toBe(200);await expect(page).toHaveURL(/\/entrar$/);await expect(page.getByLabel('E-mail',{exact:true})).toBeVisible();await page.reload();await expect(page).toHaveURL(/\/entrar$/);
+ }
+ await login();
+});

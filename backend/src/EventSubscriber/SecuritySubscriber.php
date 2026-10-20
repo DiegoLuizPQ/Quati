@@ -12,10 +12,11 @@ use Symfony\Component\HttpKernel\Event\{RequestEvent,ResponseEvent};
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final class SecuritySubscriber implements EventSubscriberInterface
 {
-    public function __construct(private Security $security, private SessionService $sessions, private string $origin)
+    public function __construct(private Security $security, private SessionService $sessions, private string $origin, private TokenStorageInterface $tokens)
     {
     }
     public static function getSubscribedEvents(): array
@@ -53,6 +54,8 @@ final class SecuritySubscriber implements EventSubscriberInterface
             return;
         }$u = $this->security->getUser();
         if ($u instanceof User && !$this->sessions->valid($e->getRequest(), $u)) {
+            // Otherwise the firewall writes the old authentication back into the new session.
+            $this->tokens->setToken(null);
             $e->getRequest()->getSession()->invalidate();
             $e->setResponse(new RedirectResponse('/entrar'));
         }

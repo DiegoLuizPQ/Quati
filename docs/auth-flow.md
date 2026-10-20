@@ -60,3 +60,7 @@ Dados pessoais permite selecionar, ajustar e salvar/remover uma foto opcional. O
 ### Menu da conta (0.1.10)
 
 Clicar na foto/inicial do cabeçalho abre Dados pessoais e Sair. A lateral mantém Início e fica reservada às áreas do sistema. As configurações continuam dentro de Dados pessoais; Sair continua POST com CSRF. Dropdown nativo com suporte a teclado, Escape e clique externo.
+
+### Sessão inválida (0.1.11)
+
+Sessão expirada, inativa ou revogada remove primeiro o token de autenticação em memória e depois invalida a sessão PHP. A resposta redireciona para `/entrar`; a próxima requisição é anônima e apresenta o formulário. Evita que o firewall grave novamente a autenticação antiga na sessão recém-criada. Não reinicia sessões válidas a cada atualização de versão.

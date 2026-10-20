@@ -1,3 +1,11 @@
+# Validação da versão 0.1.11
+
+Reproduzido em 20/10/2026: sessão expirada causava novo 302 para `/entrar` em vez de formulário 200, mesmo após invalidar a sessão PHP. A autenticação em memória permanecia e era gravada novamente pelo firewall. O teste falhou na versão anterior e passou após limpar TokenStorage antes de invalidar a sessão.
+
+**48 testes PHPUnit / 385 assertions** aprovados em SQLite, **15 cenários Playwright** aprovados, lint do container e dos 18 templates válido. A regressão nova cobre expiração absoluta, inatividade, revogação, acesso protegido após expiração, tela de login estável e novo login no mesmo navegador sem apagar cookies manualmente. O teste de navegador altera somente a base SQLite sintética apontada pelo harness em `var/e2e`.
+
+Não altera os limites de sessão, MFA ou sessões válidas, nem apaga todas as sessões. Sem dependências novas ou migração. A versão passa a 0.1.11 para publicar a correção; aumentar só a versão de assets não resolveria a autenticação persistente.
+
 # Validação da versão 0.1.10
 
 Dropdown da foto com Dados pessoais e Sair; nenhuma das ações fica solta no cabeçalho ou na lateral. Início permanece na lateral e há retorno no celular. PHPUnit aprovado em SQLite: **47 testes / 359 assertions**; container e 18 templates Twig válidos. Build local gerado. **14 cenários Playwright aprovados** na rodada de 20/10/2026, com inspeção das capturas do menu em desktop e celular. Notificações da conta ficam abaixo do cabeçalho no desktop para manter a foto acessível, inclusive sem JavaScript.

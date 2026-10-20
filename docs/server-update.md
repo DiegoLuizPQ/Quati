@@ -90,3 +90,7 @@ Mesma branch `feature/quati-ajustes-conta`. Refinamento visual do seletor/editor
 ## Menu da conta 0.1.10
 
 Mesma branch `feature/quati-ajustes-conta`. Dados pessoais e Sair no dropdown da foto; lateral reservada às áreas do sistema, com Início. Sem novas dependências ou migrações. Atualizar a branch, limpar/aquecer caches e executar os testes.
+
+## Correção de redirecionamento 0.1.11
+
+Mesma branch `feature/quati-ajustes-conta`. Corrige ciclo de `/entrar` após expiração, inatividade ou revogação da sessão. Reprodução automatizada falhava antes da correção. Atualizar código e recriar caches; não limpar todas as sessões nem trocar chaves ou cookies globalmente. Sem dependências novas, migrations ou build. Validar a janela normal já afetada após atualizar. A versão dos assets continua sendo atualizada, mas não substitui a invalidação correta de autenticação.

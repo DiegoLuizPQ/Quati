@@ -647,6 +647,28 @@ final class IdentityTest extends WebTestCase
         }
     }
 
+    public function testInvalidSessionReturnsToLoginWithoutRedirectLoop(): void
+    {
+        $this->user();
+        foreach (['expires_at' => time() - 1, 'last_seen' => time() - 1801, 'revoked_at' => time()] as $field => $value) {
+            $this->login();
+            $this->client->followRedirect();
+            $this->db->executeStatement('UPDATE auth_sessions SET '.$field.' = ?', [$value]);
+            $this->client->request('GET', '/conta');
+            self::assertResponseRedirects('/entrar');
+            $this->client->followRedirect();
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('input[name="email"]');
+            self::assertFalse($this->client->getRequest()->getSession()->has('quati_verifier'));
+            $this->client->request('GET', '/entrar');
+            self::assertResponseIsSuccessful();
+            $this->client->request('GET', '/conta');
+            self::assertResponseRedirects('/entrar');
+        }
+        $this->login();
+        self::assertResponseRedirects('/conta');
+    }
+
     public function testAccountSectionsAreSeparatedAndOnlyShowRelevantForms(): void
     {
         $this->user();
