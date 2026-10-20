@@ -13,7 +13,7 @@
 <body class="{% block page_class %}{% endblock %}">
 <a class="skip" href="#main">Ir ao conteúdo</a>
 {% block header %}<header class="topbar">
- <a class="brand" href="/" aria-label="Quati, início"><img class="only-light" src="/assets/brand/logo-light.webp?v={{ quati_version }}" alt="quati"><img class="only-dark" src="/assets/brand/logo-dark.webp?v={{ quati_version }}" alt="quati"><span class="brand-by">por goootech</span></a>
+ <a class="brand" href="/" aria-label="Goootech, início">{% include '_brand.html.twig' %}</a>
  <nav aria-label="Navegação principal"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">◐ <span>Tema</span></button>{% if app.user %}<form method="post" action="/sair"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="text-button" type="submit">Sair ↗</button></form>{% else %}<a href="/entrar">Minha conta ↗</a>{% endif %}</nav>
 </header>{% endblock %}
 <div class="toast-stack" aria-label="Notificações">

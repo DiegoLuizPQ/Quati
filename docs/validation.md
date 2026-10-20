@@ -199,3 +199,9 @@ Detalhes de execução e limites em `security/test-isolation.md`. Os resultados 
 - Movimento reduzido mantém texto e indicador estático; capturas de computador e celular foram revisadas. Não há porcentagem nem atraso artificial.
 - A requisição é liberada para o servidor real: sucesso mantém o toast após a navegação; ajuste inválido é recusado pelo backend e permite nova tentativa. Outra tentativa simula falha de rede, verifica restauração dos controles e repete o envio do mesmo arquivo com sucesso. Upload, recorte e alternativa sem JavaScript continuam cobertos pela regressão anterior.
 - Sem dependências ou migrações novas; a rodada não executou teste no servidor público ou MySQL real. A branch própria permanece separada da main.
+
+## Marca Goootech · 0.1.20 — validação de execução pendente
+
+Alteração preparada pelo acesso ao GitHub, pois o ambiente de execução local estava indisponível. Não foram executados PHPUnit, lint Twig ou Playwright nesta rodada. Foram conferidos estaticamente: mesma versão no PHP/package/lock/README, CSS fonte e publicado idênticos, substituição das referências visuais nos quatro templates e preservação dos arquivos originais do símbolo por ausência de mudanças em seus blobs.
+
+Adicionada regressão Playwright para preservar os hashes dos símbolos claro/escuro, servir lettering SVG sem fonte/recurso externo, carregar as duas partes da marca, remover a assinatura redundante e verificar limites de largura em 320/390/1440 px nos temas claro/escuro, em login, cadastro, página pública, conta e página de erro. O teste deve gerar capturas para revisão visual. A implementação não deve ser considerada aprovada em navegador até executar a suíte isolada e revisar essas capturas.

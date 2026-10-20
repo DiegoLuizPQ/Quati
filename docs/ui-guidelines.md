@@ -60,3 +60,9 @@ A foto em Dados pessoais tem um lápis sobreposto, sem ampliar a área de clique
 Ao salvar, substituir os controles do modal por um indicador circular e “Salvando foto…”. Manter o modal aberto e impedir novos envios, edição, remoção e fechamento enquanto a requisição estiver em andamento. Não simular porcentagem ou prazo. Indicar estado ocupado e mover o foco para a mensagem; respeitar movimento reduzido com indicador estático e texto visível.
 
 Enviar o formulário em segundo plano, preservando CSRF, arquivo e corte. Após o redirect do servidor, navegar para Dados pessoais e exibir o toast correspondente. Não seguir o redirect no fetch, para não consumir o toast antecipadamente. Se a conexão falhar, restaurar os controles e permitir repetir o envio sem escolher o arquivo novamente. A alternativa sem JavaScript permanece com envio nativo.
+
+## Marca exibida · 0.1.20
+
+Exibir o símbolo original do quati ao lado do nome Goootech. O lettering vetorial próprio usa formas arredondadas, azul #153052 no tema claro e branco suave #f5f1eb no escuro, junto do cobre já presente no animal. Não depender de fontes externas. Manter favicons e o desenho do animal; o nome técnico do projeto, URLs, issuer OIDC e dados existentes continuam Quati.
+
+A composição compartilhada em `_brand.html.twig` atende login, cadastro, cabeçalho da conta, páginas públicas e erro. Ajustar o tamanho sem esticar o animal ou comprimir letras; conferir 320, 390 e 1440 px nos dois temas. A marca já diz Goootech, portanto não repetir “por goootech” ao lado.

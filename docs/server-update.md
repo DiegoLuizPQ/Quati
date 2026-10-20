@@ -141,3 +141,9 @@ Ajuste na mesma branch `fix/quati-seguranca`: lápis na foto de Dados pessoais, 
 ## Modal de espera da foto · 0.1.19
 
 Branch própria `fix/quati-loading-foto`, criada da main 0.1.18. Ao salvar foto, o modal exibe indicador de espera e bloqueia interação até a resposta. Os assets compilados estão versionados e usam a versão 0.1.19; não há dependências ou migrações novas. Atualizar a branch por fast-forward, limpar/aquecer cache e executar lint/PHPUnit. A main permanece separada até autorização de merge.
+
+## Marca Goootech · 0.1.20
+
+Branch `feature/quati-marca-goootech`, criada da main 0.1.19. Símbolo original preservado e nome visível Goootech em lettering SVG, com variantes clara/escura. Os SVGs e o CSS compilado estão versionados. Não há novas dependências ou migrações; atualizar por fast-forward, limpar/aquecer cache e rodar lint/PHPUnit. A marca é visual: não mudar domínios, issuer OIDC, banco ou segredos.
+
+Nesta rodada o terminal de desenvolvimento ficou indisponível. A regressão de marca foi adicionada, mas PHPUnit, Twig e Playwright não foram executados pelo autor; validar no servidor com o procedimento acima e executar a suíte de navegador somente por `npm test` no ambiente isolado de desenvolvimento/homologação. Não interpretar resultados anteriores como validação desta versão.
