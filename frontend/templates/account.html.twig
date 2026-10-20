@@ -34,7 +34,7 @@
 <h1 class="account-heading">{{ sections[section][0] }}</h1>
 {% if section == 'perfil' %}
 <section class="account-panel" aria-label="Foto do perfil"><div class="photo-row"><div><span>Foto do perfil</span></div><a class="account-avatar photo-avatar" href="#foto-perfil" aria-label="Alterar foto do perfil" data-photo-open>{% if hasAvatar %}<img src="/conta/foto" alt="" width="64" height="64">{% else %}{{ (app.user.name ?: app.user.email)|first|upper }}{% endif %}</a></div></section>
-<dialog id="foto-perfil" class="photo-dialog" aria-labelledby="photo-title" data-photo-dialog><div class="photo-dialog-heading"><h2 id="photo-title">Foto do perfil</h2><button type="button" class="text-button" data-photo-close aria-label="Fechar">✕</button></div>
+<dialog id="foto-perfil" class="photo-dialog" aria-labelledby="photo-title" data-photo-dialog><div class="photo-dialog-heading"><h2 id="photo-title">Foto do perfil</h2><button type="button" class="text-button" data-photo-close aria-label="Fechar">{{ icons.icon('close') }}</button></div>
 {% include '_photo-form.html.twig' with {editor: true} %}
 {% if hasAvatar %}<form method="post" action="/conta/foto" class="photo-remove"><input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><input type="hidden" name="action" value="remove"><button type="submit" class="text-button">Remover foto</button></form>{% endif %}</dialog>
 <noscript><div class="account-panel">{% include '_photo-form.html.twig' with {editor: false} %}{% if hasAvatar %}<form method="post" action="/conta/foto"><input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><input type="hidden" name="action" value="remove"><button type="submit" class="text-button">Remover foto</button></form>{% endif %}</div></noscript>

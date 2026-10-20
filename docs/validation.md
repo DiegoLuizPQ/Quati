@@ -1,3 +1,9 @@
+# Validação da versão 0.1.9
+
+Refinamento do modal: seleção com avatar ilustrado/foto atual e controle acessível próprio, prévia em superfície separada, botões e ícones coerentes, suporte aos dois temas e confirmação apenas com seleção válida. Referências oficiais em `ui-guidelines.md`. Não modifica o armazenamento nem a validação das fotos.
+
+PHPUnit: **47 testes, 344 assertions**, aprovados em SQLite; **13 cenários Playwright** aprovados nesta rodada de 20/10/2026. Container e 18 templates Twig válidos; build gerado. Regressão do modal limita o estado inicial a 30 palavras, verifica o controle nativo discreto, seleção/cancelamento, erros, corte por teclado, giro, envio privado e remoção sem JavaScript. Capturas do editor em 320, 390 e 1440 pixels e no tema escuro.
+
 # Validação da versão 0.1.8
 
 Executada em 20/10/2026: PHPUnit em SQLite, **47 testes / 344 assertions**, aprovado; **13 cenários Playwright**, aprovados; lint do container e 18 templates Twig; Composer validate/update do lock sem mudança de versões de bibliotecas; build local e inspeção das capturas do editor móvel e avatar no resumo desktop.

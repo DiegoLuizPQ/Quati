@@ -613,7 +613,7 @@ final class IdentityTest extends WebTestCase
             self::assertResponseRedirects('/conta?secao=perfil');
             $this->client->followRedirect();
             self::assertSelectorTextContains('[role="status"]', 'Foto atualizada.');
-            self::assertSelectorCount(2, 'img[src="/conta/foto"]');
+            self::assertSelectorCount(3, 'img[src="/conta/foto"]');
             $this->client->request('GET', '/conta/foto');
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('Content-Type', 'image/jpeg');

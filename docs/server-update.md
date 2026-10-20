@@ -82,3 +82,7 @@ Branch `feature/quati-ajustes-conta`. Menu principal reduzido a Início e Dados 
 ## Foto de perfil 0.1.8
 
 Mesma branch `feature/quati-ajustes-conta`. Instalar `php8.3-gd` se faltar; validar GD/JPEG/PNG/WebP, EXIF e Fileinfo. Executar Composer install pelo Composer dedicado, recriar caches e rodar verificações. Recarregar `php8.3-fpm` para aplicar `public/.user.ini` e as extensões. Não há migration nem build no servidor. Fotos persistem criptografadas em `var/private/avatars`, já ignorado no Git; não remover essa pasta em limpezas. Detalhes e backups em `security/profile-photo.md`.
+
+## Modal de foto 0.1.9
+
+Mesma branch `feature/quati-ajustes-conta`. Refinamento visual do seletor/editor de foto; sem novas dependências ou migração em relação à 0.1.8. Assets compilados e versionados; atualizar a branch, recriar caches e executar os testes.

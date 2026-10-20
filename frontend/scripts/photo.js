@@ -14,7 +14,7 @@ if (dialog && typeof dialog.showModal === 'function') {
     generation++;
     bitmap?.close(); bitmap = null; rotated = null; drag = null;
     x = y = .5; zoom = 1; rotation = 0; slider.value = '1';
-    form.reset(); editor.hidden = true; status.textContent = ''; submit.disabled = false;
+    form.reset(); dialog.classList.remove('has-photo'); editor.hidden = true; status.textContent = ''; submit.disabled = true;
     for (const [name, value] of Object.entries({crop_x:.5,crop_y:.5,zoom:1,rotation:0})) form.elements[name].value = value;
     context.clearRect(0, 0, 384, 384);
   };
@@ -40,7 +40,7 @@ if (dialog && typeof dialog.showModal === 'function') {
   };
   file.addEventListener('change', async () => {
     const token = ++generation;
-    bitmap?.close(); bitmap = null; rotated = null; editor.hidden = true;
+    bitmap?.close(); bitmap = null; rotated = null; editor.hidden = true; dialog.classList.remove('has-photo');
     const chosen = file.files[0]; submit.disabled = true; status.textContent = '';
     if (!chosen) return;
     if (chosen.size > 4194304 || !/\.(jpe?g|png|webp)$/i.test(chosen.name) || !['image/jpeg','image/png','image/webp'].includes(chosen.type)) {
@@ -53,7 +53,7 @@ if (dialog && typeof dialog.showModal === 'function') {
         decoded.close(); status.textContent = 'Use uma foto com pelo menos 32 pixels por lado e até 16 megapixels.'; return;
       }
       bitmap = decoded; x = y = .5; zoom = 1; rotation = 0; slider.value = '1';
-      orient(); editor.hidden = false; submit.disabled = false;
+      orient(); editor.hidden = false; dialog.classList.add('has-photo'); submit.disabled = false;
     } catch {
       if (token === generation) status.textContent = 'Não foi possível abrir a foto. Escolha outra imagem.';
     }

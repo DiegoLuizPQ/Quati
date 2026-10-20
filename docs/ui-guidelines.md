@@ -28,3 +28,7 @@ Esses limites são critérios objetivos contra excesso de texto, não uma avalia
 ## Foto opcional (0.1.8)
 
 Adicionar somente uma linha de foto em Dados pessoais. Edição em modal: instruções curtas de formato/tamanho e corte, sem explicações técnicas na interface. O editor fica fora do orçamento da tela fechada, mas tem regressão própria de largura, navegação por teclado, cancelamento e confirmação no celular. Não ampliar os limites de palavras existentes.
+
+## Modal de foto (0.1.9)
+
+Seleção com avatar ilustrado ou foto atual, ação própria no lugar do campo nativo visível, SVGs locais, fundo discreto e confirmação somente após uma seleção válida. O corte aparece em uma superfície separada com giro e zoom compactos. Referências: [Material dialogs](https://github.com/material-components/material-components-android/blob/master/docs/components/Dialog.md) e [foto da Conta Google](https://support.google.com/accounts/answer/27442?hl=pt-BR). Preservar campo nativo acessível ao teclado e formulário sem JavaScript. O modal inicial tem no máximo 30 palavras visíveis; editor sem rolagem horizontal em 320, 390 e 1440 pixels, com inspeção de tema escuro.
