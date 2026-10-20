@@ -133,6 +133,16 @@ test('menu da foto: dados pessoais e saída com teclado e celular',async({page})
   await page.screenshot({path:`var/e2e-results/account-dropdown-${width}.png`,fullPage:true});await page.keyboard.press('Tab');await expect(menu.getByRole('link',{name:'Dados pessoais',exact:true})).toBeFocused();await page.keyboard.press('Escape');await expect(menu).not.toBeVisible();await expect(trigger).toBeFocused();
   await trigger.click();await page.mouse.click(10,300);await expect(menu).not.toBeVisible();
  }
+ await page.setViewportSize({width:1440,height:900});await trigger.click();
+ for(const theme of ['light','dark']){
+  await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+  for(const [index,item] of [menu.getByRole('link',{name:'Dados pessoais',exact:true}),menu.getByRole('button',{name:'Sair',exact:true})].entries()){
+   await page.mouse.move(10,350);await trigger.focus();const before=await item.evaluate(n=>getComputedStyle(n).backgroundColor);await item.hover();const hovered=await item.evaluate(n=>getComputedStyle(n).backgroundColor);
+   const rgb=value=>value.match(/\d+/g).slice(0,3).map(Number);expect(rgb(before).reduce((sum,value,i)=>sum+Math.abs(value-rgb(hovered)[i]),0)).toBeGreaterThan(40);
+   await page.screenshot({path:`var/e2e-results/menu-hover-${theme}-${index}.png`,fullPage:true});await page.mouse.move(10,350);await trigger.focus();await page.keyboard.press('Tab');if(index===1)await page.keyboard.press('Tab');await expect(item).toBeFocused();await expect.poll(()=>item.evaluate(n=>getComputedStyle(n).backgroundColor)).toBe(hovered);
+  }
+ }
+ await page.evaluate(()=>document.documentElement.dataset.theme='light');await page.keyboard.press('Escape');
  await trigger.click();await menu.getByRole('link',{name:'Dados pessoais',exact:true}).click();await expect(page.getByRole('heading',{name:'Dados pessoais',exact:true})).toBeVisible();await trigger.click();await menu.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/entrar$/);
 });
 

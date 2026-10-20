@@ -98,3 +98,7 @@ Mesma branch `feature/quati-ajustes-conta`. Corrige ciclo de `/entrar` após exp
 ## Identidade no menu 0.1.12
 
 Mesma branch `feature/quati-ajustes-conta`. Dropdown com foto, nome e e-mail acima das opções, conforme a referência enviada. Assets compilados. Sem novas dependências ou migrações: atualizar código, recriar caches e rodar os testes. Mantém a correção de sessão da 0.1.11.
+
+## Destaque do menu 0.1.13
+
+Mesma branch `feature/quati-ajustes-conta`. Destaque de fundo no hover/foco das opções do dropdown, nos dois temas. CSS compilado e versionado, sem dependências ou migrações. Atualizar a branch, recriar caches e executar os testes.

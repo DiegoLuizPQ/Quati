@@ -40,3 +40,7 @@ A foto/inicial no cabeçalho abre um dropdown compacto com Dados pessoais e Sair
 ## Identidade no dropdown (0.1.12)
 
 O dropdown reúne uma foto/inicial maior, nome e e-mail em um cartão superior, seguido por Dados pessoais e Sair em linhas separadas. Referência: print da Conta Google fornecido pelo proprietário, adaptado às cores Quati e às opções existentes. Não adicionar planos, contas extras ou explicações. Nome e endereço podem quebrar linha; o painel continua dentro da tela em 320 pixels. Manter foto privada, fechamento por teclado/clique externo e logout POST com CSRF.
+
+## Destaque das opções (0.1.13)
+
+Hover e foco de teclado preenchem toda a linha do dropdown com um azul claro visível, como no print de referência. No tema escuro, usar azul mais claro que a superfície da linha. Texto e ícones continuam legíveis; foco tem contorno interno adicional e o clique pressionado tem um tom próprio. A regressão compara a mudança visual do fundo e a equivalência entre mouse e teclado nos dois temas.

@@ -1,3 +1,9 @@
+# Validação da versão 0.1.13
+
+Hover e foco do dropdown passam a destacar toda a linha com fundo azul perceptível, com ajuste para o tema escuro e estado pressionado próprio. Validado em 20/10/2026: **48 testes PHPUnit / 405 assertions**, cenário Playwright do menu aprovado, container e 18 templates Twig válidos, build local gerado. Inspeção das capturas nos dois temas.
+
+A regressão do menu compara o fundo antes/depois do hover, exige diferença perceptível de cor e confirma o mesmo destaque ao navegar com Tab em Dados pessoais e Sair, nos dois temas. Também mantém as verificações de teclado, fechamento, navegação e larguras de 1440, 390 e 320 pixels. Nesta rodada o Playwright foi executado de forma direcionada ao menu; os 15 cenários completos passaram na versão 0.1.12.
+
 # Validação da versão 0.1.12
 
 Menu de conta com foto/inicial maior, nome e e-mail em cartão superior e opções abaixo, seguindo o print fornecido. **48 testes PHPUnit / 405 assertions** aprovados em SQLite e **15 cenários Playwright** aprovados em 20/10/2026; container e 18 templates Twig válidos; build local gerado. Capturas do menu inspecionadas em 1440 e 320 pixels, com verificação automática também em 390 pixels.
