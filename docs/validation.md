@@ -205,3 +205,7 @@ Detalhes de execução e limites em `security/test-isolation.md`. Os resultados 
 Alteração preparada pelo acesso ao GitHub, pois o ambiente de execução local estava indisponível. Não foram executados PHPUnit, lint Twig ou Playwright nesta rodada. Foram conferidos estaticamente: mesma versão no PHP/package/lock/README, CSS fonte e publicado idênticos, substituição das referências visuais nos quatro templates e preservação dos arquivos originais do símbolo por ausência de mudanças em seus blobs.
 
 Adicionada regressão Playwright para preservar os hashes dos símbolos claro/escuro, servir lettering SVG sem fonte/recurso externo, carregar as duas partes da marca, remover a assinatura redundante e verificar limites de largura em 320/390/1440 px nos temas claro/escuro, em login, cadastro, página pública, conta e página de erro. O teste deve gerar capturas para revisão visual. A implementação não deve ser considerada aprovada em navegador até executar a suíte isolada e revisar essas capturas.
+
+## Correção visual da marca Goootech · 0.1.21 — verificação de navegador pendente
+
+Os SVGs do nome foram corrigidos para um G maiúsculo e letras geométricas legíveis, com as três letras “o” certas. As duas versões usam o mesmo desenho e somente mudam a cor. Foi acrescida regressão estática no Playwright para a presença dos oito glifos esperados. A arte vetorial foi renderizada e inspecionada localmente, mas PHP, Twig, PHPUnit e Playwright devem ser reexecutados no ambiente disponível; preservar o símbolo original.
