@@ -161,3 +161,8 @@ Branch `fix/quati-seguranca`, base main `84bed5b`. Decisões e limites por achad
 - Runtime local PHP 8.3.6; PHP de produção relatado pelo proprietário é 8.3.35. Não executado MySQL nesta rodada, nem teste de servidor, FPM, restauração, pentest ou consumidores Nexora/Mutum.
 
 Registros de desenvolvimento e testes têm diretórios separados do diário de produção. O harness usa dados/chaves sintéticos e não deve ser executado no servidor público com dados reais. No servidor, usar os testes PHPUnit isolados e `unset QUATI_TEST_MYSQL_URL` conforme o procedimento de atualização.
+
+
+## Referência gerada 0.1.15
+
+Removido `config/reference.php` do controle do Git e incluído no `.gitignore`. Verificação concreta: a limpeza do cache de testes recompila o container e regenera o arquivo; `git check-ignore` confirma a exclusão e ele não aparece entre alterações de trabalho. PHPUnit permanece em 56 testes/482 asserções, container e 18 templates Twig válidos. Não há mudança funcional de interface que exija repetir Playwright nesta correção.

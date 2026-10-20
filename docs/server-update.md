@@ -111,3 +111,12 @@ Branch `fix/quati-seguranca`, a partir da main 0.1.13. Atualizar com refspec exp
 Sessões PHP antigas do portal serão descartadas na próxima navegação: entrar novamente e reiniciar formulários abertos. Não é necessário apagar diretórios de sessão ou fotos. Sessões novas são cifradas com o keyring atual de dados. Conservar as chaves antigas durante a rotação. Handoffs OIDC em andamento devem ser reiniciados pelo produto.
 
 Registros de segurança ficam em `var/private/security`, já ignorado pelo Git; não serão enviados ao repositório. Executar `quati:security:verify` após testes controlados e `quati:security:check` como diagnóstico somente leitura. Este último pode retornar código 1 quando há configuração a revisar; a saída se refere ao CLI e não comprova a configuração FPM. Detalhes dos sete achados, limites e ajustes de temporários/alertas estão em `security/review-2026-10.md`. A publicação não resolve automaticamente integrações de outros produtos, passkeys, auditoria operacional ou gates de produção.
+
+
+## Arquivo de referência gerado 0.1.15
+
+Mesma branch `fix/quati-seguranca`. `config/reference.php` é gerado pelo Symfony durante a compilação do container em modo debug/teste. Removido do controle do Git e incluído no `.gitignore`; o aplicativo utiliza configuração YAML e não depende desse arquivo gerado para executar. Não há dependências novas, migration ou build.
+
+Na primeira atualização, caso apenas esse arquivo esteja modificado no servidor, preservar uma cópia em `var/update-backups` com permissões restritas antes de restaurar **somente** `config/reference.php` para a revisão local atual. Isso permite baixar a correção que o retira do controle do Git. Interromper se houver qualquer outro arquivo alterado. Não fazer commit, push, reset geral ou limpeza de arquivos no servidor. Após atualizar, o Symfony pode regenerar a referência e o Git deve continuar limpo.
+
+O diagnóstico do servidor na 0.1.14 aprovou 56 testes/482 asserções, mas apontou sessões em 0755, temporários de upload compartilhados e apenas 363 MiB livres. Preparar sessões e diretórios privados como 0700, mantendo o conteúdo. Criar `var/private/uploads` não configura o PHP-FPM: o pool exclusivo do site precisa apontar para esse caminho. Não apagar fotos, sessões ou backups para liberar espaço sem identificar antes o consumo. O diário de produção ausente precisa ser conferido após login/falha controlados, não interpretado como prova de registros já produzidos.

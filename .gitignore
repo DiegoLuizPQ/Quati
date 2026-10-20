@@ -6,6 +6,8 @@
 /.env.local
 /.env.*.local
 /phpunit.xml
+# Referência de configuração gerada pelo Symfony em debug/testes.
+/config/reference.php
 /.phpunit.cache/
 /.phpunit.result.cache
 *.key
