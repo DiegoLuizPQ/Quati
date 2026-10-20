@@ -62,3 +62,20 @@ Logout do portal revoga a sessão central. Novas autorizações e chamadas useri
 `npm test` inicializa um OP real local, dois clientes de teste, chaves temporárias e HTTPS. Testa login inicial, Code+PKCE, validação de ID token com biblioteca, segundo aplicativo sem nova senha, mesma identidade, userinfo com escopo, rejeição de ID token como access token, revogação e replay. Testes adicionais recusam implicit, PKCE plain, callback indevido e refresh. Ainda faltam a suíte oficial OpenID e os consumidores reais.
 
 Fontes primárias consultadas em 19/10/2026: documentação oficial SimpleSAMLphp (OIDC instalação/configuração e custom auth sources); código instalado do módulo OIDC; documentação Symfony Security 7.4; biblioteca OTPHP. Uma instalação sem advisories conhecidos não equivale a conformidade ou pentest.
+
+
+## Contrato de revogação para consumidores (QSEC-002)
+
+Antes de ligar Nexora/Mutum a usuários reais, implementar e testar no backend de cada produto:
+
+1. Vincular a sessão local ao `iss`/`sub` validado e ao access token guardado no backend. Não usar ID token como bearer nem guardar tokens em localStorage.
+2. Revalidar o vínculo central em `userinfo` antes de operações sensíveis e, para navegação comum, em no máximo 60 segundos desde a última confirmação. Essa é a política exigida para a integração, não uma funcionalidade já implantada nos produtos.
+3. Em 401/403 ou token expirado, destruir a sessão local e redirecionar ao início do login; não autorizar pela cópia antiga das claims. Como não há refresh, uma nova autorização Code+PKCE é necessária. Em indisponibilidade do provedor, bloquear operações protegidas sem fabricar autorização; exibir uma mensagem curta de indisponibilidade.
+4. Testar saída do portal, troca/recuperação de senha, remoção de MFA, revogação de sessão/dispositivo e bloqueio da conta contra uma sessão já aberta no produto. Medir a janela residual real.
+5. Para encerramento imediato sem polling, implementar o back-channel do OP mantido e endpoints de recepção nos consumidores. Exigir logout token assinado, `iss`, `aud`, `iat`, evento correto, ausência de `nonce`, `sid`/`sub` e rejeição de replay, além de fila/retry e idempotência. Não enviar notificações a URLs fornecidas pelo navegador. Homologar falhas e retries antes de anunciar logout global.
+
+O teste local comprova que userinfo retorna 401 após revogação central. Não comprova que o Nexora/Mutum já encerram sessões, porque seus repositórios e ambientes não fazem parte desta entrega.
+
+## Identificação na autorização (0.1.14)
+
+Quando o fluxo apresenta a tela Quati, ela mostra nome cadastrado, origem HTTPS do callback exato e dados dos escopos `openid`/`email`/`profile`. O adaptador obtém o cadastro pelo ClientRepository do OP e cifra essa descrição no handoff. Campos extras na URL ou no POST não escolhem nome/origem/permissões. Handoffs antigos em andamento devem ser reiniciados pelo produto após atualizar. O SSO existente com sessão OP válida não passa a exigir uma nova aprovação em cada acesso.

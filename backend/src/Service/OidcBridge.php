@@ -18,7 +18,7 @@ final class OidcBridge
             throw new \RuntimeException('Integração OIDC ainda não habilitada para homologação.');
         }
     }
-    public function begin(string $state, string $browser): string
+    public function begin(string $state, string $browser, ?array $client = null): string
     {
         $this->gate();
         if (!$this->token($browser) || strlen($state) > 4096) {
@@ -26,6 +26,7 @@ final class OidcBridge
         }
         $request = bin2hex(random_bytes(32));
         $id = bin2hex(random_bytes(16));
+        $state = json_encode(['state' => $state, 'client' => $client], JSON_THROW_ON_ERROR);
         $this->db->insert('sso_handoffs', ['id' => $id,'request_verifier' => hash('sha256', $request),'browser_verifier' => hash('sha256', $browser),'state_cipher' => $this->crypto->encrypt($state, 'sso-state:'.$id),'created_at' => time(),'expires_at' => time() + 600]);
         return $request;
     }
@@ -53,6 +54,19 @@ final class OidcBridge
             throw new \InvalidArgumentException('Transação inválida.');
         }return $ticket;
     }
+    public function client(string $request, string $browser): ?array
+    {
+        if (!$this->pending($request, $browser)) {
+            return null;
+        }
+        $row = $this->db->fetchAssociative('SELECT id, state_cipher FROM sso_handoffs WHERE request_verifier = ? AND browser_verifier = ?', [hash('sha256', $request), hash('sha256', $browser)]);
+        try {
+            $data = json_decode($this->crypto->decrypt($row['state_cipher'], 'sso-state:'.$row['id']), true, 16, JSON_THROW_ON_ERROR);
+        } catch (\JsonException|\RuntimeException) {
+            return null;
+        }
+        return $data['client'] ?? null;
+    }
     public function complete(string $request, string $ticket, string $browser): array
     {
         $this->gate();
@@ -66,7 +80,8 @@ final class OidcBridge
             if (!$r || $this->db->executeStatement('UPDATE sso_handoffs SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND expires_at > ?', [time(),$r['id'],time()]) !== 1) {
                 throw new \InvalidArgumentException('Transação inválida ou expirada.');
             }
-            return ['authnInstant' => (int)$this->db->fetchOne('SELECT created_at FROM auth_sessions WHERE verifier = ?', [$r['session_verifier']]),'state' => $this->crypto->decrypt($r['state_cipher'], 'sso-state:'.$r['id']),'attributes' => ['uid' => [$r['user_id']],'quatiEmailVerified' => [true],'quatiSessionVerifier' => [$r['session_verifier']],'quatiUserVersion' => [(int)$r['user_version']]]];
+            $data = json_decode($this->crypto->decrypt($r['state_cipher'], 'sso-state:'.$r['id']), true, 16, JSON_THROW_ON_ERROR);
+            return ['authnInstant' => (int)$this->db->fetchOne('SELECT created_at FROM auth_sessions WHERE verifier = ?', [$r['session_verifier']]),'state' => $data['state'],'attributes' => ['uid' => [$r['user_id']],'quatiEmailVerified' => [true],'quatiSessionVerifier' => [$r['session_verifier']],'quatiUserVersion' => [(int)$r['user_version']]]];
         });
     }
     private function token(string $s): bool

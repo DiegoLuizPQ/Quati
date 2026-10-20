@@ -15,7 +15,14 @@ final class Portal extends Source
         $state['quati:source'] = $this->authId;
         $id = State::saveState($state, 'quati:portal');
         $browser = bin2hex(random_bytes(32));
-        $request = $ctx['bridge']->begin($id, $browser);
+        $query = \Symfony\Component\HttpFoundation\Request::createFromGlobals()->query;
+        $container = new \SimpleSAML\Module\oidc\Services\Container();
+        $client = $container->get(\SimpleSAML\Module\oidc\Repositories\ClientRepository::class)->findById((string)$query->get('client_id', ''));
+        if (!$client || !$client->isEnabled()) {
+            throw new \RuntimeException('Produto indisponível.');
+        }
+        $display = \App\Service\OidcConsent::describe($client->getIdentifier(), $client->getName(), $client->getRedirectUris(), (string)$query->get('redirect_uri', ''), (string)$query->get('scope', ''));
+        $request = $ctx['bridge']->begin($id, $browser, $display);
         setcookie('__Host-quati_bridge', $browser, ['expires' => time() + 600,'path' => '/','secure' => true,'httponly' => true,'samesite' => 'Lax']);
         (new HTTP())->redirectTrustedURL($ctx['origin'].'/sso/autorizar', ['request' => $request]);
     }

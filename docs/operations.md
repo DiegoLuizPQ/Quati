@@ -5,7 +5,7 @@
 - Monitorar liveness `/saude` e readiness separado (MySQL/OP/SMTP), fila de e-mails, idade da mensagem mais antiga, tentativas, falhas de login, erro de chaves, disco, certificados e indisponibilidade.
 - `quati:mail:deliver` a cada minuto; `quati:cleanup` diariamente. Logs sem payload SMTP, links, tokens, senhas, seeds ou e-mails integrais. Registre quantidade/ID/correlation_id, ação e resultado.
 - Aplicar patches em PHP, SO e dependências em branch, com testes e auditoria. Não habilitar debug ou profiler em ambiente com dados reais.
-- Revalidar os prazos propostos de retenção antes do piloto. A limpeza implementa 90 dias para auditoria, janela de expiração+30 dias para sessões/dispositivos, 24 h após envio e 7 dias máximos para outbox, expiração+24 h para artefatos de uso único.
+- Revalidar os prazos propostos de retenção antes do piloto. A limpeza implementa 90 dias para auditoria e diário de segurança, janela de expiração+30 dias para sessões/dispositivos, 24 h após envio e 7 dias máximos para outbox, expiração+24 h para artefatos de uso único.
 - O usuário web não possui administração privilegiada. Registro de cliente OIDC é CLI e exige revisão. Nenhuma senha padrão de administrador foi criada.
 
 ## Chaves e rotação
@@ -35,3 +35,8 @@ Conter a origem; preservar logs sanitizados e trilha de alterações; revogar se
 ## Privacidade
 
 `privacy_requests` é uma fila técnica, não um processo de atendimento concluído. Nomear responsável e SLA, verificar identidade, avaliar vínculos com Mutum e retenções, registrar resposta e somente então excluir/anonimizar conforme decisão aprovada. Exportação cobre dados sob guarda do Quati e exclui segredos; contratos pertencem ao Mutum. O aviso de privacidade está marcado como provisório e deve ser finalizado com canal real antes do piloto.
+
+
+## Diagnóstico e registros da 0.1.14
+
+Consulte `security/review-2026-10.md`: diário local assinado fora de public, alerta por limiar no logger PHP/Symfony, verificação de integridade via `quati:security:verify` e diagnóstico de permissões/temporários/espaço via `quati:security:check`. Configurar coleta externa, entrega real de alertas e orçamento/monitoramento de disco; a aplicação não configura esses serviços. Não guardar sessões ou temporários em backups. Conservar chaves antigas enquanto houver sessões cifradas válidas e backups dependentes. O diário usa HMAC derivado por finalidade do EMAIL_INDEX_KEY: substituir essa chave exige também planejamento de verificação dos registros históricos, além da migração dos índices de e-mail.

@@ -60,7 +60,11 @@ final class SessionService
     {
         $v = $r->getSession()->get('quati_verifier');
         if (is_string($v)) {
-            $this->db->executeStatement('UPDATE auth_sessions SET revoked_at = ? WHERE verifier = ? AND revoked_at IS NULL', [time(),hash('sha256', $v)]);
+            $owner = $this->db->fetchOne('SELECT user_id FROM auth_sessions WHERE verifier = ?', [hash('sha256', $v)]);
+            $changed = $this->db->executeStatement('UPDATE auth_sessions SET revoked_at = ? WHERE verifier = ? AND revoked_at IS NULL', [time(),hash('sha256', $v)]);
+            if ($changed && is_string($owner)) {
+                $this->accounts->audit($owner, 'logout.success');
+            }
         }
     }
     public function revoke(string $table, string $id, string $owner): bool

@@ -148,3 +148,16 @@ A rodada 0.1.2 executou PHPUnit em SQLite e oito cenários Playwright; a rodada 
 - https://www.php.net/supported-versions.php
 
 Código instalado e locks foram inspecionados. Em especial, a existência de implicit/plain e a persistência nativa de atributos motivaram as restrições e a minimização descritas no ADR-005. Consulte `sbom.json` para inventário exato de versões/licenças. Uma auditoria de pacotes sem advisories não comprova que a integração inteira está livre de vulnerabilidades.
+
+
+## Revisão de segurança 0.1.14
+
+Branch `fix/quati-seguranca`, base main `84bed5b`. Decisões e limites por achado em `security/review-2026-10.md`.
+
+- PHPUnit: **56 testes / 482 asserções** aprovados em SQLite. Inclui sessões nativas cifradas em processos PHP separados, ID/AAD, adulteração, legado, keyring, eventos de login/MFA/bloqueio e limiar, trilha assinada/retida e identificação do cliente no SSO.
+- Playwright: **15 cenários aprovados** na suíte completa, incluindo verificação do arquivo real de sessão, nome/origem/escopos do aplicativo no OP real, login/logout, expiração/revogação sem ciclo, MFA, recuperação, upload privado, menus e orçamento visual/responsividade. Captura local da autorização inspecionada.
+- Lint do container e 18 Twig válidos; build dos assets, PHP-CS-Fixer, `git diff --check` e verificação de segredos aprovados.
+- Consultas `composer audit --locked` dos dois lockfiles e `npm audit` concluídas, sem advisories de segurança retornados e sem pacotes abandonados listados. Isso é resultado da consulta, não garantia de ausência de vulnerabilidades.
+- Runtime local PHP 8.3.6; PHP de produção relatado pelo proprietário é 8.3.35. Não executado MySQL nesta rodada, nem teste de servidor, FPM, restauração, pentest ou consumidores Nexora/Mutum.
+
+Registros de desenvolvimento e testes têm diretórios separados do diário de produção. O harness usa dados/chaves sintéticos e não deve ser executado no servidor público com dados reais. No servidor, usar os testes PHPUnit isolados e `unset QUATI_TEST_MYSQL_URL` conforme o procedimento de atualização.

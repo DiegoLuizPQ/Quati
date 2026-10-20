@@ -31,6 +31,10 @@ final class SsoController extends AbstractController
             $r->getSession()->set('sso_request', $request);
             return $this->redirect('/entrar');
         }
+        $client = $this->bridge->client($request, $browser);
+        if ($client === null) {
+            throw new BadRequestHttpException('Inicie novamente o acesso pelo produto.');
+        }
         if ($r->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('sso', $r->request->get('_csrf_token'))) {
                 throw new HttpException(403, 'Atualize a página e tente novamente.');
@@ -38,6 +42,6 @@ final class SsoController extends AbstractController
             $ticket = $this->bridge->approve($request, $browser, $this->getUser()->getUserIdentifier(), (string)$r->getSession()->get('quati_verifier', ''));
             return $this->render('sso/resume.html.twig', ['request' => $request,'ticket' => $ticket]);
         }
-        return $this->render('sso/authorize.html.twig', ['request' => $request]);
+        return $this->render('sso/authorize.html.twig', ['request' => $request, 'client' => $client]);
     }
 }

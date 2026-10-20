@@ -15,7 +15,7 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
 {
     private bool $freshMfa = false;
     private bool $challengeRequired = false;
-    public function __construct(private UserProvider $users, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private AbuseLimiter $limiter, private \Symfony\Component\Security\Csrf\CsrfTokenManagerInterface $csrf)
+    public function __construct(private UserProvider $users, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private AbuseLimiter $limiter, private \Symfony\Component\Security\Csrf\CsrfTokenManagerInterface $csrf, private \App\Service\SecurityEvents $events)
     {
     }
     public function supports(Request $r): bool
@@ -99,6 +99,9 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
     public function onAuthenticationFailure(Request $r, AuthenticationException $exception): Response
     {
         if (!$this->challengeRequired) {
+            $challenge = $r->getSession()->get('login_mfa');
+            $account = is_array($challenge) ? (string)($challenge['id'] ?? '') : mb_substr((string)$r->request->get('email', ''), 0, 254);
+            $this->events->failure($r->getClientIp() ?? 'unknown', $account, $r->request->get('_step') === 'mfa');
             $r->getSession()->getFlashBag()->add('error', $r->getSession()->has('login_mfa') ? 'Código inválido ou já utilizado. Tente novamente.' : 'Não foi possível entrar. Confira os dados e a confirmação do e-mail.');
         }
         return new RedirectResponse('/entrar');

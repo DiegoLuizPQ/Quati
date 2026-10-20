@@ -705,4 +705,87 @@ final class IdentityTest extends WebTestCase
         self::assertResponseRedirects('/conta');
     }
 
+    public function testLoginFailuresArePseudonymousSignedAndAlerted(): void
+    {
+        $u = $this->user();
+        $events = static::getContainer()->get(\App\Service\SecurityEvents::class);
+        $dir = static::getContainer()->get('kernel')->getCacheDir().'/security-'.getenv('QUATI_TEST_RUN_ID');
+        $file = $dir.'/security-'.gmdate('Y-m-d').'.jsonl';
+        $before = is_file($file) ? count(file($file)) : 0;
+        $this->login(password:'segredo incorreto exclusivo');
+        self::assertResponseRedirects('/entrar');
+        $this->login('inexistente@example.test', 'outro segredo exclusivo');
+        self::assertResponseRedirects('/entrar');
+        $mfa = static::getContainer()->get(MfaService::class);
+        $secret = $mfa->newSecret();
+        $mfa->enroll($u['id'], $secret, TOTP::createFromSecret($secret)->now());
+        $this->login(); // Password accepted: challenge is not a failed attempt.
+        $this->client->followRedirect();
+        $this->client->submitForm('Confirmar', ['otp' => 'invalid-code']);
+        self::assertResponseRedirects('/entrar');
+        for ($i = 0; $i < 7; $i++) {
+            $events->failure('203.0.113.77', 'attack-target@example.test', false);
+        }
+        $limiter = static::getContainer()->get(AbuseLimiter::class);
+        $limiter->check('security-test', '203.0.113.88', 'limiter@example.test', 1);
+        try {
+            $limiter->check('security-test', '203.0.113.88', 'limiter@example.test', 1);
+            self::fail('Limiter did not block.');
+        } catch (\Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException) {
+        }
+        $lines = array_slice(file($file), $before);
+        $rows = array_map(fn ($line) => json_decode($line, true, 16, JSON_THROW_ON_ERROR)['event'], $lines);
+        $actions = array_column($rows, 'action');
+        self::assertSame(9, count(array_filter($actions, fn ($action) => $action === 'login.failed')));
+        self::assertSame(1, count(array_filter($actions, fn ($action) => $action === 'login.mfa_failed')));
+        self::assertSame(2, count(array_filter($actions, fn ($action) => $action === 'login.attack_detected')));
+        self::assertContains('rate_limit.blocked', $actions);
+        $raw = implode('', $lines);
+        foreach (['claudio@example.com', 'inexistente@example.test', 'attack-target@example.test', '203.0.113.77', 'segredo incorreto exclusivo', 'invalid-code', $secret] as $sensitive) {
+            self::assertStringNotContainsString($sensitive, $raw);
+        }
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM audit_events WHERE user_id = ? AND action = ?', [$u['id'], 'login.failed']));
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM audit_events WHERE user_id = ? AND action = ?', [$u['id'], 'login.mfa_failed']));
+        self::assertTrue($events->verify());
+        self::assertSame(0700, fileperms($dir) & 0777);
+        self::assertSame(0600, fileperms($file) & 0777);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+    }
+
+    public function testSsoConsentIsBoundToBrowserAndIgnoresInjectedDisplayFields(): void
+    {
+        $this->user();
+        $this->login();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $display = \App\Service\OidcConsent::describe('produto', 'Produto <script>alert(1)</script>', ['https://produto.example/callback'], 'https://produto.example/callback', 'openid email');
+        $request = $bridge->begin('native SSP state', $browser, $display);
+        self::assertNull($bridge->client($request, bin2hex(random_bytes(32))));
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('__Host-quati_bridge', $browser, null, '/', 'auth.quati.test', true, true));
+        $this->client->request('GET', '/sso/autorizar?request='.$request.'&name=Falso&origin=https://attacker.example');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Produto <script>alert(1)</script>');
+        self::assertSelectorTextContains('.hint', 'https://produto.example');
+        self::assertSelectorTextContains('ul', 'E-mail confirmado');
+        self::assertSelectorNotExists('.single-panel script');
+        self::assertStringNotContainsString('attacker.example', $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('<li>Nome</li>', $this->client->getResponse()->getContent());
+        $this->client->submitForm('Continuar com esta conta →');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[action="/oidc/module.php/quati/resume"]');
+    }
+
+    public function testShortCommonPasswordsAreBlockedWithoutChangingEightCharacterMinimum(): void
+    {
+        self::assertSame('Ef7!vQ2?', $this->accounts->passwordPolicy('Ef7!vQ2?'));
+        foreach (['12345678', 'password', 'password123', 'qwerty123', '11111111', 'abcdefgh', 'senhasenha'] as $common) {
+            try {
+                $this->accounts->passwordPolicy($common);
+                self::fail('Common password accepted.');
+            } catch (\InvalidArgumentException $error) {
+                self::assertStringContainsString('menos previsível', $error->getMessage());
+            }
+        }
+    }
+
 }

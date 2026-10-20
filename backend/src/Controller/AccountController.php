@@ -234,6 +234,7 @@ final class AccountController extends AbstractController
         $row = $this->db->fetchAssociative('SELECT password_hash FROM users WHERE id = ?', [$u->id]);
         $p = (string)$r->request->get('current_password', '');
         if (strlen($p) > 1024 || !password_verify($this->accounts->normalizePassword($p), $row['password_hash']) || ($u->mfa && !$this->mfa->verify($u->id, (string)$r->request->get('otp', '')))) {
+            $this->accounts->audit($u->id, 'account.proof_failed', 'failure');
             throw new \InvalidArgumentException('Confirme sua senha atual e o código do autenticador, se ativado.');
         }
     }

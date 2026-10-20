@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 test('login, tema, perfil, sessão e logout no navegador real',async({page,context})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/entrar');await expect(page.getByRole('heading',{name:'Entrar',exact:true})).toBeVisible();
@@ -7,6 +8,7 @@ test('login, tema, perfil, sessão e logout no navegador real',async({page,conte
  await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);await expect(page.getByRole('heading',{name:'Olá, Cláudio.'})).toBeVisible();
  await page.screenshot({path:'var/e2e-results/account-dark.png',fullPage:true});
  const cookies=await context.cookies();const session=cookies.find(c=>c.name==='__Host-quati_session');expect(session?.secure).toBe(true);expect(session?.httpOnly).toBe(true);expect(session?.sameSite).toBe('Lax');
+ expect(session.value).toMatch(/^[A-Za-z0-9,-]+$/);const stored=readFileSync('var/sessions/dev/sess_'+session.value,'utf8');expect(JSON.parse(stored).v).toBe(1);expect(stored).not.toContain('claudio@example.test');expect(stored).not.toContain('quati_verifier');
  await page.getByLabel('Abrir menu da conta').click();await page.getByRole('navigation',{name:'Menu da conta',exact:true}).getByRole('link',{name:'Dados pessoais',exact:true}).click();await page.getByLabel('Nome de exibição').fill('Cláudio de teste');await page.getByRole('button',{name:'Salvar nome'}).click();await expect(page.getByLabel('Nome de exibição')).toHaveValue('Cláudio de teste');await page.goto('/conta');await expect(page.getByRole('heading',{name:'Olá, Cláudio de teste.'})).toBeVisible();
  await page.getByLabel('Abrir menu da conta').click();await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/entrar$/);await page.goto('/conta');await expect(page).toHaveURL(/\/entrar$/);expect(errors).toEqual([]);
 });

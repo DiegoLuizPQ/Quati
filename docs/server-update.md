@@ -102,3 +102,12 @@ Mesma branch `feature/quati-ajustes-conta`. Dropdown com foto, nome e e-mail aci
 ## Destaque do menu 0.1.13
 
 Mesma branch `feature/quati-ajustes-conta`. Destaque de fundo no hover/foco das opções do dropdown, nos dois temas. CSS compilado e versionado, sem dependências ou migrações. Atualizar a branch, recriar caches e executar os testes.
+
+
+## Correções de segurança 0.1.14
+
+Branch `fix/quati-seguranca`, a partir da main 0.1.13. Atualizar com refspec explícito, limpar/aquecer caches e executar testes. Não há migration, novas dependências ou build necessário no servidor. Não gerar chaves novas e não substituir `.env`. Se o runtime OIDC estiver instalado (`oidc/vendor/autoload.php`), executar também `php8.3 bin/install-oidc` para copiar o adaptador atualizado; isso não instala dependências nem registra clientes novos.
+
+Sessões PHP antigas do portal serão descartadas na próxima navegação: entrar novamente e reiniciar formulários abertos. Não é necessário apagar diretórios de sessão ou fotos. Sessões novas são cifradas com o keyring atual de dados. Conservar as chaves antigas durante a rotação. Handoffs OIDC em andamento devem ser reiniciados pelo produto.
+
+Registros de segurança ficam em `var/private/security`, já ignorado pelo Git; não serão enviados ao repositório. Executar `quati:security:verify` após testes controlados e `quati:security:check` como diagnóstico somente leitura. Este último pode retornar código 1 quando há configuração a revisar; a saída se refere ao CLI e não comprova a configuração FPM. Detalhes dos sete achados, limites e ajustes de temporários/alertas estão em `security/review-2026-10.md`. A publicação não resolve automaticamente integrações de outros produtos, passkeys, auditoria operacional ou gates de produção.

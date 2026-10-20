@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints\{Email,NotCompromisedPassword};
 
 final class AccountService
 {
-    public function __construct(private Connection $db, private Crypto $crypto, private string $origin, private bool $checkBreached)
+    public function __construct(private Connection $db, private Crypto $crypto, private string $origin, private bool $checkBreached, private SecurityEvents $events)
     {
         if (!str_starts_with($origin, 'https://') || parse_url($origin, PHP_URL_QUERY) || parse_url($origin, PHP_URL_FRAGMENT)) {
             throw new \RuntimeException('APP_ORIGIN deve ser HTTPS.');
@@ -31,7 +31,7 @@ final class AccountService
         if (mb_strlen($p) < 8 || mb_strlen($p) > 128) {
             throw new \InvalidArgumentException('Use uma senha de 8 a 128 caracteres. Espaços são permitidos.');
         }
-        $common = ['123456789012345','1234567890123456','passwordpassword','senhasenhasenha123','quatiquatiquati123'];
+        $common = ['12345678','123456789','1234567890','123456789012345','1234567890123456','password','password1','password123','passwordpassword','qwerty123','abcdefgh','11111111','87654321','senhasenha','senhasenhasenha123','quati123','quatiquatiquati123'];
         if (in_array(mb_strtolower($p), $common, true)) {
             throw new \InvalidArgumentException('Escolha uma senha menos previsível.');
         }
@@ -196,5 +196,6 @@ final class AccountService
     public function audit(?string $id, string $action, string $result = 'success'): void
     {
         $this->db->insert('audit_events', ['id' => self::id(),'user_id' => $id,'action' => $action,'result' => $result,'created_at' => time()]);
+        $this->events->record($action, ['user_id' => $id, 'result' => $result]);
     }
 }

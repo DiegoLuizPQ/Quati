@@ -10,7 +10,7 @@ use Symfony\Component\Console\{Attribute\AsCommand,Command\Command,Input\InputIn
 #[AsCommand(name:'quati:cleanup', description:'Aplica os prazos técnicos propostos de retenção.')]
 final class CleanupCommand extends Command
 {
-    public function __construct(private Connection $db)
+    public function __construct(private Connection $db, private \App\Service\SecurityEvents $events)
     {
         parent::__construct();
     }
@@ -25,6 +25,7 @@ final class CleanupCommand extends Command
             $this->db->executeStatement("DELETE FROM $table WHERE expires_at < ?", [$now - 2592000]);
         }
         $this->db->executeStatement('DELETE FROM audit_events WHERE created_at < ?', [$now - 7776000]);
+        $this->events->prune();
         $this->db->executeStatement('DELETE FROM mail_outbox WHERE (sent_at IS NOT NULL AND sent_at < ?) OR created_at < ?', [$now - 86400,$now - 604800]);
         $out->writeln('Retenção técnica aplicada.');
         return Command::SUCCESS;

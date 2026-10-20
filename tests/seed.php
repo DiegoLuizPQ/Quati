@@ -12,7 +12,8 @@ $container = $kernel->getContainer();
 // Use kernel HTTP to populate services only through a test-only public service locator.
 $db = App\Service\DatabaseFactory::connect(getenv('DATABASE_URL'));
 $crypto = new App\Service\Crypto(json_decode(getenv('DATA_KEYS'), true), 'v1', json_decode(getenv('MFA_KEYS'), true), 'v1', getenv('EMAIL_INDEX_KEY'));
-$accounts = new App\Service\AccountService($db, $crypto, 'https://localhost:18443', false);
+$events = new App\Service\SecurityEvents($db, $crypto, new Psr\Log\NullLogger(), dirname(__DIR__).'/var/e2e/security');
+$accounts = new App\Service\AccountService($db, $crypto, 'https://localhost:18443', false, $events);
 $accounts->register('claudio@example.test', 'minha frase longa e segura 2026', 'Cláudio');
 $db->executeStatement('UPDATE users SET verified_at = ?', [time()]);
 $accounts->register('pending@example.test', 'senha antiga para cadastro pendente', 'Pessoa pendente');

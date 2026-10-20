@@ -18,6 +18,13 @@ services:
       $indexKey: '%env(EMAIL_INDEX_KEY)%'
   App\Service\AvatarService:
     arguments: { $directory: '%kernel.project_dir%/var/private/avatars' }
+  quati.session_handler:
+    class: Symfony\Component\HttpFoundation\Session\Storage\Handler\StrictSessionHandler
+    arguments: ['@App\Service\EncryptedSessionHandler']
+  App\Service\EncryptedSessionHandler:
+    arguments: { $directory: '%kernel.project_dir%/var/sessions/%kernel.environment%' }
+  App\Service\SecurityEvents:
+    arguments: { $directory: '%kernel.project_dir%/var/private/security' }
   App\Service\AccountService:
     arguments: { $origin: '%app.origin%', $checkBreached: '%env(bool:CHECK_BREACHED_PASSWORDS)%' }
   Symfony\Component\Mailer\MailerInterface:
@@ -25,6 +32,8 @@ services:
     arguments: ['%env(MAILER_DSN)%']
   App\Command\DeliverMailCommand:
     arguments: { $from: '%env(MAIL_FROM)%' }
+  App\Command\SecurityCheckCommand:
+    arguments: { $projectDir: '%kernel.project_dir%', $environment: '%kernel.environment%' }
   App\Service\OidcBridge:
     arguments: { $enabled: '%env(bool:SSO_ENABLED)%' }
   App\EventSubscriber\SecuritySubscriber:
@@ -32,8 +41,17 @@ services:
     tags:
       - { name: kernel.event_listener, event: Symfony\Component\Security\Http\Event\LogoutEvent, method: logout, dispatcher: security.event_dispatcher.main, priority: 128 }
 
+when@dev:
+  services:
+    App\Service\SecurityEvents:
+      autowire: true
+      arguments: { $directory: '%kernel.cache_dir%/security' }
+
 when@test:
   services:
+    App\Service\SecurityEvents:
+      autowire: true
+      arguments: { $directory: '%kernel.cache_dir%/security-%env(QUATI_TEST_RUN_ID)%' }
     App\Service\AvatarService:
       autowire: true
       arguments: { $directory: '%kernel.cache_dir%/avatars' }

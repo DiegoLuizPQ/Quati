@@ -12,7 +12,7 @@ framework:
     cookie_samesite: lax
     cookie_path: /
     gc_maxlifetime: 43200
-    handler_id: null
+    handler_id: quati.session_handler
     save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
   cache:
     pools:
