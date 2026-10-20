@@ -1,3 +1,7 @@
+# Validação da versão 0.1.7
+
+Menu principal limitado a Início e Dados pessoais no computador e celular. As quatro configurações ficam dentro de Dados pessoais, com seleção do grupo e retorno nas telas internas. Validado em 20/10/2026: PHPUnit em SQLite (42 testes, 279 assertions), 12 cenários Playwright aprovados, lint do container e 17 templates Twig, build local e inspeção das capturas de Dados pessoais em 1440 e 390 pixels. Regressão de texto e largura mantém os limites existentes nas seis telas em 1440, 390 e 320 pixels. O Chromium foi instalado nesta rodada; o teste de cadastro móvel com senha de 8 caracteres, antes pendente, também passou.
+
 # Validação da versão 0.1.6
 
 A política passa a aceitar 8 a 128 caracteres no cadastro, conclusão de cadastro, recuperação e troca de senha. Regressão cobre senha com exatamente 8 caracteres em cadastro, redefinição e troca, rejeição de 7 e 129 caracteres e normalização Unicode. O cenário móvel usa uma senha de 8 caracteres para exercitar a validação nativa do navegador.

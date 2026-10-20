@@ -87,7 +87,7 @@ test('conta limpa: orçamento de texto, navegação e layout em desktop e celula
   await page.setViewportSize({width,height:900});
   for(const [section,budget] of Object.entries(sections)){
    await page.goto(section==='inicio'?'/conta':'/conta?secao='+section);
-   const view=page.locator('[data-account-view]');await expect(view).toHaveAttribute('data-account-view',section);
+   await expect(page.locator('.account-nav a')).toHaveCount(2);await expect(page.locator('.account-mobile-menu nav a')).toHaveCount(2);const view=page.locator('[data-account-view]');await expect(view).toHaveAttribute('data-account-view',section);
    const visible=await view.innerText();const words=visible.trim().split(/\s+/u).filter(Boolean).length;
    expect(words,`Texto visível em ${section}, ${width}px`).toBeLessThanOrEqual(budget);
    const pageWords=(await page.locator('body').innerText()).trim().split(/\s+/u).filter(Boolean).length;
@@ -99,9 +99,10 @@ test('conta limpa: orçamento de texto, navegação e layout em desktop e celula
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overflow em ${section}, ${width}px`).toBe(true);
    await page.mouse.move(1,1);
    if(width===1440&&section==='inicio')await page.screenshot({path:'var/e2e-results/account-clean-desktop.png',fullPage:true,animations:'disabled'});
+   if(section==='perfil'&&(width===1440||width===390))await page.screenshot({path:`var/e2e-results/account-personal-${width}.png`,fullPage:true,animations:'disabled'});
    if(width===390&&section==='inicio')await page.screenshot({path:'var/e2e-results/account-clean-mobile.png',fullPage:true,animations:'disabled'});
   }
  }
- await page.setViewportSize({width:390,height:844});await page.goto('/conta');await page.locator('.account-mobile-menu summary').click();await page.getByRole('navigation',{name:'Seções da conta'}).getByRole('link',{name:'Segurança',exact:true}).click();await expect(page.getByRole('heading',{name:'Segurança',exact:true})).toBeVisible();await page.locator('summary').filter({hasText:'Senha'}).click();await expect(page.locator('form[action="/conta/senha"] [name=current_password]')).toBeVisible();
+ await page.setViewportSize({width:390,height:844});await page.goto('/conta');await page.locator('.account-mobile-menu summary').click();await page.getByRole('navigation',{name:'Seções da conta'}).getByRole('link',{name:'Dados pessoais',exact:true}).click();await expect(page.getByRole('navigation',{name:'Configurações de dados pessoais'}).getByRole('link')).toHaveCount(4);await page.getByRole('navigation',{name:'Configurações de dados pessoais'}).getByRole('link',{name:'Segurança',exact:true}).click();await expect(page.getByRole('heading',{name:'Segurança',exact:true})).toBeVisible();await page.locator('summary').filter({hasText:'Senha'}).click();await expect(page.locator('form[action="/conta/senha"] [name=current_password]')).toBeVisible();
  await page.getByRole('button',{name:'Alternar tema claro e escuro'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'var/e2e-results/account-clean-security-dark.png',fullPage:true,animations:'disabled'});
 });

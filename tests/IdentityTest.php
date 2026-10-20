@@ -603,7 +603,19 @@ final class IdentityTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('h1', $title);
             self::assertSelectorExists('[data-account-view="'.$section.'"]');
-            self::assertSelectorExists('.account-nav a[aria-current="page"][href="/conta?secao='.$section.'"]');
+            self::assertSelectorCount(2, '.account-nav a');
+            self::assertSelectorCount(2, '.account-mobile-menu nav a');
+            self::assertSelectorExists('.account-nav a.selected[href="/conta?secao=perfil"]');
+            if ($section === 'perfil') {
+                self::assertSelectorCount(4, '.account-settings-list a');
+                foreach (['seguranca','dispositivos','atividade','privacidade'] as $child) {
+                    self::assertSelectorExists('.account-settings-list a[href="/conta?secao='.$child.'"]');
+                }
+                self::assertSelectorNotExists('.account-back');
+            } else {
+                self::assertSelectorExists('.account-back[href="/conta?secao=perfil"]');
+                self::assertSelectorNotExists('.account-settings-list');
+            }
         }
         $this->client->request('GET', '/conta?secao=invalid');
         self::assertResponseRedirects('/conta');

@@ -1,10 +1,10 @@
 # Interface do Quati
 
-## Conta — versão 0.1.5
+## Conta — versão 0.1.7
 
 A referência fornecida pelo proprietário é o painel do Google One: cabeçalho compacto, menu lateral, conteúdo central, bordas discretas, bastante espaço livre e poucas palavras. Preservar a marca e a paleta Quati. Não adicionar slogans, parágrafos promocionais ou explicações repetidas ao lado de controles autoexplicativos.
 
-A página inicial mostra saudação, conta/e-mail/status e três atalhos. Cada configuração tem sua seção: Dados pessoais, Segurança, Dispositivos, Atividade e Privacidade. Apenas uma seção é renderizada por vez. Ajuda necessária à execução ou às consequências de uma ação fica dentro do formulário correspondente; não remover rótulos ou avisos de segurança para reduzir texto.
+A página inicial mostra saudação, conta/e-mail/status e três atalhos. Cada configuração tem sua seção: Dados pessoais, Segurança, Dispositivos, Atividade e Privacidade. A navegação principal tem somente Início e Dados pessoais, também no celular. Segurança, Dispositivos, Atividade e Privacidade são acessados dentro de Dados pessoais. Essas telas mantêm Dados pessoais selecionado e oferecem um link de retorno. Apenas uma seção é renderizada por vez. Ajuda necessária à execução ou às consequências de uma ação fica dentro do formulário correspondente; não remover rótulos ou avisos de segurança para reduzir texto.
 
 Mobile usa menu expansível nativo; não depende de JavaScript para a navegação. As ações existentes, CSRF, autenticação, prova de senha/MFA e toasts continuam válidos. Após editar ou falhar na validação, a navegação retorna à seção correspondente.
 

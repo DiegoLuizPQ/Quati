@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 {% import '_icons.html.twig' as icons %}
 {% set sections = {'inicio': ['Início','home'], 'perfil': ['Dados pessoais','user'], 'seguranca': ['Segurança','shield'], 'dispositivos': ['Dispositivos','devices'], 'atividade': ['Atividade','clock'], 'privacidade': ['Privacidade','lock']} %}
+{% set navigation = {'inicio': sections.inicio, 'perfil': sections.perfil} %}
+{% set activeNavigation = section == 'inicio' ? 'inicio' : 'perfil' %}
 {% block title %}{{ sections[section][0] }} · Quati{% endblock %}
 {% block page_class %}account-page{% endblock %}
 {% block header %}
@@ -12,11 +14,11 @@
 {% block body %}
 <div class="account-shell">
 <aside class="account-sidebar">
-<nav class="account-nav" aria-label="Minha conta">{% for key,item in sections %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}" class="{{ section == key ? 'selected' : '' }}"{% if section == key %} aria-current="page"{% endif %}>{{ icons.icon(item[1]) }}<span>{{ item[0] }}</span></a>{% endfor %}</nav>
+<nav class="account-nav" aria-label="Minha conta">{% for key,item in navigation %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}" class="{{ activeNavigation == key ? 'selected' : '' }}"{% if activeNavigation == key %} aria-current="{{ section == key ? 'page' : 'location' }}"{% endif %}>{{ icons.icon(item[1]) }}<span>{{ item[0] }}</span></a>{% endfor %}</nav>
 <div class="account-sidebar-footer"><a href="/privacidade">Política de privacidade</a><span>© {{ 'now'|date('Y') }} Goootech</span></div>
 </aside>
 <div class="account-content">
-<details class="account-mobile-menu"><summary>{{ icons.icon('menu') }}<span>{{ sections[section][0] }}</span></summary><nav aria-label="Seções da conta">{% for key,item in sections %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}"{% if section == key %} aria-current="page"{% endif %}>{{ icons.icon(item[1]) }}{{ item[0] }}</a>{% endfor %}</nav></details>
+<details class="account-mobile-menu"><summary>{{ icons.icon('menu') }}<span>{{ navigation[activeNavigation][0] }}</span></summary><nav aria-label="Seções da conta">{% for key,item in navigation %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}"{% if activeNavigation == key %} aria-current="{{ section == key ? 'page' : 'location' }}"{% endif %}>{{ icons.icon(item[1]) }}{{ item[0] }}</a>{% endfor %}</nav></details>
 <div data-account-view="{{ section }}">
 {% if section == 'inicio' %}
 <h1 class="account-heading">Olá{{ app.user.name ? ', ' ~ app.user.name : '' }}.</h1>
@@ -28,9 +30,11 @@
 <a class="account-tile" href="/conta?secao=privacidade">{{ icons.icon('lock') }}<h3>Privacidade</h3><strong>Seus dados</strong><span class="account-tile-action">Gerenciar {{ icons.icon('arrow') }}</span></a>
 </div>
 {% else %}
+{% if section != 'perfil' %}<a class="account-back" href="/conta?secao=perfil">{{ icons.icon('arrow') }}Dados pessoais</a>{% endif %}
 <h1 class="account-heading">{{ sections[section][0] }}</h1>
 {% if section == 'perfil' %}
 <section class="account-panel" aria-label="Dados pessoais"><form method="post" action="/conta/perfil" class="stack account-edit-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><label for="name">Nome de exibição</label><input id="name" name="name" value="{{ app.user.name }}" maxlength="80" autocomplete="nickname"><button type="submit" class="button primary">Salvar nome</button></form><div class="account-info-row"><div><span>E-mail</span><strong>{{ app.user.email }}</strong></div><a href="/conta?secao=seguranca">Alterar</a></div></section>
+<nav class="account-panel account-settings-list" aria-label="Configurações de dados pessoais">{% for key in ['seguranca','dispositivos','atividade','privacidade'] %}<a href="/conta?secao={{ key }}">{{ icons.icon(sections[key][1]) }}<span>{{ sections[key][0] }}</span>{{ icons.icon('arrow') }}</a>{% endfor %}</nav>
 {% elseif section == 'seguranca' %}
 <section class="account-panel" aria-label="Segurança da conta">
 <details class="setting"><summary><span><strong>Senha</strong></span>{{ icons.icon('arrow') }}</summary><form class="stack setting-form" method="post" action="/conta/senha">{% include '_proof.html.twig' %}<label>Nova senha<input type="password" name="new_password" minlength="8" maxlength="128" autocomplete="new-password" required></label><p class="hint">8 a 128 caracteres. Ao salvar, suas sessões serão encerradas.</p><button class="button primary" type="submit">Salvar nova senha</button></form></details>

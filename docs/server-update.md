@@ -74,3 +74,7 @@ Depois de atualizar, testar com uma conta controlada ainda não confirmada: pedi
 ## Conta com visual limpo 0.1.5
 
 Branch `feature/quati-conta-visual-limpo`, criada da main consolidada em `b937ad1`. Redesenha a conta com menu lateral, resumo e seções independentes, além de menu expansível em celular. A regressão passa a limitar texto visível e verificar responsividade. Sem dependências novas ou migrations; CSS já compilado e versionado. Atualizar pela branch explícita, recriar os caches e executar os testes; não fazer build/commit/push no servidor. Não mesclar com main sem autorização do proprietário.
+
+## Ajustes da conta 0.1.7
+
+Branch `feature/quati-ajustes-conta`. Menu principal reduzido a Início e Dados pessoais, com as demais configurações agrupadas dentro de Dados pessoais. Mantém a senha mínima de 8 caracteres da versão 0.1.6. Sem dependências novas ou migrações; assets compilados. Atualizar a branch e recriar os caches conforme o procedimento acima.

@@ -48,3 +48,7 @@ Referência de revisão: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_P
 `/conta` mostra um resumo compacto. O parâmetro `secao` aceita somente `inicio`, `perfil`, `seguranca`, `dispositivos`, `atividade` e `privacidade`; valor desconhecido volta para `/conta`. A seção selecionada é renderizada no servidor, com navegação acessível também sem JavaScript. Os endpoints POST existentes são mantidos; retornos de edição e validação direcionam à seção da ação.
 
 Diretrizes e limites de texto em `docs/ui-guidelines.md`.
+
+### Navegação simplificada (0.1.7)
+
+O menu principal contém Início e Dados pessoais. Dentro de Dados pessoais há quatro opções: Segurança, Dispositivos, Atividade e Privacidade. As URLs e ações de cada seção continuam válidas, com retorno a Dados pessoais e indicação do grupo ativo.
