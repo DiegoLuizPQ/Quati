@@ -1,3 +1,9 @@
+# Validação da versão 0.1.12
+
+Menu de conta com foto/inicial maior, nome e e-mail em cartão superior e opções abaixo, seguindo o print fornecido. **48 testes PHPUnit / 405 assertions** aprovados em SQLite e **15 cenários Playwright** aprovados em 20/10/2026; container e 18 templates Twig válidos; build local gerado. Capturas do menu inspecionadas em 1440 e 320 pixels, com verificação automática também em 390 pixels.
+
+Regressão confirma os dados de identidade e a presença da foto no cartão, largura dentro da tela, fluxo por teclado, saída, navegação e ausência do ciclo de sessões corrigido na 0.1.11. Sem dependências novas ou migração.
+
 # Validação da versão 0.1.11
 
 Reproduzido em 20/10/2026: sessão expirada causava novo 302 para `/entrar` em vez de formulário 200, mesmo após invalidar a sessão PHP. A autenticação em memória permanecia e era gravada novamente pelo firewall. O teste falhou na versão anterior e passou após limpar TokenStorage antes de invalidar a sessão.

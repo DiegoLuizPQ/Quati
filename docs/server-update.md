@@ -94,3 +94,7 @@ Mesma branch `feature/quati-ajustes-conta`. Dados pessoais e Sair no dropdown da
 ## Correção de redirecionamento 0.1.11
 
 Mesma branch `feature/quati-ajustes-conta`. Corrige ciclo de `/entrar` após expiração, inatividade ou revogação da sessão. Reprodução automatizada falhava antes da correção. Atualizar código e recriar caches; não limpar todas as sessões nem trocar chaves ou cookies globalmente. Sem dependências novas, migrations ou build. Validar a janela normal já afetada após atualizar. A versão dos assets continua sendo atualizada, mas não substitui a invalidação correta de autenticação.
+
+## Identidade no menu 0.1.12
+
+Mesma branch `feature/quati-ajustes-conta`. Dropdown com foto, nome e e-mail acima das opções, conforme a referência enviada. Assets compilados. Sem novas dependências ou migrações: atualizar código, recriar caches e rodar os testes. Mantém a correção de sessão da 0.1.11.

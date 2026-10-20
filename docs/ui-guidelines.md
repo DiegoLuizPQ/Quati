@@ -1,6 +1,6 @@
 # Interface do Quati
 
-## Conta — versão 0.1.10
+## Conta — versão 0.1.12
 
 A referência fornecida pelo proprietário é o painel do Google One: cabeçalho compacto, menu lateral, conteúdo central, bordas discretas, bastante espaço livre e poucas palavras. Preservar a marca e a paleta Quati. Não adicionar slogans, parágrafos promocionais ou explicações repetidas ao lado de controles autoexplicativos.
 
@@ -36,3 +36,7 @@ Seleção com avatar ilustrado ou foto atual, ação própria no lugar do campo 
 ## Menu da conta (0.1.10)
 
 A foto/inicial no cabeçalho abre um dropdown compacto com Dados pessoais e Sair. Não duplicar essas ações no cabeçalho ou na lateral, reservada às áreas do sistema. Início permanece na lateral; em telas menores, as configurações oferecem retorno a Início. O menu usa details/summary nativos, funciona sem JavaScript e recebe fechamento por clique externo, Escape com retorno do foco e saída por Tab. Manter logout POST com CSRF, botões confortáveis e posicionamento dentro da largura de 320 pixels.
+
+## Identidade no dropdown (0.1.12)
+
+O dropdown reúne uma foto/inicial maior, nome e e-mail em um cartão superior, seguido por Dados pessoais e Sair em linhas separadas. Referência: print da Conta Google fornecido pelo proprietário, adaptado às cores Quati e às opções existentes. Não adicionar planos, contas extras ou explicações. Nome e endereço podem quebrar linha; o painel continua dentro da tela em 320 pixels. Manter foto privada, fechamento por teclado/clique externo e logout POST com CSRF.

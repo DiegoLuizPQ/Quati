@@ -613,7 +613,7 @@ final class IdentityTest extends WebTestCase
             self::assertResponseRedirects('/conta?secao=perfil');
             $this->client->followRedirect();
             self::assertSelectorTextContains('[role="status"]', 'Foto atualizada.');
-            self::assertSelectorCount(3, 'img[src="/conta/foto"]');
+            self::assertSelectorCount(4, 'img[src="/conta/foto"]');
             $this->client->request('GET', '/conta/foto');
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
@@ -683,6 +683,8 @@ final class IdentityTest extends WebTestCase
             self::assertSelectorTextContains('h1', $title);
             self::assertSelectorExists('[data-account-view="'.$section.'"]');
             self::assertSelectorCount(1, '.account-nav a');
+            self::assertSelectorTextContains('.account-menu-identity strong', 'Cláudio');
+            self::assertSelectorTextContains('.account-menu-identity span', 'claudio@example.com');
             self::assertSelectorNotExists('.account-mobile-menu');
             self::assertSelectorExists('.account-menu-options a[href="/conta?secao=perfil"]');
             self::assertSelectorExists('.account-menu-options form[action="/sair"] input[name="_csrf_token"]');
