@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require __DIR__.'/require-e2e.php';
 if (getenv('APP_ENV') !== 'dev' || getenv('APP_ORIGIN') !== 'https://localhost:18443') {
     fwrite(STDERR, "Fixtures limitadas ao harness local de teste.\n");
     exit(1);

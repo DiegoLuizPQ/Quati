@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require __DIR__.'/require-e2e.php';
 // CLI-only verifier for synthetic localhost test tokens. Never exposed as a web endpoint.
 require dirname(__DIR__).'/oidc/vendor/autoload.php';
 use Lcobucci\JWT\Configuration;

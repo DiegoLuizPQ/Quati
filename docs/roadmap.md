@@ -36,4 +36,20 @@ Critérios de aceite do QUI-001:
 - No celular, manter o cabeçalho visível e preservar a navegação compacta atual, sem adicionar uma lateral que ocupe a tela nem criar rolagem horizontal.
 - Acrescentar regressão de navegador com página suficientemente longa e rolagem real: conferir a posição do cabeçalho/lateral antes e depois de rolar, os limites de sobreposição e o acesso ao menu da foto em computador e celular.
 
-Este registro acrescenta o pedido à lista. A interface continua na versão 0.1.15 até a implementação do ajuste.
+QUI-001 permanece pendente; a versão 0.1.16 trata exclusivamente do isolamento dos testes e atualização da lista de segurança.
+
+
+## Controle de segurança atualizado em 20/10/2026
+
+| ID | Situação | Próximo passo |
+|---|---|---|
+| QSEC-001 | Decisão encerrada: mínimo de 8 caracteres | Manter proteções complementares; aumento do mínimo retirado do backlog. |
+| QSEC-002 | Pendente nos consumidores | Homologar encerramento das sessões próprias do Nexora e demais produtos. |
+| QSEC-003 | Detecção e registros locais implementados | Destino externo protegido, alertas recebidos pelo responsável e monitoramento de disco/serviço. |
+| QSEC-004 | Sessões do portal cifradas e testadas | Manutenção e monitoramento operacional. |
+| QSEC-005 | Identificação do aplicativo no SSO implementada | Homologação com consumidores reais. |
+| QSEC-006 | Passkeys e recuperação completa pendentes | Planejar WebAuthn e recuperação segura, especialmente antes de criar administração web. |
+| QSEC-007 | Temporário privado no FPM e envio real confirmados | Proteção dos backups e restauração seguem no plano operacional. |
+| QSEC-008 | Isolamento E2E implementado na 0.1.16 | Regressões Node/PHP e suíte de navegador na cópia privada. |
+
+Sequência após QSEC-008: armazenamento/backups/restauração; coleta externa e alertas; logout e integração dos produtos; passkeys/recuperação; auditoria final. Disco observado com 825 MiB livres (91% usado) após limpeza; não considerar resolvida a capacidade de crescimento. QUI-001 será uma rodada visual própria, preservando esta branch de segurança. Não realizar merge com main sem autorização.

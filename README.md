@@ -2,7 +2,7 @@
 
 Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
 
-**Versão 0.1.15 · homologação.** O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+**Versão 0.1.16 · homologação.** O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
 
 ## O que esta versão entrega
 
@@ -107,3 +107,5 @@ Passkeys/WebAuthn, Google/Microsoft, administração web privilegiada, convites 
 O teste local não substitui conformance oficial, testes reais nos consumidores, SMTP contratado, MySQL 8.4 na infraestrutura final, restauração de backup, revisão legal, acessibilidade completa e pentest independente. Veja o checklist de liberação antes de utilizar dados de clientes reais.
 
 Revisão dos apontamentos de segurança e pendências operacionais: [docs/security/review-2026-10.md](docs/security/review-2026-10.md).
+
+Testes de navegador isolados: [docs/security/test-isolation.md](docs/security/test-isolation.md). Executar `npm test`; o launcher cria uma cópia privada sem configurações ou dados reais.

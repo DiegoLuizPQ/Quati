@@ -1,11 +1,12 @@
 {
   "name": "quati-frontend",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "playwright test"
+    "test": "node tests/run-e2e.mjs",
+    "test:isolation": "node --test tests/isolation.test.mjs"
   },
   "dependencies": {
     "qrcode": "^1.5.4"

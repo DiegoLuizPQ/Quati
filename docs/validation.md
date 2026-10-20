@@ -166,3 +166,13 @@ Registros de desenvolvimento e testes têm diretórios separados do diário de p
 ## Referência gerada 0.1.15
 
 Removido `config/reference.php` do controle do Git e incluído no `.gitignore`. Verificação concreta: a limpeza do cache de testes recompila o container e regenera o arquivo; `git check-ignore` confirma a exclusão e ele não aparece entre alterações de trabalho. PHPUnit permanece em 56 testes/482 asserções, container e 18 templates Twig válidos. Não há mudança funcional de interface que exija repetir Playwright nesta correção.
+
+
+## QSEC-008 — isolamento E2E 0.1.16
+
+- PHPUnit: **57 testes / 498 asserções**, aprovados em SQLite, incluindo a recusa dos quatro auxiliares PHP fora do workspace antes de carregar dependências ou abrir conexões.
+- Node nativo: **5 cenários aprovados**, cobrindo preservação de instalação simulada, exclusão de .env/configuração local e dados reais da cópia, descarte de variáveis de banco/SMTP, tokens inválidos, execução direta recusada, links externos recusados e limpeza de chaves temporárias em falha do executor.
+- Playwright: **15 cenários completos aprovados** pelo novo `npm test`, com portal, MFA, recuperação, foto e OP real dentro da cópia privada. Conferência adicional de fingerprints de **1.199 arquivos** nos caminhos originais (.env, oidc/var, fotos/registros privados, sessões e cache dev): conteúdo e conjunto preservados antes/depois da suíte. A cópia da aplicação foi removida ao terminar; somente relatórios ficaram no workspace privado informado pelo launcher.
+- O mínimo de 8 caracteres permanece e a mudança para 15 foi retirada do backlog. O envio real de foto após o ajuste PHP-FPM foi confirmado pelo proprietário. Isso não substitui auditoria de backups, infraestrutura ou integrações de outros produtos.
+
+Detalhes de execução e limites em `security/test-isolation.md`. Os resultados das rodadas anteriores com harness compartilhado são históricos; a partir desta entrega, chamar somente o launcher seguro.

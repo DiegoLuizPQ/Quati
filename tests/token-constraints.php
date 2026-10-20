@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require __DIR__.'/require-e2e.php';
 // Synthetic protocol attack fixtures. All parsing/signature verification is delegated to lcobucci/jwt.
 require dirname(__DIR__).'/oidc/vendor/autoload.php';
 use Lcobucci\JWT\Configuration;
