@@ -54,3 +54,9 @@ Reservar margem de rolagem para campos e controles alcançados por teclado. O me
 ## Edição da foto (0.1.18)
 
 A foto em Dados pessoais tem um lápis sobreposto, sem ampliar a área de clique para a linha inteira. No modal, usar lápis quando existe foto salva e “+” na seleção inicial sem foto. A seleção fica restrita ao disco circular, incluindo foto, aro e ícone; os cantos e o espaço ao redor não abrem arquivos. Remover o botão redundante “Escolher foto”. Preservar o nome acessível do campo, indicador de foco dentro do círculo, abertura com Enter/Espaço, corte/rotação, cancelamento e alternativa sem JavaScript. Durante o corte, o seletor circular fica compacto e permite escolher outro arquivo.
+
+## Espera ao salvar foto (0.1.19)
+
+Ao salvar, substituir os controles do modal por um indicador circular e “Salvando foto…”. Manter o modal aberto e impedir novos envios, edição, remoção e fechamento enquanto a requisição estiver em andamento. Não simular porcentagem ou prazo. Indicar estado ocupado e mover o foco para a mensagem; respeitar movimento reduzido com indicador estático e texto visível.
+
+Enviar o formulário em segundo plano, preservando CSRF, arquivo e corte. Após o redirect do servidor, navegar para Dados pessoais e exibir o toast correspondente. Não seguir o redirect no fetch, para não consumir o toast antecipadamente. Se a conexão falhar, restaurar os controles e permitir repetir o envio sem escolher o arquivo novamente. A alternativa sem JavaScript permanece com envio nativo.

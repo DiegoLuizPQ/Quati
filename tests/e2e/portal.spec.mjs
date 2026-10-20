@@ -214,3 +214,45 @@ test('cabeçalho e lateral permanecem visíveis ao rolar, com menu, foco e modal
   await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(page.getByLabel('Alterar foto do perfil')).toBeFocused();
  }
 });
+
+test('salvar foto mostra espera, impede duplicação e permite tentar novamente após erro',async({page})=>{
+ const {spawnSync}=await import('node:child_process');const fixture=spawnSync('php',['-r','$i=imagecreatetruecolor(80,80);imagefilledrectangle($i,0,0,79,79,0x336699);imagepng($i);'],{encoding:null});expect(fixture.status).toBe(0);
+ const photo={name:'loading.png',mimeType:'image/png',buffer:fixture.stdout};
+ await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();
+ let held,arrived,requests=0;
+ await page.route('**/conta/foto',async route=>{
+  if(route.request().method()!=='POST'){await route.continue();return;}
+  requests++;arrived();await held;await route.continue();
+ });
+ for(const [width,theme,reject] of [[1440,'light',false],[320,'dark',true]]){
+  await page.setViewportSize({width,height:740});await page.goto('/conta?secao=perfil');await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+  await page.getByLabel('Alterar foto do perfil').click();const dialog=page.getByRole('dialog',{name:'Foto do perfil',exact:true});await dialog.getByLabel('Escolher foto').setInputFiles(photo);await expect(dialog.locator('canvas')).toBeVisible();
+  // Reject only this fixture on the real server, to exercise its error redirect and retry.
+  if(reject)await dialog.locator('[name=zoom]').evaluate(n=>n.value='4');
+  const before=requests;let release;held=new Promise(resolve=>release=resolve);const received=new Promise(resolve=>arrived=resolve);
+  const click=dialog.getByRole('button',{name:'Salvar foto',exact:true}).click({noWaitAfter:true});await received;
+  try{
+   const state=()=>page.evaluate(()=>{
+    const d=document.querySelector('[data-photo-dialog]'),l=d.querySelector('[data-photo-loading]'),f=d.querySelector('[data-photo-form]');
+    const visible=n=>n.getClientRects().length>0;
+    return {open:d.open,busy:d.getAttribute('aria-busy'),loading:visible(l),text:l.textContent,focused:document.activeElement===l,inert:f.inert,saveVisible:visible(f.querySelector('[type=submit]')),cancelVisible:visible(f.querySelector('[data-photo-close]')),animation:getComputedStyle(d.querySelector('.photo-spinner')).animationName,noOverflow:d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth<=innerWidth};
+   });
+   await expect.poll(state).toMatchObject({open:true,busy:'true',loading:true,focused:true,inert:true,saveVisible:false,cancelVisible:false,animation:'photo-spin',noOverflow:true});expect((await state()).text).toContain('Salvando foto…');
+   // A second submit event must be canceled even without the hidden button.
+   expect(await page.evaluate(()=>document.querySelector('[data-photo-form]').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})))).toBe(false);expect(requests).toBe(before+1);
+   await page.keyboard.press('Escape');expect(await state()).toMatchObject({open:true,loading:true});
+   await page.emulateMedia({reducedMotion:'reduce'});expect((await state()).animation).toBe('none');await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.screenshot({path:`var/e2e-results/photo-loading-${width}.png`});
+  }finally{release();await click;}
+  if(reject){
+   await expect(page.getByRole('alert')).toBeVisible();await expect(dialog).not.toBeVisible();await page.getByLabel('Alterar foto do perfil').click();await expect(dialog).not.toHaveAttribute('aria-busy','true');await expect(dialog.locator('[data-photo-loading]')).not.toBeVisible();
+   await dialog.getByLabel('Escolher foto').setInputFiles(photo);await expect(dialog.getByRole('button',{name:'Salvar foto',exact:true})).toBeEnabled();await dialog.getByRole('button',{name:'Salvar foto',exact:true}).click();
+  }
+  await expect(page.getByRole('status')).toContainText('Foto atualizada.');await expect(page.locator('.photo-avatar img')).toBeVisible();expect(requests).toBe(before+(reject?2:1));
+ }
+ await page.goto('/conta?secao=perfil');await page.getByLabel('Alterar foto do perfil').click();const dialog=page.getByRole('dialog',{name:'Foto do perfil',exact:true});await dialog.getByLabel('Escolher foto').setInputFiles(photo);
+ await page.unroute('**/conta/foto');await page.route('**/conta/foto',route=>route.request().method()==='POST'?route.abort('failed'):route.continue());
+ await dialog.getByRole('button',{name:'Salvar foto',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('Não foi possível salvar a foto. Tente novamente.');await expect(dialog).not.toHaveAttribute('aria-busy','true');await expect(dialog.locator('[data-photo-loading]')).not.toBeVisible();await expect(dialog.getByRole('button',{name:'Salvar foto',exact:true})).toBeEnabled();expect(await dialog.locator('[data-photo-form]').evaluate(n=>n.inert)).toBe(false);
+ await page.unroute('**/conta/foto');await dialog.getByRole('button',{name:'Salvar foto',exact:true}).click();await expect(page.getByRole('status')).toContainText('Foto atualizada.');
+
+});

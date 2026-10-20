@@ -7,22 +7,36 @@ if (dialog && typeof dialog.showModal === 'function') {
   const slider = form.querySelector('[data-photo-zoom]');
   const status = form.querySelector('[data-photo-status]');
   const submit = form.querySelector('[type=submit]');
+  const loading = dialog.querySelector('[data-photo-loading]');
   const context = canvas.getContext('2d');
+  let saving = false;
   let bitmap = null, rotated = null, x = .5, y = .5, zoom = 1, rotation = 0, generation = 0, drag = null;
   const clamp = value => Math.max(0, Math.min(1, value));
+  const setSaving = value => {
+    saving = value; loading.hidden = !value;
+    dialog.classList.toggle('is-saving', value);
+    if (value) dialog.setAttribute('aria-busy', 'true'); else dialog.removeAttribute('aria-busy');
+    dialog.querySelectorAll('form').forEach(item => { item.inert = value; });
+    dialog.querySelectorAll('[data-photo-close]').forEach(button => { button.disabled = value; });
+  };
   const reset = () => {
     generation++;
     bitmap?.close(); bitmap = null; rotated = null; drag = null;
     x = y = .5; zoom = 1; rotation = 0; slider.value = '1';
-    form.reset(); dialog.classList.remove('has-photo'); editor.hidden = true; status.textContent = ''; submit.disabled = true;
+    setSaving(false); status.setAttribute('role', 'status');
+    form.reset(); dialog.classList.remove('has-photo', 'is-saving'); editor.hidden = true; status.textContent = ''; submit.disabled = true;
     for (const [name, value] of Object.entries({crop_x:.5,crop_y:.5,zoom:1,rotation:0})) form.elements[name].value = value;
     context.clearRect(0, 0, 384, 384);
   };
   document.querySelectorAll('[data-photo-open]').forEach(button => button.addEventListener('click', event => {
     event.preventDefault(); reset(); dialog.showModal();
   }));
-  dialog.querySelectorAll('[data-photo-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
+  dialog.querySelectorAll('[data-photo-close]').forEach(button => button.addEventListener('click', () => { if (!saving) dialog.close(); }));
   dialog.addEventListener('close', reset);
+  dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) { dialog.close(); reset(); }
+  });
   const draw = () => {
     if (!rotated) return;
     const size = Math.min(rotated.width, rotated.height) / zoom;
@@ -85,8 +99,22 @@ if (dialog && typeof dialog.showModal === 'function') {
     draw();
   });
   for (const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type, () => { drag = null; });
-  form.addEventListener('submit', event => {
-    if (!bitmap) { event.preventDefault(); status.textContent = 'Escolha uma foto válida.'; return; }
-    submit.disabled = true; status.textContent = 'Salvando…';
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saving) return;
+    if (!bitmap) { status.textContent = 'Escolha uma foto válida.'; return; }
+    const body = new FormData(form);
+    submit.disabled = true; status.textContent = ''; setSaving(true);
+    loading.focus({preventScroll: true}); dialog.scrollTop = 0;
+    try {
+      // Do not follow the redirect here: its GET would consume the success/error toast.
+      const response = await fetch(form.action, {method:'POST', body, credentials:'same-origin', mode:'same-origin', redirect:'manual'});
+      if (response.type !== 'opaqueredirect') throw new Error('Upload did not redirect');
+      window.location.assign('/conta?secao=perfil');
+    } catch {
+      setSaving(false); submit.disabled = false;
+      status.setAttribute('role', 'alert'); status.tabIndex = -1;
+      status.textContent = 'Não foi possível salvar a foto. Tente novamente.'; status.focus();
+    }
   });
 }

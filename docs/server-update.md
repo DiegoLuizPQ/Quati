@@ -137,3 +137,7 @@ Nesta mesma branch `fix/quati-seguranca`, cabeçalho e lateral permanecem visív
 ## Foto de perfil · 0.1.18
 
 Ajuste na mesma branch `fix/quati-seguranca`: lápis na foto de Dados pessoais, lápis no modal com foto salva e seleção restrita ao círculo, sem botão redundante. CSS e JavaScript compilados estão versionados, com URLs de assets na versão 0.1.18. Atualizar por fast-forward, limpar/aquecer cache e executar lint/PHPUnit. Não há dependências ou migrações novas; preservar as fotos cifradas existentes.
+
+## Modal de espera da foto · 0.1.19
+
+Branch própria `fix/quati-loading-foto`, criada da main 0.1.18. Ao salvar foto, o modal exibe indicador de espera e bloqueia interação até a resposta. Os assets compilados estão versionados e usam a versão 0.1.19; não há dependências ou migrações novas. Atualizar a branch por fast-forward, limpar/aquecer cache e executar lint/PHPUnit. A main permanece separada até autorização de merge.

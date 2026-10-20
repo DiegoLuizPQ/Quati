@@ -191,3 +191,11 @@ Detalhes de execução e limites em `security/test-isolation.md`. Os resultados 
 - Playwright: **16 cenários completos aprovados** pelo launcher E2E isolado. A regressão da foto verifica lápis na página de perfil, ícone de lápis no modal com foto salva e “+” sem foto, ausência do botão redundante e abertura de arquivos por clique real na imagem, no aro e no ícone em 320, 390 e 1440 pixels.
 - Cliques nos cantos da caixa e nas áreas vazias dos dois lados não disparam seleção. O campo acessível continua focável e abre com Enter/Espaço. São exercitados também cancelamento sem upload, arquivo inválido recusado, corte/zoom/giro, envio, foto privada, remoção e fallback sem JavaScript. Regressão de cabeçalho/lateral aderentes continua aprovada.
 - Capturas revisadas: modal com foto salva e lápis e editor móvel compacto. Não há alteração do formato cifrado, dependências ou migrações; não foi executado teste no servidor público nesta rodada.
+
+## Espera durante o envio de foto · 0.1.19
+
+- PHPUnit: **57 testes / 498 asserções** aprovados (PHP local 8.3.6, SQLite). Container e **18 templates Twig válidos**; assets compilados, `git diff --check` e verificação de segredos aprovados.
+- Playwright: **17 cenários completos aprovados** pelo launcher isolado. O novo cenário retém a requisição real de upload para observar o estado de espera, em 1440 px/tema claro e 320 px/tema escuro. Verifica spinner, mensagem, foco, estado ocupado, controles ocultos/inertes, segundo submit cancelado e Escape sem encerrar o modal ocupado.
+- Movimento reduzido mantém texto e indicador estático; capturas de computador e celular foram revisadas. Não há porcentagem nem atraso artificial.
+- A requisição é liberada para o servidor real: sucesso mantém o toast após a navegação; ajuste inválido é recusado pelo backend e permite nova tentativa. Outra tentativa simula falha de rede, verifica restauração dos controles e repete o envio do mesmo arquivo com sucesso. Upload, recorte e alternativa sem JavaScript continuam cobertos pela regressão anterior.
+- Sem dependências ou migrações novas; a rodada não executou teste no servidor público ou MySQL real. A branch própria permanece separada da main.
