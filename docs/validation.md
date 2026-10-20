@@ -184,3 +184,10 @@ Detalhes de execução e limites em `security/test-isolation.md`. Os resultados 
 - A regressão confere deslocamento do conteúdo, cabeçalho no topo, lateral abaixo dele e dentro da altura disponível, lateral oculta no celular, ausência de rolagem horizontal, limites e acesso ao dropdown, foco por teclado, toast de perfil e diálogo de foto acessível acima da página. Screenshots revisados em computador, janela baixa e celular.
 - Controle negativo: executado o mesmo cenário com o CSS compilado da 0.1.16, mantendo o teste novo. Reproduziu a falha: após rolar, o cabeçalho ficou em y = -748 px em vez de 0. Restaurado o CSS corrigido, a suíte completa passou.
 - Container e **18 templates Twig válidos**, assets compilados, `git diff --check` e verificação de segredos aprovados. Esta rodada não executou teste no servidor público, MySQL real ou auditoria de infraestrutura; nenhuma dependência ou migração foi adicionada.
+
+## Foto: indicação de edição e alvo circular · 0.1.18
+
+- PHPUnit: **57 testes / 498 asserções** aprovados em SQLite (PHP local 8.3.6). Container e **18 templates Twig válidos**; assets compilados, `git diff --check` e verificação de segredos aprovados.
+- Playwright: **16 cenários completos aprovados** pelo launcher E2E isolado. A regressão da foto verifica lápis na página de perfil, ícone de lápis no modal com foto salva e “+” sem foto, ausência do botão redundante e abertura de arquivos por clique real na imagem, no aro e no ícone em 320, 390 e 1440 pixels.
+- Cliques nos cantos da caixa e nas áreas vazias dos dois lados não disparam seleção. O campo acessível continua focável e abre com Enter/Espaço. São exercitados também cancelamento sem upload, arquivo inválido recusado, corte/zoom/giro, envio, foto privada, remoção e fallback sem JavaScript. Regressão de cabeçalho/lateral aderentes continua aprovada.
+- Capturas revisadas: modal com foto salva e lápis e editor móvel compacto. Não há alteração do formato cifrado, dependências ou migrações; não foi executado teste no servidor público nesta rodada.

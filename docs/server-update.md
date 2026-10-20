@@ -133,3 +133,7 @@ Estado operacional informado pelo proprietário em 20/10/2026: envio de foto con
 ## QUI-001 · 0.1.17
 
 Nesta mesma branch `fix/quati-seguranca`, cabeçalho e lateral permanecem visíveis durante a rolagem da conta. Não há novas dependências ou migrações. O CSS compilado está versionado; baixar por fast-forward, limpar/aquecer o cache de produção e executar lint/PHPUnit conforme o procedimento acima. A versão dos assets passa para 0.1.17, invalidando as URLs anteriores no navegador. A regressão com rolagem real é executada pelo launcher E2E isolado em desenvolvimento/homologação.
+
+## Foto de perfil · 0.1.18
+
+Ajuste na mesma branch `fix/quati-seguranca`: lápis na foto de Dados pessoais, lápis no modal com foto salva e seleção restrita ao círculo, sem botão redundante. CSS e JavaScript compilados estão versionados, com URLs de assets na versão 0.1.18. Atualizar por fast-forward, limpar/aquecer cache e executar lint/PHPUnit. Não há dependências ou migrações novas; preservar as fotos cifradas existentes.

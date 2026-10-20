@@ -38,6 +38,10 @@ if (dialog && typeof dialog.showModal === 'function') {
     ctx.translate(rotated.width/2,rotated.height/2); ctx.rotate(rotation*Math.PI/180);
     ctx.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2); draw();
   };
+  file.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault(); file.click();
+  });
   file.addEventListener('change', async () => {
     const token = ++generation;
     bitmap?.close(); bitmap = null; rotated = null; editor.hidden = true; dialog.classList.remove('has-photo');

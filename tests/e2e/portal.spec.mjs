@@ -114,12 +114,36 @@ test('foto do perfil: prévia, corte, cancelamento, envio privado e remoção se
  const photo={name:'minha-foto.png',mimeType:'image/png',buffer:fixture.stdout};
  await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await page.goto('/conta?secao=perfil');
  let uploads=0;page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname==='/conta/foto')uploads++;});
- await page.getByRole('link',{name:'Alterar foto do perfil'}).click();const dialog=page.getByRole('dialog',{name:'Foto do perfil'});await expect(dialog).toBeVisible();expect((await dialog.innerText()).trim().split(/\s+/u).length).toBeLessThanOrEqual(30);expect(await dialog.locator('input[type=file]').evaluate(n=>n.getBoundingClientRect().width)).toBe(1);await page.screenshot({path:'var/e2e-results/photo-picker-desktop.png',fullPage:true});
+ await expect(page.locator('.photo-avatar .photo-edit-badge svg')).toBeVisible();
+ await page.getByRole('link',{name:'Alterar foto do perfil'}).click();const dialog=page.getByRole('dialog',{name:'Foto do perfil'});
+ const checkPicker=async(hasPhoto)=>{
+  const picker=dialog.locator('.photo-picker');const input=dialog.getByLabel('Escolher foto');
+  await expect(dialog.locator('.photo-pick-action')).toHaveCount(0);await expect(dialog.getByText('Escolher foto',{exact:true})).toHaveCount(0);
+  await expect(dialog.locator('.photo-empty-avatar img')).toHaveCount(hasPhoto?1:0);
+  const glyph=await dialog.locator('.photo-empty-badge path').first().getAttribute('d');expect(glyph).toBe(hasPhoto?'m16 3 5 5-12 12-6 1 1-6Z':'M12 5v14M5 12h14');
+  let opened=0;const onChooser=()=>opened++;page.on('filechooser',onChooser);
+  for(const width of [320,390,1440]){
+   await page.setViewportSize({width,height:900});await picker.scrollIntoViewIfNeeded();const box=await picker.boundingBox();const before=opened;
+   // Corners of the square and the blank area next to the circle must not open files.
+   for(const [x,y] of [[box.x+3,box.y+3],[box.x-8,box.y+box.height/2],[box.x+box.width+8,box.y+box.height/2]])await page.mouse.click(x,y);
+   expect(opened).toBe(before);
+   for(const target of ['image','ring','badge']){
+    const circle=await picker.boundingBox();const badge=await dialog.locator('.photo-empty-badge').boundingBox();const [x,y]=target==='badge'?[badge.x+badge.width/2,badge.y+badge.height/2]:[circle.x+circle.width/2,circle.y+(target==='ring'?8:circle.height/2)];
+    expect(await page.evaluate(([x,y])=>Boolean(document.elementFromPoint(x,y)?.closest('.photo-picker')),[x,y]),`${width}: ${target} dentro do seletor`).toBe(true);
+    const pending=page.waitForEvent('filechooser',{timeout:3000});await page.mouse.click(x,y);const chooser=await pending;await chooser.setFiles([]);
+   }
+   for(const key of ['Enter','Space']){await input.focus();await expect(input).toBeFocused();const pending=page.waitForEvent('filechooser');await page.keyboard.press(key);await (await pending).setFiles([]);}
+   expect(await dialog.evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);await page.screenshot({path:`var/e2e-results/photo-circle-${hasPhoto?'saved':'empty'}-${width}.png`,fullPage:true});
+  }
+  page.off('filechooser',onChooser);
+ };
+ await checkPicker(false);await expect(dialog).toBeVisible();expect((await dialog.innerText()).trim().split(/\s+/u).length).toBeLessThanOrEqual(30);expect(await dialog.locator('input[type=file]').evaluate(n=>n.getBoundingClientRect().width)).toBe(1);await page.screenshot({path:'var/e2e-results/photo-picker-desktop.png',fullPage:true});
  await dialog.getByLabel('Escolher foto').setInputFiles(photo);await expect(dialog.locator('canvas')).toBeVisible();await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(dialog).not.toBeVisible();expect(uploads).toBe(0);
  await page.setViewportSize({width:390,height:844});await page.getByRole('link',{name:'Alterar foto do perfil'}).click();await dialog.getByLabel('Escolher foto').setInputFiles({name:'ruim.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg/>')});await expect(dialog.locator('[data-photo-status]')).toContainText('Escolha uma foto JPG');await expect(dialog.locator('button[type=submit]').first()).toBeDisabled();
  await dialog.getByLabel('Escolher foto').setInputFiles(photo);await expect(dialog.locator('canvas')).toBeVisible();await dialog.getByLabel('Zoom',{exact:true}).focus();await page.keyboard.press('ArrowRight');await dialog.locator('canvas').focus();await page.keyboard.press('ArrowRight');expect(Number(await dialog.locator('[name=crop_x]').inputValue())).toBeGreaterThan(.5);await dialog.getByRole('button',{name:'Girar',exact:true}).click();await expect(dialog.locator('[name=rotation]')).toHaveValue('90');
  expect(await dialog.evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);for(const width of [320,390,1440]){await page.setViewportSize({width,height:900});expect(await dialog.evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:`var/e2e-results/photo-editor-${width}.png`,fullPage:true});}await page.evaluate(()=>document.documentElement.dataset.theme='dark');await page.screenshot({path:'var/e2e-results/photo-editor-dark.png',fullPage:true});await page.evaluate(()=>document.documentElement.dataset.theme='light');
  await dialog.getByRole('button',{name:'Salvar foto'}).click();await expect(page.getByRole('status')).toContainText('Foto atualizada.');expect(uploads).toBe(1);await expect(page.locator('.photo-avatar img')).toBeVisible();await expect(page.locator('.account-menu-profile img')).toHaveCount(1);await expect.poll(()=>page.locator('.photo-avatar img').evaluate(n=>n.complete&&n.naturalWidth===384)).toBe(true);
+ await page.getByRole('link',{name:'Alterar foto do perfil'}).click();await checkPicker(true);await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();
  const response=await page.request.get('/conta/foto');expect(response.status()).toBe(200);expect(response.headers()['content-type']).toBe('image/jpeg');expect(response.headers()['cache-control']).toContain('no-store');
  await page.goto('/conta');await expect(page.locator('.account-identity img')).toBeVisible();await page.setViewportSize({width:1440,height:900});await page.screenshot({path:'var/e2e-results/photo-account-desktop.png',fullPage:true});
  const plain=await browser.newContext({javaScriptEnabled:false,ignoreHTTPSErrors:true});await plain.addCookies(await page.context().cookies());const fallback=await plain.newPage();await fallback.goto('https://localhost:18443/conta?secao=perfil');await expect(fallback.locator('noscript').getByLabel('Escolher foto')).toBeVisible();await fallback.locator('noscript').getByRole('button',{name:'Remover foto'}).click();await expect(fallback.getByRole('status')).toContainText('Foto removida.');await expect(fallback.locator('img[src="/conta/foto"]')).toHaveCount(0);await fallback.getByLabel('Abrir menu da conta').click();await expect(fallback.getByRole('navigation',{name:'Menu da conta'}).getByRole('link',{name:'Dados pessoais',exact:true})).toBeVisible();await plain.close();

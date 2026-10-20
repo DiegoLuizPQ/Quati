@@ -50,3 +50,7 @@ Hover e foco de teclado preenchem toda a linha do dropdown com um azul claro vis
 O cabeçalho permanece aderente ao topo (72 px no computador, 64 px até 800 px). A lateral ocupa a altura disponível abaixo dele e permanece visível; em janelas baixas, seu conteúdo pode rolar internamente. No celular, preservar a lateral oculta e o cabeçalho compacto. O conteúdo mantém a rolagem normal da página, sem criar outro painel de rolagem.
 
 Reservar margem de rolagem para campos e controles alcançados por teclado. O menu da foto fica acima das notificações; o diálogo nativo de foto permanece na camada superior. O atalho “Ir ao conteúdo” deve continuar visível quando recebe foco. Não adicionar textos explicativos à interface para este comportamento.
+
+## Edição da foto (0.1.18)
+
+A foto em Dados pessoais tem um lápis sobreposto, sem ampliar a área de clique para a linha inteira. No modal, usar lápis quando existe foto salva e “+” na seleção inicial sem foto. A seleção fica restrita ao disco circular, incluindo foto, aro e ícone; os cantos e o espaço ao redor não abrem arquivos. Remover o botão redundante “Escolher foto”. Preservar o nome acessível do campo, indicador de foco dentro do círculo, abertura com Enter/Espaço, corte/rotação, cancelamento e alternativa sem JavaScript. Durante o corte, o seletor circular fica compacto e permite escolher outro arquivo.
