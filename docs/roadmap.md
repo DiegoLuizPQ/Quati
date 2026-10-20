@@ -21,3 +21,19 @@ Cada entrega informa o que foi testado e o que ainda impede uso real. Instalaç�
 | 5 · Mutum | Separação e contratos documentados; API/consumidores reais não alterados |
 | 6 · Passkeys/hardening | WebAuthn, pentest, recuperação total e canais operacionais pendentes |
 | 7 · Produção | Bloqueada até completar gates, revisão e piloto controlado |
+
+## Ajustes de interface solicitados
+
+| ID | Ajuste | Estado |
+|---|---|---|
+| QUI-001 | Manter o cabeçalho superior e o menu lateral da conta visíveis durante a rolagem, seguindo o comportamento de referência do Google. | Pendente de implementação e regressão; solicitado em 20/10/2026. |
+
+Critérios de aceite do QUI-001:
+
+- No computador, o cabeçalho permanece no topo e a lateral permanece abaixo dele enquanto o conteúdo principal rola.
+- Reservar espaço para as duas áreas sem encobrir títulos, campos ou elementos que recebem foco pelo teclado.
+- Manter o menu da foto, toasts e modais acessíveis e com sobreposição correta nos temas claro e escuro.
+- No celular, manter o cabeçalho visível e preservar a navegação compacta atual, sem adicionar uma lateral que ocupe a tela nem criar rolagem horizontal.
+- Acrescentar regressão de navegador com página suficientemente longa e rolagem real: conferir a posição do cabeçalho/lateral antes e depois de rolar, os limites de sobreposição e o acesso ao menu da foto em computador e celular.
+
+Este registro acrescenta o pedido à lista. A interface continua na versão 0.1.15 até a implementação do ajuste.
