@@ -86,3 +86,7 @@ Mesma branch `feature/quati-ajustes-conta`. Instalar `php8.3-gd` se faltar; vali
 ## Modal de foto 0.1.9
 
 Mesma branch `feature/quati-ajustes-conta`. Refinamento visual do seletor/editor de foto; sem novas dependências ou migração em relação à 0.1.8. Assets compilados e versionados; atualizar a branch, recriar caches e executar os testes.
+
+## Menu da conta 0.1.10
+
+Mesma branch `feature/quati-ajustes-conta`. Dados pessoais e Sair no dropdown da foto; lateral reservada às áreas do sistema, com Início. Sem novas dependências ou migrações. Atualizar a branch, limpar/aquecer caches e executar os testes.

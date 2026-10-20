@@ -1,10 +1,10 @@
 # Interface do Quati
 
-## Conta — versão 0.1.7
+## Conta — versão 0.1.10
 
 A referência fornecida pelo proprietário é o painel do Google One: cabeçalho compacto, menu lateral, conteúdo central, bordas discretas, bastante espaço livre e poucas palavras. Preservar a marca e a paleta Quati. Não adicionar slogans, parágrafos promocionais ou explicações repetidas ao lado de controles autoexplicativos.
 
-A página inicial mostra saudação, conta/e-mail/status e três atalhos. Cada configuração tem sua seção: Dados pessoais, Segurança, Dispositivos, Atividade e Privacidade. A navegação principal tem somente Início e Dados pessoais, também no celular. Segurança, Dispositivos, Atividade e Privacidade são acessados dentro de Dados pessoais. Essas telas mantêm Dados pessoais selecionado e oferecem um link de retorno. Apenas uma seção é renderizada por vez. Ajuda necessária à execução ou às consequências de uma ação fica dentro do formulário correspondente; não remover rótulos ou avisos de segurança para reduzir texto.
+A página inicial mostra saudação, conta/e-mail/status e três atalhos. Cada configuração tem sua seção: Dados pessoais, Segurança, Dispositivos, Atividade e Privacidade. Início permanece na lateral; Dados pessoais e Sair ficam no dropdown da foto no cabeçalho, inclusive no celular. Segurança, Dispositivos, Atividade e Privacidade são acessados dentro de Dados pessoais. Essas telas indicam o grupo Dados pessoais no dropdown e oferecem um link de retorno. Apenas uma seção é renderizada por vez. Ajuda necessária à execução ou às consequências de uma ação fica dentro do formulário correspondente; não remover rótulos ou avisos de segurança para reduzir texto.
 
 Mobile usa menu expansível nativo; não depende de JavaScript para a navegação. As ações existentes, CSRF, autenticação, prova de senha/MFA e toasts continuam válidos. Após editar ou falhar na validação, a navegação retorna à seção correspondente.
 
@@ -32,3 +32,7 @@ Adicionar somente uma linha de foto em Dados pessoais. Edição em modal: instru
 ## Modal de foto (0.1.9)
 
 Seleção com avatar ilustrado ou foto atual, ação própria no lugar do campo nativo visível, SVGs locais, fundo discreto e confirmação somente após uma seleção válida. O corte aparece em uma superfície separada com giro e zoom compactos. Referências: [Material dialogs](https://github.com/material-components/material-components-android/blob/master/docs/components/Dialog.md) e [foto da Conta Google](https://support.google.com/accounts/answer/27442?hl=pt-BR). Preservar campo nativo acessível ao teclado e formulário sem JavaScript. O modal inicial tem no máximo 30 palavras visíveis; editor sem rolagem horizontal em 320, 390 e 1440 pixels, com inspeção de tema escuro.
+
+## Menu da conta (0.1.10)
+
+A foto/inicial no cabeçalho abre um dropdown compacto com Dados pessoais e Sair. Não duplicar essas ações no cabeçalho ou na lateral, reservada às áreas do sistema. Início permanece na lateral; em telas menores, as configurações oferecem retorno a Início. O menu usa details/summary nativos, funciona sem JavaScript e recebe fechamento por clique externo, Escape com retorno do foco e saída por Tab. Manter logout POST com CSRF, botões confortáveis e posicionamento dentro da largura de 320 pixels.

@@ -1,3 +1,9 @@
+# Validação da versão 0.1.10
+
+Dropdown da foto com Dados pessoais e Sair; nenhuma das ações fica solta no cabeçalho ou na lateral. Início permanece na lateral e há retorno no celular. PHPUnit aprovado em SQLite: **47 testes / 359 assertions**; container e 18 templates Twig válidos. Build local gerado. **14 cenários Playwright aprovados** na rodada de 20/10/2026, com inspeção das capturas do menu em desktop e celular. Notificações da conta ficam abaixo do cabeçalho no desktop para manter a foto acessível, inclusive sem JavaScript.
+
+Regressão de navegador verifica logout e entrada por Dados pessoais usando o dropdown, abertura por Enter, Tab para a primeira opção, Escape com retorno do foco, clique externo e limites de largura em 1440, 390 e 320 pixels. A foto também exercita o dropdown nativo sem JavaScript. As verificações de pouca quantidade de texto permanecem ativas.
+
 # Validação da versão 0.1.9
 
 Refinamento do modal: seleção com avatar ilustrado/foto atual e controle acessível próprio, prévia em superfície separada, botões e ícones coerentes, suporte aos dois temas e confirmação apenas com seleção válida. Referências oficiais em `ui-guidelines.md`. Não modifica o armazenamento nem a validação das fotos.

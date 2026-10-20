@@ -1,14 +1,15 @@
 {% extends 'base.html.twig' %}
 {% import '_icons.html.twig' as icons %}
 {% set sections = {'inicio': ['Início','home'], 'perfil': ['Dados pessoais','user'], 'seguranca': ['Segurança','shield'], 'dispositivos': ['Dispositivos','devices'], 'atividade': ['Atividade','clock'], 'privacidade': ['Privacidade','lock']} %}
-{% set navigation = {'inicio': sections.inicio, 'perfil': sections.perfil} %}
-{% set activeNavigation = section == 'inicio' ? 'inicio' : 'perfil' %}
+{% set navigation = {'inicio': sections.inicio} %}
+{% set activeNavigation = section %}
 {% block title %}{{ sections[section][0] }} · Quati{% endblock %}
 {% block page_class %}account-page{% endblock %}
 {% block header %}
 <header class="topbar account-topbar">
 <a class="brand" href="/conta" aria-label="Quati, início"><img class="only-light" src="/assets/brand/logo-light.webp?v={{ quati_version }}" alt="quati"><img class="only-dark" src="/assets/brand/logo-dark.webp?v={{ quati_version }}" alt="quati"></a>
-<nav aria-label="Sua conta"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">◐ <span>Tema</span></button><form method="post" action="/sair"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="text-button" type="submit">Sair ↗</button></form><a class="account-avatar small-avatar" href="/conta?secao=perfil" aria-label="Seu perfil">{% if hasAvatar %}<img src="/conta/foto" alt="" width="64" height="64">{% else %}{{ (app.user.name ?: app.user.email)|first|upper }}{% endif %}</a></nav>
+<div class="account-header-actions"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">◐ <span>Tema</span></button>
+<details class="account-menu" data-account-menu><summary class="account-avatar small-avatar" aria-label="Abrir menu da conta" aria-controls="account-menu-options">{% if hasAvatar %}<img src="/conta/foto" alt="" width="64" height="64">{% else %}{{ (app.user.name ?: app.user.email)|first|upper }}{% endif %}</summary><nav id="account-menu-options" class="account-menu-options" aria-label="Menu da conta"><a href="/conta?secao=perfil"{% if section != 'inicio' %} aria-current="location"{% endif %}>{{ icons.icon('user') }}<span>Dados pessoais</span></a><form method="post" action="/sair"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button type="submit">{{ icons.icon('logout') }}<span>Sair</span></button></form></nav></details></div>
 </header>
 {% endblock %}
 {% block body %}
@@ -18,7 +19,7 @@
 <div class="account-sidebar-footer"><a href="/privacidade">Política de privacidade</a><span>© {{ 'now'|date('Y') }} Goootech</span></div>
 </aside>
 <div class="account-content">
-<details class="account-mobile-menu"><summary>{{ icons.icon('menu') }}<span>{{ navigation[activeNavigation][0] }}</span></summary><nav aria-label="Seções da conta">{% for key,item in navigation %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}"{% if activeNavigation == key %} aria-current="{{ section == key ? 'page' : 'location' }}"{% endif %}>{{ icons.icon(item[1]) }}{{ item[0] }}</a>{% endfor %}</nav></details>
+{% if section != 'inicio' %}<a class="account-mobile-home" href="/conta">{{ icons.icon('home') }}Início</a>{% endif %}
 <div data-account-view="{{ section }}">
 {% if section == 'inicio' %}
 <h1 class="account-heading">Olá{{ app.user.name ? ', ' ~ app.user.name : '' }}.</h1>

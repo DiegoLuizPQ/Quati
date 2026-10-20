@@ -56,3 +56,7 @@ O menu principal contém Início e Dados pessoais. Dentro de Dados pessoais há 
 ### Foto de perfil (0.1.8)
 
 Dados pessoais permite selecionar, ajustar e salvar/remover uma foto opcional. O avatar aparece no cabeçalho e no resumo. A leitura exige sessão e retorna somente a foto da própria conta. Segurança e operação: `docs/security/profile-photo.md`.
+
+### Menu da conta (0.1.10)
+
+Clicar na foto/inicial do cabeçalho abre Dados pessoais e Sair. A lateral mantém Início e fica reservada às áreas do sistema. As configurações continuam dentro de Dados pessoais; Sair continua POST com CSRF. Dropdown nativo com suporte a teclado, Escape e clique externo.

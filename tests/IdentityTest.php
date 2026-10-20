@@ -310,7 +310,7 @@ final class IdentityTest extends WebTestCase
         $this->client->request('GET', '/sair');
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/conta');
-        $this->client->submitForm('Sair ↗');
+        $this->client->submitForm('Sair');
         self::assertResponseRedirects('/entrar');
         self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions WHERE revoked_at IS NULL'));
     }
@@ -624,13 +624,13 @@ final class IdentityTest extends WebTestCase
             $this->client->request('POST', '/conta/exportar', ['_csrf_token' => $csrf, 'current_password' => self::PASSWORD]);
             self::assertSame($jpeg, base64_decode(json_decode($this->client->getResponse()->getContent(), true)['profile_photo']['base64']));
             $this->client->request('GET', '/conta');
-            $this->client->submitForm('Sair ↗');
+            $this->client->submitForm('Sair');
             $this->user('other@example.com');
             $this->login('other@example.com');
             $this->client->request('GET', '/conta/foto?user_id='.$u['id']);
             self::assertResponseStatusCodeSame(404);
             $this->client->request('GET', '/conta');
-            $this->client->submitForm('Sair ↗');
+            $this->client->submitForm('Sair');
             $this->login();
             $this->client->request('GET', '/conta?secao=perfil');
             $csrf = $this->client->getCrawler()->filter('[data-photo-form] [name="_csrf_token"]')->attr('value');
@@ -660,9 +660,12 @@ final class IdentityTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('h1', $title);
             self::assertSelectorExists('[data-account-view="'.$section.'"]');
-            self::assertSelectorCount(2, '.account-nav a');
-            self::assertSelectorCount(2, '.account-mobile-menu nav a');
-            self::assertSelectorExists('.account-nav a.selected[href="/conta?secao=perfil"]');
+            self::assertSelectorCount(1, '.account-nav a');
+            self::assertSelectorNotExists('.account-mobile-menu');
+            self::assertSelectorExists('.account-menu-options a[href="/conta?secao=perfil"]');
+            self::assertSelectorExists('.account-menu-options form[action="/sair"] input[name="_csrf_token"]');
+            self::assertSelectorNotExists('.account-nav a[href="/conta?secao=perfil"]');
+            self::assertSelectorNotExists('.account-nav a.selected');
             if ($section === 'perfil') {
                 self::assertSelectorCount(4, '.account-settings-list a');
                 foreach (['seguranca','dispositivos','atividade','privacidade'] as $child) {
