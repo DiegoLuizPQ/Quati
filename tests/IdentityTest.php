@@ -590,6 +590,63 @@ final class IdentityTest extends WebTestCase
         self::assertSame(2, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
     }
 
+    public function testPhotoUploadIsPrivateRequiresCsrfAndCanBeRemoved(): void
+    {
+        $this->client->request('GET', '/conta/foto');
+        self::assertResponseRedirects('/entrar');
+        $u = $this->user();
+        $this->login();
+        $this->client->followRedirect();
+        $this->client->request('GET', '/conta?secao=perfil');
+        $csrf = $this->client->getCrawler()->filter('[data-photo-form] [name="_csrf_token"]')->attr('value');
+        $path = tempnam(sys_get_temp_dir(), 'quati-photo-test-');
+        $image = imagecreatetruecolor(64, 64);
+        imagepng($image, $path);
+        imagedestroy($image);
+        $file = new \Symfony\Component\HttpFoundation\File\UploadedFile($path, 'foto.png', 'image/png', null, true);
+        $avatars = static::getContainer()->get(\App\Service\AvatarService::class);
+        try {
+            $this->client->request('POST', '/conta/foto', [], ['photo' => $file]);
+            self::assertResponseStatusCodeSame(403);
+            self::assertFalse($avatars->exists($u['id']));
+            $this->client->request('POST', '/conta/foto', ['_csrf_token' => $csrf], ['photo' => $file]);
+            self::assertResponseRedirects('/conta?secao=perfil');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('[role="status"]', 'Foto atualizada.');
+            self::assertSelectorCount(2, 'img[src="/conta/foto"]');
+            $this->client->request('GET', '/conta/foto');
+            self::assertResponseIsSuccessful();
+            self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
+            self::assertResponseHeaderSame('Cross-Origin-Resource-Policy', 'same-origin');
+            self::assertStringContainsString('no-store', $this->client->getResponse()->headers->get('Cache-Control'));
+            $jpeg = $this->client->getResponse()->getContent();
+            self::assertSame([384,384], array_slice(getimagesizefromstring($jpeg), 0, 2));
+            $this->client->request('POST', '/conta/exportar', ['_csrf_token' => $csrf, 'current_password' => self::PASSWORD]);
+            self::assertSame($jpeg, base64_decode(json_decode($this->client->getResponse()->getContent(), true)['profile_photo']['base64']));
+            $this->client->request('GET', '/conta');
+            $this->client->submitForm('Sair ↗');
+            $this->user('other@example.com');
+            $this->login('other@example.com');
+            $this->client->request('GET', '/conta/foto?user_id='.$u['id']);
+            self::assertResponseStatusCodeSame(404);
+            $this->client->request('GET', '/conta');
+            $this->client->submitForm('Sair ↗');
+            $this->login();
+            $this->client->request('GET', '/conta?secao=perfil');
+            $csrf = $this->client->getCrawler()->filter('[data-photo-form] [name="_csrf_token"]')->attr('value');
+            $this->client->request('POST', '/conta/foto', ['_csrf_token' => $csrf, 'action' => 'remove']);
+            self::assertResponseRedirects('/conta?secao=perfil');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('[role="status"]', 'Foto removida.');
+            self::assertSelectorNotExists('img[src="/conta/foto"]');
+            $this->client->request('GET', '/conta/foto');
+            self::assertResponseStatusCodeSame(404);
+        } finally {
+            $avatars->remove($u['id']);
+            unlink($path);
+        }
+    }
+
     public function testAccountSectionsAreSeparatedAndOnlyShowRelevantForms(): void
     {
         $this->user();

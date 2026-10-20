@@ -52,3 +52,7 @@ Diretrizes e limites de texto em `docs/ui-guidelines.md`.
 ### Navegação simplificada (0.1.7)
 
 O menu principal contém Início e Dados pessoais. Dentro de Dados pessoais há quatro opções: Segurança, Dispositivos, Atividade e Privacidade. As URLs e ações de cada seção continuam válidas, com retorno a Dados pessoais e indicação do grupo ativo.
+
+### Foto de perfil (0.1.8)
+
+Dados pessoais permite selecionar, ajustar e salvar/remover uma foto opcional. O avatar aparece no cabeçalho e no resumo. A leitura exige sessão e retorna somente a foto da própria conta. Segurança e operação: `docs/security/profile-photo.md`.

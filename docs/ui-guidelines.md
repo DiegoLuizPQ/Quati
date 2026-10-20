@@ -24,3 +24,7 @@ O cenário Playwright `conta limpa` verifica as seis seções em 1440, 390 e 320
 O limite da página inteira é o da seção mais 60 palavras para navegação e cabeçalho. Os testes usam dados sintéticos estáveis, para não confundir conteúdo fornecido pelo usuário com novas explicações de interface.
 
 Esses limites são critérios objetivos contra excesso de texto, não uma avaliação completa da estética. Capturas desktop, mobile e tema escuro devem ser inspecionadas ao mudar o layout. Não aumentar os limites apenas para contornar um teste; revisar primeiro a necessidade do texto.
+
+## Foto opcional (0.1.8)
+
+Adicionar somente uma linha de foto em Dados pessoais. Edição em modal: instruções curtas de formato/tamanho e corte, sem explicações técnicas na interface. O editor fica fora do orçamento da tela fechada, mas tem regressão própria de largura, navegação por teclado, cancelamento e confirmação no celular. Não ampliar os limites de palavras existentes.

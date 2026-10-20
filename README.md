@@ -2,7 +2,7 @@
 
 Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
 
-**Versão 0.1.7 · homologação.** O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+**Versão 0.1.8 · homologação.** O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
 
 ## O que esta versão entrega
 
@@ -10,6 +10,7 @@ Central de identidade da **Goootech**: uma conta para entrar nos produtos integr
 - Login pelo Symfony Security, Argon2id, limite de tentativas por IP/conta, respostas neutras e verificação de senhas comprometidas.
 - Recuperação que preserva MFA; troca de e-mail só depois de confirmar o novo endereço; mudanças críticas exigem senha e segundo fator quando ativo.
 - TOTP com QR code local, códigos de reserva de uso único, revogação e notificações cifradas em outbox.
+- Foto de perfil opcional com corte/rotação, armazenamento criptografado e acesso privado.
 - Sessões com 30 minutos de inatividade e 12 horas absolutas; encerramento remoto.
 - Navegador confiável opcional por 30 dias absolutos, revogável, sem fingerprint e sem dispensar a senha ou a confirmação de ações sensíveis.
 - Portal responsivo em português, temas claro/escuro, logos, ícones, favicon e cores do Quati.

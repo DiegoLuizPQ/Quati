@@ -1,3 +1,11 @@
+# Validação da versão 0.1.8
+
+Executada em 20/10/2026: PHPUnit em SQLite, **47 testes / 344 assertions**, aprovado; **13 cenários Playwright**, aprovados; lint do container e 18 templates Twig; Composer validate/update do lock sem mudança de versões de bibliotecas; build local e inspeção das capturas do editor móvel e avatar no resumo desktop.
+
+Cobertura nova: armazenamento somente cifrado, permissões, substituição e remoção, descarte de conteúdo anexado/metadados, JPEG/PNG/WebP, oito orientações EXIF de JPEG, adulteração e vinculação criptográfica ao proprietário, arquivos/tamanhos/dimensões/cortes inválidos, CSRF e acesso anônimo/entre contas, cabeçalhos privados e exportação. Navegador cobre cancelar sem envio, rejeição local de SVG, ajuste por teclado, giro, confirmação, avatar carregado e remoção sem JavaScript. Os limites existentes de texto e largura continuam passando, sem aumento dos orçamentos.
+
+As extensões GD/EXIF/Fileinfo foram exercitadas localmente em PHP 8.3.6. A implantação precisa verificar essas extensões no PHP 8.3 do servidor e recarregar o FPM. Não há migrações. Fontes, modelo de armazenamento e limites em `security/profile-photo.md`.
+
 # Validação da versão 0.1.7
 
 Menu principal limitado a Início e Dados pessoais no computador e celular. As quatro configurações ficam dentro de Dados pessoais, com seleção do grupo e retorno nas telas internas. Validado em 20/10/2026: PHPUnit em SQLite (42 testes, 279 assertions), 12 cenários Playwright aprovados, lint do container e 17 templates Twig, build local e inspeção das capturas de Dados pessoais em 1440 e 390 pixels. Regressão de texto e largura mantém os limites existentes nas seis telas em 1440, 390 e 320 pixels. O Chromium foi instalado nesta rodada; o teste de cadastro móvel com senha de 8 caracteres, antes pendente, também passou.

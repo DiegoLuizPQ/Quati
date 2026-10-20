@@ -16,6 +16,8 @@ services:
       $mfaKeys: '%env(json:MFA_KEYS)%'
       $mfaActive: '%env(MFA_ACTIVE_KEY)%'
       $indexKey: '%env(EMAIL_INDEX_KEY)%'
+  App\Service\AvatarService:
+    arguments: { $directory: '%kernel.project_dir%/var/private/avatars' }
   App\Service\AccountService:
     arguments: { $origin: '%app.origin%', $checkBreached: '%env(bool:CHECK_BREACHED_PASSWORDS)%' }
   Symfony\Component\Mailer\MailerInterface:
@@ -32,4 +34,7 @@ services:
 
 when@test:
   services:
+    App\Service\AvatarService:
+      autowire: true
+      arguments: { $directory: '%kernel.cache_dir%/avatars' }
     logger: { class: Psr\Log\NullLogger }

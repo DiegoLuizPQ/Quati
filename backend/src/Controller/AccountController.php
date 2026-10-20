@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Security\User;
-use App\Service\{AccountService,SessionService,MfaService,Crypto,AbuseLimiter};
+use App\Service\{AccountService,SessionService,MfaService,Crypto,AbuseLimiter,AvatarService};
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\{Request,Response};
 #[Route('/conta')]
 final class AccountController extends AbstractController
 {
-    public function __construct(private Connection $db, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private Crypto $crypto, private AbuseLimiter $limiter)
+    public function __construct(private Connection $db, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private Crypto $crypto, private AbuseLimiter $limiter, private AvatarService $avatars)
     {
     }
     private function user(): User
@@ -32,7 +32,7 @@ final class AccountController extends AbstractController
             return $this->redirect('/conta');
         }
         $events = $section === 'atividade' ? $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]) : [];
-        return $this->render('account.html.twig', ['section' => $section, 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
+        return $this->render('account.html.twig', ['hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
     }
     #[Route('/boas-vindas', methods:['GET','POST'])] public function onboarding(Request $r): Response
     {
@@ -210,7 +210,7 @@ final class AccountController extends AbstractController
             return $this->redirect('/conta?secao=privacidade');
         }$u = $this->user();
         $this->accounts->audit($u->id, 'privacy.export');
-        $resp = $this->json(['id' => $u->id,'email' => $u->email,'name' => $u->name,'email_verified' => $u->verified,'mfa_enabled' => $u->mfa,'sessions' => $this->sessions->listing('auth_sessions', $u->id),'trusted_devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC', [$u->id])]);
+        $resp = $this->json(['id' => $u->id,'email' => $u->email,'name' => $u->name,'email_verified' => $u->verified,'mfa_enabled' => $u->mfa,'profile_photo' => ($photo = $this->avatars->read($u->id)) !== null ? ['mime' => 'image/jpeg','base64' => base64_encode($photo)] : null,'sessions' => $this->sessions->listing('auth_sessions', $u->id),'trusted_devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC', [$u->id])]);
         $resp->headers->set('Content-Disposition', 'attachment; filename="quati-meus-dados.json"');
         return $resp;
     }

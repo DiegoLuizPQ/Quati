@@ -78,3 +78,7 @@ Branch `feature/quati-conta-visual-limpo`, criada da main consolidada em `b937ad
 ## Ajustes da conta 0.1.7
 
 Branch `feature/quati-ajustes-conta`. Menu principal reduzido a Início e Dados pessoais, com as demais configurações agrupadas dentro de Dados pessoais. Mantém a senha mínima de 8 caracteres da versão 0.1.6. Sem dependências novas ou migrações; assets compilados. Atualizar a branch e recriar os caches conforme o procedimento acima.
+
+## Foto de perfil 0.1.8
+
+Mesma branch `feature/quati-ajustes-conta`. Instalar `php8.3-gd` se faltar; validar GD/JPEG/PNG/WebP, EXIF e Fileinfo. Executar Composer install pelo Composer dedicado, recriar caches e rodar verificações. Recarregar `php8.3-fpm` para aplicar `public/.user.ini` e as extensões. Não há migration nem build no servidor. Fotos persistem criptografadas em `var/private/avatars`, já ignorado no Git; não remover essa pasta em limpezas. Detalhes e backups em `security/profile-photo.md`.

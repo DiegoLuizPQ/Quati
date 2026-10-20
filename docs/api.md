@@ -53,3 +53,7 @@ O banco nativo do OP tem migrations próprias; não duplicar essas tabelas no do
 ## Mutum e produtos
 
 Não há endpoint genérico de login para o Nexora enviar senhas. Não há API administrativa pública ou API de convite nesta versão. Convites, eventos entre serviços e integração efetiva com Mutum serão implementados com autenticação de serviço, contratos versionados e testes de autorização. Um sub válido nunca significa que existe licença ou vínculo com uma empresa.
+
+## Foto de perfil
+
+`GET /conta/foto`: JPEG 384 × 384 da conta autenticada, 404 sem foto. `POST /conta/foto`: multipart com `photo`, CSRF `account`, campos opcionais `crop_x`/`crop_y` (0–1), `zoom` (1–3), `rotation` (0/90/180/270); `action=remove` remove. Redireciona para Dados pessoais com toast. A exportação inclui `profile_photo` como `{mime, base64}` ou `null`. Não há leitura pública ou por identificador de terceiro.
