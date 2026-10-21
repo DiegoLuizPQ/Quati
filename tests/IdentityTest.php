@@ -411,6 +411,49 @@ final class IdentityTest extends WebTestCase
         self::assertSame(1, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
         self::assertFalse(static::getContainer()->get(MfaService::class)->verify($u['id'], $codes[1]));
     }
+    public function testPendingEmailAlertPersistsExpiresAndDisappearsAfterConfirmation(): void
+    {
+        $u = $this->user();
+        $other = $this->user('outra@example.com');
+        $this->accounts->requestEmailChange($other['id'], 'privado@example.com');
+        $this->login();
+        $this->client->request('GET', '/conta?secao=perfil');
+        self::assertSelectorNotExists('.pending-email-alert');
+        $this->accounts->requestEmailChange($u['id'], 'novo@example.com');
+        foreach (['/conta?secao=perfil', '/conta', '/conta?secao=seguranca', '/conta/perfil/email'] as $path) {
+            $this->client->request('GET', $path);
+            self::assertSelectorTextContains('.pending-email-alert', 'Confirme seu novo e-mail');
+            self::assertSelectorTextContains('.pending-email-alert', 'novo@example.com');
+            self::assertStringNotContainsString('privado@example.com', $this->client->getResponse()->getContent());
+            self::assertSelectorNotExists('.pending-email-alert button');
+            self::assertSelectorNotExists('.pending-email-alert a[href*="token"]');
+        }
+        self::assertInputValueSame('new_email', 'novo@example.com');
+        $this->db->executeStatement('UPDATE action_tokens SET expires_at = ? WHERE user_id = ? AND purpose = ? AND consumed_at IS NULL', [time() - 1, $u['id'], 'email']);
+        $this->client->request('GET', '/conta?secao=perfil');
+        self::assertSelectorTextContains('.pending-email-alert', 'A confirmação de e-mail expirou');
+        self::assertSelectorTextContains('.profile-fields a[href="/conta/perfil/email"]', 'claudio@example.com');
+        $this->accounts->requestEmailChange($u['id'], 'substituto@example.com');
+        $this->client->request('GET', '/conta?secao=perfil');
+        self::assertSelectorTextContains('.pending-email-alert', 'substituto@example.com');
+        self::assertStringNotContainsString('novo@example.com', $this->client->getResponse()->getContent());
+        $token = null;
+        foreach ($this->db->fetchAllAssociative('SELECT id, payload_cipher FROM mail_outbox WHERE payload_cipher IS NOT NULL') as $mail) {
+            $payload = json_decode($this->crypto->decrypt($mail['payload_cipher'], 'mail:'.$mail['id']), true);
+            if ($payload['to'] === 'substituto@example.com' && preg_match('/#token=([a-f0-9]{64})/', $payload['text'], $match)) {
+                $token = $match[1];
+            }
+        }
+        self::assertNotNull($token);
+        self::assertTrue(static::getContainer()->get(AccountService::class)->consumeToken($token, 'email'));
+        $this->client->request('GET', '/conta');
+        self::assertResponseRedirects('/entrar');
+        $this->login('substituto@example.com');
+        $this->client->request('GET', '/conta?secao=perfil');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.pending-email-alert');
+        self::assertSelectorTextContains('.profile-fields a[href="/conta/perfil/email"]', 'substituto@example.com');
+    }
     public function testDedicatedProfileEditorsKeepEmailProofAndConfirmation(): void
     {
         $user = $this->user();

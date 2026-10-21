@@ -249,3 +249,11 @@ Validação local: **70 testes PHPUnit e 742 asserções**, container e **29 tem
 Removida a repetição da ação no modal e seu código de preenchimento. O campo de senha perde a instrução redundante; a orientação do código e o contador de etapas permanecem. A regressão existente de modal verifica ausência de “Enviar confirmação” e da instrução da senha, com até 14 palavras na primeira etapa sem MFA em 1440, 390 e 320 px. O cenário MFA verifica a segunda etapa, erros e retorno. Não há alteração na autenticação do servidor.
 
 Validação local: **70 testes PHPUnit, 742 asserções**, container e **29 templates Twig** válidos. Os **dois cenários de navegador relevantes** (MFA real e modal com cancelamento, erro/rede, loading, sucesso e download) passaram em cópia isolada, com verificação visual em celular e temas claro/escuro. Assets reconstruídos; diff e verificação de segredos sem ocorrências. A suíte completa de 21 cenários não foi repetida para esta alteração de apresentação.
+
+## Aviso de troca de e-mail · 0.1.27
+
+A consulta usa apenas os tokens de propósito `email`, não consumidos, do usuário autenticado. Decifra o destino com o contexto existente, indica expiração sem ocultar a pendência e não devolve token/verificador ao template. O endereço principal continua inalterado até o consumo válido. Solicitação substituída, consumida ou invalidada deixa de ser exibida.
+
+Regressão PHP cobre ausência de vazamento de pendências de outro usuário, persistência em páginas distintas, endereço atual preservado, formulário preenchido com o destino, expiração, substituição e confirmação real seguida de invalidação da sessão e novo login sem faixa. Browser cobre solicitação pelo modal, aviso após reload/navegação, ausência de fechamento/temporizador, link de revisão, layout 1440/390/320 nos dois temas e fallback sem JavaScript.
+
+Validação local: **71 testes PHPUnit e 788 asserções**, container e **29 templates Twig** válidos; **22 cenários Playwright** aprovados em cópia temporária isolada e **5 testes de isolamento** aprovados. Prévia conferida no desktop e celular, incluindo tema escuro. PHP-CS-Fixer sem correções pendentes, assets reconstruídos e diff/segredos sem ocorrências. PHP 8.3.6 e SQLite sintético; sem envio SMTP ou acesso ao banco de produção.

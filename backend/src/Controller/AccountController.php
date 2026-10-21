@@ -41,7 +41,7 @@ final class AccountController extends AbstractController
     {
         $u = $this->user();
         $events = $section === 'atividade' ? $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]) : [];
-        return $this->render('account.html.twig', ['hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'editField' => $editField, 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
+        return $this->render('account.html.twig', ['hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'editField' => $editField, 'pendingEmailChange' => $this->accounts->pendingEmailChange($u->id), 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
     }
     #[Route('/boas-vindas', methods:['GET','POST'])] public function onboarding(Request $r): Response
     {

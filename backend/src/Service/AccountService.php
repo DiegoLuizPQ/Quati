@@ -152,6 +152,14 @@ final class AccountService
             return false;
         }
     }
+    public function pendingEmailChange(string $id): ?array
+    {
+        $row = $this->db->fetchAssociative('SELECT payload, expires_at FROM action_tokens WHERE user_id = ? AND purpose = ? AND consumed_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1', [$id, 'email']);
+        if (!$row) {
+            return null;
+        }
+        return ['email' => $this->crypto->decrypt($row['payload'], 'email-change:'.$id), 'expired' => (int)$row['expires_at'] <= time()];
+    }
     public function requestEmailChange(string $id, string $newEmail): void
     {
         $newEmail = $this->email($newEmail);

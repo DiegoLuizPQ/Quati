@@ -21,6 +21,9 @@
 </aside>
 <div class="account-content">
 {% if section != 'inicio' %}<a class="account-mobile-home" href="/conta">{{ icons.icon('home') }}Início</a>{% endif %}
+{% if pendingEmailChange %}
+<section class="pending-email-alert" role="alert" aria-labelledby="pending-email-title"><span class="pending-email-icon" aria-hidden="true">!</span><div><h2 id="pending-email-title">{{ pendingEmailChange.expired ? 'A confirmação de e-mail expirou' : 'Confirme seu novo e-mail' }}</h2>{% if pendingEmailChange.expired %}<p>Solicite outro link para <strong>{{ pendingEmailChange.email }}</strong>. Seu e-mail de acesso não mudou.</p>{% else %}<p>Abra o link enviado para <strong>{{ pendingEmailChange.email }}</strong>. Até confirmar, seu e-mail de acesso não muda.</p>{% endif %}</div><a href="/conta/perfil/email">Revisar e-mail</a></section>
+{% endif %}
 <div data-account-view="{{ section }}">
 {% if section == 'inicio' %}
 <h1 class="account-heading">Olá{{ app.user.name ? ', ' ~ app.user.name : '' }}.</h1>
@@ -39,7 +42,7 @@
 {% if editField == 'nome' %}
 <form method="post" action="/conta/perfil" class="stack account-edit-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><label for="name">Nome de exibição</label><input id="name" name="name" value="{{ app.user.name }}" maxlength="80" autocomplete="nickname"><div class="profile-edit-actions"><a class="button secondary" href="/conta?secao=perfil">Cancelar</a><button type="submit" class="button primary">Salvar nome</button></div></form>
 {% else %}
-<form method="post" action="/conta/email" class="stack account-edit-form"><p class="profile-current-email">{{ app.user.email }}</p>{% include '_proof.html.twig' %}<label for="new-email">Novo e-mail</label><input id="new-email" type="email" name="new_email" maxlength="254" autocomplete="email" required><p class="hint">Confirme o novo endereço para concluir.</p><div class="profile-edit-actions"><a class="button secondary" href="/conta?secao=perfil">Cancelar</a><button type="submit" class="button primary">Enviar confirmação</button></div></form>
+<form method="post" action="/conta/email" class="stack account-edit-form"><p class="profile-current-email">{{ app.user.email }}</p>{% include '_proof.html.twig' %}<label for="new-email">Novo e-mail</label><input id="new-email" type="email" name="new_email" value="{{ pendingEmailChange.email|default('') }}" maxlength="254" autocomplete="email" required><p class="hint">Confirme o novo endereço para concluir.</p><div class="profile-edit-actions"><a class="button secondary" href="/conta?secao=perfil">Cancelar</a><button type="submit" class="button primary">Enviar confirmação</button></div></form>
 {% endif %}
 </section>
 {% elseif section == 'perfil' %}

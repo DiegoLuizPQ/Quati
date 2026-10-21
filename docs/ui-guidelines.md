@@ -86,3 +86,9 @@ No modal, mostrar somente a senha na primeira etapa. Com MFA ativo, o botão “
 ## Texto do modal · 0.1.26
 
 Não repetir o nome do botão da página dentro do modal de identidade (por exemplo, “Enviar confirmação”). Na senha, o título, rótulo e botões bastam; omitir a instrução redundante “Digite a senha da sua conta”. Manter o contador quando houver duas etapas e a orientação curta do aplicativo somente no código. A regressão impõe orçamento de 14 palavras na primeira etapa sem MFA e impede a volta dos textos redundantes.
+
+## Troca de e-mail pendente · 0.1.27
+
+Enquanto existir uma troca pendente da conta, exibir faixa amarela persistente nas páginas da conta: “Confirme seu novo e-mail”, endereço de destino e orientação curta, deixando claro que o endereço atual continua valendo. O aviso faz parte da página, sem temporizador ou botão de fechar; não é um toast nem uma sobreposição fixa. Consultar o estado no servidor a cada acesso, inclusive após F5 ou nova sessão. Oferecer “Revisar e-mail”, preenchendo o endereço pendente para facilitar uma nova solicitação pelo fluxo protegido existente.
+
+Se o token expirar, manter a faixa com título de expiração e orientação para solicitar outro link. Após confirmação/consumo ou invalidação da solicitação, não exibir a faixa. Preservar contraste nos dois temas, leitura por tecnologia assistiva e quebra de endereços longos no celular. Não mostrar links secretos de confirmação na página.

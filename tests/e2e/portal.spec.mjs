@@ -296,3 +296,14 @@ test('confirmação em modal: cancelar, verificar, sucesso verde, rede e downloa
  // Native fallback keeps proof in the actual form when scripting is unavailable.
  const plain=await browser.newContext({javaScriptEnabled:false,ignoreHTTPSErrors:true});await plain.addCookies(await page.context().cookies());const fallback=await plain.newPage();await fallback.goto('https://localhost:18443/conta/perfil/email');await expect(fallback.getByLabel('Senha atual',{exact:true})).toBeVisible();await plain.close();
 });
+
+test('troca de e-mail mantém aviso até confirmação, inclusive após recarregar e navegar',async({page,browser})=>{
+ await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);
+ await page.goto('/conta/perfil/email');await page.getByLabel('Novo e-mail',{exact:true}).fill('aviso-pendente@example.test');await page.getByRole('button',{name:'Enviar confirmação',exact:true}).click();await confirmIdentity(page);await expect(page).toHaveURL(/\/conta\?secao=perfil$/);
+ const warning=page.locator('.pending-email-alert');await expect(warning).toContainText('Confirme seu novo e-mail');await expect(warning).toContainText('aviso-pendente@example.test');await expect(page.getByRole('link',{name:'Editar e-mail',exact:true})).toContainText('claudio@example.test');await expect(warning.locator('button')).toHaveCount(0);
+ for(const [width,theme,path] of [[1440,'light','/conta?secao=perfil'],[390,'dark','/conta'],[320,'light','/conta?secao=seguranca']]){
+  await page.setViewportSize({width,height:900});await page.goto(path);await page.evaluate(t=>{localStorage.setItem('quati-theme',t);document.documentElement.dataset.theme=t;},theme);await page.reload();await expect(warning).toBeVisible();await expect(warning).toContainText('aviso-pendente@example.test');await expect(warning).not.toHaveAttribute('data-toast');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:`var/e2e-results/pending-email-${width}.png`,fullPage:true,animations:'disabled'});
+ }
+ await warning.getByRole('link',{name:'Revisar e-mail',exact:true}).click();await expect(page.getByLabel('Novo e-mail',{exact:true})).toHaveValue('aviso-pendente@example.test');await expect(warning).toBeVisible();
+ const plain=await browser.newContext({javaScriptEnabled:false,ignoreHTTPSErrors:true});await plain.addCookies(await page.context().cookies());const fallback=await plain.newPage();await fallback.goto('https://localhost:18443/conta?secao=perfil');await expect(fallback.locator('.pending-email-alert')).toContainText('aviso-pendente@example.test');await plain.close();
+});

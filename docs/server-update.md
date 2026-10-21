@@ -177,3 +177,7 @@ Mesma branch `feature/quati-perfil-padronizado`. Atualização normal por fast-f
 ## Modal mais limpo · 0.1.26
 
 Mesma branch `feature/quati-perfil-padronizado`. Removidos o contexto repetido da ação e a instrução redundante da senha. Sem mudança na validação de identidade, dependências ou banco. JS/CSS compilados versionados; seguir atualização normal, caches, lint e PHPUnit. Conferir abertura do modal e sequência senha/código no celular.
+
+## Aviso de troca de e-mail · 0.1.27
+
+Mesma branch `feature/quati-perfil-padronizado`. Faixa persistente baseada no token de troca já existente no banco; não precisa de migration, dependência ou alteração no envio de e-mail. Atualizar por fast-forward e executar caches/lint/PHPUnit. Conferir solicitação, F5, navegação e nova entrada na conta: manter endereço atual e aviso com endereço pendente. Link vencido continua sinalizado para solicitar outro; confirmação bem-sucedida encerra sessões como antes, e após novo login a faixa desaparece. Endereço pendente é mostrado apenas ao dono autenticado da conta, com escape do Twig; não expor tokens/verificadores.
