@@ -115,6 +115,20 @@ final class AccountController extends AbstractController
             return $this->redirect('/conta/perfil/email');
         }return $this->redirect('/conta?secao=perfil');
     }
+    #[Route('/email/cancelar', methods: ['GET', 'POST'])] public function cancelEmail(Request $r): Response
+    {
+        $u = $this->user();
+        if ($r->isMethod('GET')) {
+            return $this->accounts->pendingEmailChange($u->id) ? $this->accountView($r, 'perfil', 'cancelar-email') : $this->redirect('/conta?secao=perfil');
+        }
+        $this->csrf($r);
+        if ($r->request->get('confirm_cancel') !== 'yes') {
+            throw $this->createAccessDeniedException();
+        }
+        $cancelled = $this->accounts->cancelEmailChange($u->id, (string)$r->request->get('request_id', ''));
+        $this->addFlash($cancelled ? 'success' : 'error', $cancelled ? 'Troca de e-mail cancelada. Seu e-mail atual foi mantido.' : 'Esta solicitação já foi atualizada. Confira a pendência atual.');
+        return $this->redirect('/conta?secao=perfil');
+    }
     #[Route('/mfa/preparar', methods:['POST'])] public function prepareMfa(Request $r): Response
     {
         $this->csrf($r);

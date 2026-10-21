@@ -154,11 +154,25 @@ final class AccountService
     }
     public function pendingEmailChange(string $id): ?array
     {
-        $row = $this->db->fetchAssociative('SELECT payload, expires_at FROM action_tokens WHERE user_id = ? AND purpose = ? AND consumed_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1', [$id, 'email']);
+        $row = $this->db->fetchAssociative('SELECT id, payload, expires_at FROM action_tokens WHERE user_id = ? AND purpose = ? AND consumed_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1', [$id, 'email']);
         if (!$row) {
             return null;
         }
-        return ['email' => $this->crypto->decrypt($row['payload'], 'email-change:'.$id), 'expired' => (int)$row['expires_at'] <= time()];
+        return ['id' => $row['id'], 'email' => $this->crypto->decrypt($row['payload'], 'email-change:'.$id), 'expired' => (int)$row['expires_at'] <= time()];
+    }
+    public function cancelEmailChange(string $id, string $requestId): bool
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/', $requestId)) {
+            return false;
+        }
+        return $this->db->transactional(function () use ($id, $requestId): bool {
+            $changed = $this->db->executeStatement('UPDATE action_tokens SET consumed_at = ? WHERE id = ? AND user_id = ? AND purpose = ? AND consumed_at IS NULL', [time(), $requestId, $id, 'email']);
+            if ($changed !== 1) {
+                return false;
+            }
+            $this->audit($id, 'email.change_cancelled');
+            return true;
+        });
     }
     public function requestEmailChange(string $id, string $newEmail): void
     {

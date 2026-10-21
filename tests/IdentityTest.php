@@ -411,6 +411,54 @@ final class IdentityTest extends WebTestCase
         self::assertSame(1, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
         self::assertFalse(static::getContainer()->get(MfaService::class)->verify($u['id'], $codes[1]));
     }
+    public function testEmailCancellationRequiresConfirmationAndCannotCancelAnotherOrNewerRequest(): void
+    {
+        $u = $this->user();
+        $this->login();
+        $this->accounts->requestEmailChange($u['id'], 'cancelar@example.com');
+        $token = $this->latestToken('email');
+        $pending = $this->accounts->pendingEmailChange($u['id']);
+        $crawler = $this->client->request('GET', '/conta/email/cancelar');
+        self::assertResponseIsSuccessful();
+        self::assertNotNull($this->accounts->pendingEmailChange($u['id']));
+        $csrf = $crawler->filter('.profile-editor input[name="_csrf_token"]')->attr('value');
+        $values = ['_csrf_token' => $csrf, 'request_id' => $pending['id']];
+        $this->client->request('POST', '/conta/email/cancelar', $values);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/conta/email/cancelar', array_replace($values, ['_csrf_token' => 'wrong', 'confirm_cancel' => 'yes']));
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull($this->accounts->pendingEmailChange($u['id']));
+        $other = $this->user('outra@example.com');
+        $this->accounts->requestEmailChange($other['id'], 'outra-pendente@example.com');
+        $foreign = $this->accounts->pendingEmailChange($other['id']);
+        $this->client->request('POST', '/conta/email/cancelar', array_replace($values, ['request_id' => $foreign['id'], 'confirm_cancel' => 'yes']));
+        self::assertNotNull($this->accounts->pendingEmailChange($other['id']));
+        self::assertNotNull($this->accounts->pendingEmailChange($u['id']));
+        $this->accounts->requestEmailChange($u['id'], 'mais-novo@example.com');
+        $new = $this->accounts->pendingEmailChange($u['id']);
+        $newToken = null;
+        foreach ($this->db->fetchAllAssociative('SELECT id, payload_cipher FROM mail_outbox WHERE payload_cipher IS NOT NULL') as $mail) {
+            $payload = json_decode($this->crypto->decrypt($mail['payload_cipher'], 'mail:'.$mail['id']), true);
+            if ($payload['to'] === 'mais-novo@example.com' && preg_match('/#token=([a-f0-9]{64})/', $payload['text'], $match)) {
+                $newToken = $match[1];
+            }
+        }
+        self::assertNotNull($newToken);
+        $this->client->request('POST', '/conta/email/cancelar', $values + ['confirm_cancel' => 'yes']);
+        self::assertSame($new['id'], $this->accounts->pendingEmailChange($u['id'])['id']);
+        $this->client->request('POST', '/conta/email/cancelar', ['_csrf_token' => $csrf, 'request_id' => $new['id'], 'confirm_cancel' => 'yes']);
+        self::assertResponseRedirects('/conta?secao=perfil');
+        $this->client->followRedirect();
+        self::assertSelectorNotExists('.pending-email-alert');
+        self::assertSelectorTextContains('.toast-success', 'Troca de e-mail cancelada');
+        self::assertSelectorTextContains('.profile-fields a[href="/conta/perfil/email"]', 'claudio@example.com');
+        self::assertFalse(static::getContainer()->get(AccountService::class)->consumeToken($token, 'email'));
+        self::assertFalse(static::getContainer()->get(AccountService::class)->consumeToken($newToken, 'email'));
+        self::assertFalse($this->accounts->cancelEmailChange($u['id'], $new['id']));
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM audit_events WHERE user_id = ? AND action = ?', [$u['id'], 'email.change_cancelled']));
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT security_version FROM users WHERE id = ?', [$u['id']]));
+        self::assertNotNull($this->accounts->pendingEmailChange($other['id']));
+    }
     public function testPendingEmailAlertPersistsExpiresAndDisappearsAfterConfirmation(): void
     {
         $u = $this->user();

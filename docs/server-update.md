@@ -181,3 +181,7 @@ Mesma branch `feature/quati-perfil-padronizado`. Removidos o contexto repetido d
 ## Aviso de troca de e-mail · 0.1.27
 
 Mesma branch `feature/quati-perfil-padronizado`. Faixa persistente baseada no token de troca já existente no banco; não precisa de migration, dependência ou alteração no envio de e-mail. Atualizar por fast-forward e executar caches/lint/PHPUnit. Conferir solicitação, F5, navegação e nova entrada na conta: manter endereço atual e aviso com endereço pendente. Link vencido continua sinalizado para solicitar outro; confirmação bem-sucedida encerra sessões como antes, e após novo login a faixa desaparece. Endereço pendente é mostrado apenas ao dono autenticado da conta, com escape do Twig; não expor tokens/verificadores.
+
+## Cancelamento confirmado · 0.1.28
+
+Mesma branch `feature/quati-perfil-padronizado`. Sem migrations/dependências novas; JS/CSS compilados versionados. Executar o procedimento usual de atualização, cache, lint e PHPUnit. Testar abrir/cancelar o diálogo sem efeito, confirmar cancelamento, F5 sem faixa e link antigo recusado. Uma confirmação de tela antiga não pode cancelar a solicitação substituta. O e-mail atual e a sessão permanecem; a ação exige sessão autenticada, CSRF e confirmação explícita. Sem JS, usar a página nativa de confirmação.

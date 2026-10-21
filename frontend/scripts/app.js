@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import './photo.js';
 import './account-menu.js';
 import './reauth.js';
+import './cancel-email.js';
 const root=document.documentElement;
 let saved=null;try{saved=localStorage.getItem('quati-theme');}catch{}
 root.dataset.theme=['light','dark'].includes(saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');

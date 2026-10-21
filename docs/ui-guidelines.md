@@ -92,3 +92,9 @@ Não repetir o nome do botão da página dentro do modal de identidade (por exem
 Enquanto existir uma troca pendente da conta, exibir faixa amarela persistente nas páginas da conta: “Confirme seu novo e-mail”, endereço de destino e orientação curta, deixando claro que o endereço atual continua valendo. O aviso faz parte da página, sem temporizador ou botão de fechar; não é um toast nem uma sobreposição fixa. Consultar o estado no servidor a cada acesso, inclusive após F5 ou nova sessão. Oferecer “Revisar e-mail”, preenchendo o endereço pendente para facilitar uma nova solicitação pelo fluxo protegido existente.
 
 Se o token expirar, manter a faixa com título de expiração e orientação para solicitar outro link. Após confirmação/consumo ou invalidação da solicitação, não exibir a faixa. Preservar contraste nos dois temas, leitura por tecnologia assistiva e quebra de endereços longos no celular. Não mostrar links secretos de confirmação na página.
+
+## Cancelar troca de e-mail · 0.1.28
+
+A faixa oferece “Cancelar troca”. Com JavaScript, abrir diálogo de confirmação com destino e duas opções: “Manter troca” (foco inicial) e “Sim, cancelar troca”. Escape, X e manter fecham sem alterar a solicitação. Somente a confirmação faz POST. Bloquear repetição enquanto o navegador envia. Sem JavaScript, o link abre uma página própria com a mesma confirmação.
+
+A confirmação usa o identificador da solicitação exibida, para impedir que uma tela antiga cancele uma troca criada depois. Ao cancelar, invalidar o link e retirar a faixa, mantendo endereço atual e sessão. Mostrar toast de conclusão e registrar atividade. Não usar um simples X de dispensa na faixa.

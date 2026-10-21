@@ -3,7 +3,8 @@
 {% set sections = {'inicio': ['Início','home'], 'perfil': ['Dados pessoais','user'], 'seguranca': ['Segurança','shield'], 'dispositivos': ['Dispositivos','devices'], 'atividade': ['Atividade','clock'], 'privacidade': ['Privacidade','lock']} %}
 {% set navigation = {'inicio': sections.inicio} %}
 {% set activeNavigation = section %}
-{% block title %}{{ editField ? (editField == 'nome' ? 'Nome de exibição' : 'E-mail') : sections[section][0] }} · Quati{% endblock %}
+{% set editTitle = editField == 'nome' ? 'Nome de exibição' : (editField == 'cancelar-email' ? 'Cancelar troca de e-mail?' : 'E-mail') %}
+{% block title %}{{ editField ? editTitle : sections[section][0] }} · Quati{% endblock %}
 {% block page_class %}account-page{% endblock %}
 {% block header %}
 <header class="topbar account-topbar">
@@ -14,6 +15,7 @@
 {% endblock %}
 {% block body %}
 {% include '_reauth-dialog.html.twig' %}
+{% if pendingEmailChange %}<dialog class="reauth-dialog cancel-email-dialog" data-email-cancel-dialog aria-labelledby="cancel-email-title"><div class="reauth-heading"><span class="reauth-emblem" aria-hidden="true">{{ icons.icon('email') }}</span><button type="button" class="reauth-close" data-email-cancel-close aria-label="Fechar confirmação de cancelamento">{{ icons.icon('close') }}</button></div><h2 id="cancel-email-title">Cancelar troca de e-mail?</h2>{% include '_cancel-email-form.html.twig' %}</dialog>{% endif %}
 <div class="account-shell">
 <aside class="account-sidebar">
 <nav class="account-nav" aria-label="Minha conta">{% for key,item in navigation %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}" class="{{ activeNavigation == key ? 'selected' : '' }}"{% if activeNavigation == key %} aria-current="{{ section == key ? 'page' : 'location' }}"{% endif %}>{{ icons.icon(item[1]) }}<span>{{ item[0] }}</span></a>{% endfor %}</nav>
@@ -21,8 +23,8 @@
 </aside>
 <div class="account-content">
 {% if section != 'inicio' %}<a class="account-mobile-home" href="/conta">{{ icons.icon('home') }}Início</a>{% endif %}
-{% if pendingEmailChange %}
-<section class="pending-email-alert" role="alert" aria-labelledby="pending-email-title"><span class="pending-email-icon" aria-hidden="true">!</span><div><h2 id="pending-email-title">{{ pendingEmailChange.expired ? 'A confirmação de e-mail expirou' : 'Confirme seu novo e-mail' }}</h2>{% if pendingEmailChange.expired %}<p>Solicite outro link para <strong>{{ pendingEmailChange.email }}</strong>. Seu e-mail de acesso não mudou.</p>{% else %}<p>Abra o link enviado para <strong>{{ pendingEmailChange.email }}</strong>. Até confirmar, seu e-mail de acesso não muda.</p>{% endif %}</div><a href="/conta/perfil/email">Revisar e-mail</a></section>
+{% if pendingEmailChange and editField != 'cancelar-email' %}
+<section class="pending-email-alert" role="alert" aria-labelledby="pending-email-title"><span class="pending-email-icon" aria-hidden="true">!</span><div><h2 id="pending-email-title">{{ pendingEmailChange.expired ? 'A confirmação de e-mail expirou' : 'Confirme seu novo e-mail' }}</h2>{% if pendingEmailChange.expired %}<p>Solicite outro link para <strong>{{ pendingEmailChange.email }}</strong>. Seu e-mail de acesso não mudou.</p>{% else %}<p>Abra o link enviado para <strong>{{ pendingEmailChange.email }}</strong>. Até confirmar, seu e-mail de acesso não muda.</p>{% endif %}</div><div class="pending-email-actions"><a href="/conta/perfil/email">Revisar e-mail</a><a href="/conta/email/cancelar" data-email-cancel-open>Cancelar troca</a></div></section>
 {% endif %}
 <div data-account-view="{{ section }}">
 {% if section == 'inicio' %}
@@ -36,10 +38,12 @@
 </div>
 {% else %}
 {% if section != 'perfil' or editField %}<a class="account-back" href="/conta?secao=perfil">{{ icons.icon('arrow') }}Dados pessoais</a>{% endif %}
-<h1 class="account-heading">{{ editField ? (editField == 'nome' ? 'Nome de exibição' : 'E-mail') : sections[section][0] }}</h1>
+<h1 class="account-heading">{{ editField ? editTitle : sections[section][0] }}</h1>
 {% if section == 'perfil' and editField %}
-<section class="account-panel profile-editor" aria-label="{{ editField == 'nome' ? 'Editar nome' : 'Editar e-mail' }}">
-{% if editField == 'nome' %}
+<section class="account-panel profile-editor" aria-label="{{ editField == 'cancelar-email' ? 'Confirmação de cancelamento' : (editField == 'nome' ? 'Editar nome' : 'Editar e-mail') }}">
+{% if editField == 'cancelar-email' %}
+{% include '_cancel-email-form.html.twig' %}
+{% elseif editField == 'nome' %}
 <form method="post" action="/conta/perfil" class="stack account-edit-form"><input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><label for="name">Nome de exibição</label><input id="name" name="name" value="{{ app.user.name }}" maxlength="80" autocomplete="nickname"><div class="profile-edit-actions"><a class="button secondary" href="/conta?secao=perfil">Cancelar</a><button type="submit" class="button primary">Salvar nome</button></div></form>
 {% else %}
 <form method="post" action="/conta/email" class="stack account-edit-form"><p class="profile-current-email">{{ app.user.email }}</p>{% include '_proof.html.twig' %}<label for="new-email">Novo e-mail</label><input id="new-email" type="email" name="new_email" value="{{ pendingEmailChange.email|default('') }}" maxlength="254" autocomplete="email" required><p class="hint">Confirme o novo endereço para concluir.</p><div class="profile-edit-actions"><a class="button secondary" href="/conta?secao=perfil">Cancelar</a><button type="submit" class="button primary">Enviar confirmação</button></div></form>
@@ -67,7 +71,7 @@
 <section class="account-panel" aria-label="Sessões"><h2>Sessões ativas</h2>{% for session in sessions %}<div class="device-row">{{ icons.icon('devices') }}<div class="device-info"><strong>{{ session.label }}</strong><small>{{ session.last_seen|date('d/m/Y H:i', 'America/Sao_Paulo') }} · Brasília</small>{% if session.id == currentSession %}<span class="tag">Esta sessão</span>{% endif %}</div><form method="post" action="/conta/sessao/{{ session.id }}/revogar"><input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><button class="text-button" type="submit">Encerrar</button></form></div>{% else %}<p class="account-empty">Nenhuma sessão ativa.</p>{% endfor %}</section>
 <section class="account-panel" aria-label="Navegadores confiáveis"><h2>Navegadores confiáveis</h2>{% for device in devices %}<div class="device-row">{{ icons.icon('shield') }}<div class="device-info"><strong>{{ device.label }}</strong><small>Até {{ device.expires_at|date('d/m/Y', 'America/Sao_Paulo') }}</small></div><form method="post" action="/conta/dispositivo/{{ device.id }}/revogar"><input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}"><button class="text-button" type="submit">Revogar</button></form></div>{% else %}<p class="account-empty">Nenhum navegador confiável.</p>{% endfor %}</section>
 {% elseif section == 'atividade' %}
-<section class="account-panel" aria-label="Atividade recente">{% set labels = {'user.registered':'Conta criada','token.verify':'E-mail confirmado','token.activate':'Cadastro concluído','token.reset':'Senha redefinida','token.email':'E-mail alterado','login.success':'Entrada na conta','login.failed':'Tentativa de entrada recusada','login.mfa_failed':'Código de segurança recusado','account.proof_failed':'Confirmação de segurança recusada','logout.success':'Saída da conta','profile.updated':'Perfil atualizado','profile.photo_updated':'Foto atualizada','profile.photo_removed':'Foto removida','user.credential_changed':'Senha alterada','user.mfa_enrolled':'Autenticador ativado','user.mfa_disabled':'Autenticador desativado','device.trusted':'Navegador confiável adicionado','device.revoked':'Navegador revogado','session.revoked':'Sessão encerrada','privacy.export':'Cópia dos dados solicitada','privacy.deletion_requested':'Exclusão solicitada','mfa.recovery_rotated':'Códigos de recuperação renovados','email.change_requested':'Alteração de e-mail solicitada'} %}{% for event in events %}<div class="activity-row"><span class="activity-dot"></span><span>{{ labels[event.action]|default('Atualização de segurança') }}</span><time>{{ event.created_at|date('d/m/Y H:i', 'America/Sao_Paulo') }}</time></div>{% else %}<p class="account-empty">Nenhuma atividade recente.</p>{% endfor %}</section>
+<section class="account-panel" aria-label="Atividade recente">{% set labels = {'user.registered':'Conta criada','token.verify':'E-mail confirmado','token.activate':'Cadastro concluído','token.reset':'Senha redefinida','token.email':'E-mail alterado','login.success':'Entrada na conta','login.failed':'Tentativa de entrada recusada','login.mfa_failed':'Código de segurança recusado','account.proof_failed':'Confirmação de segurança recusada','logout.success':'Saída da conta','profile.updated':'Perfil atualizado','profile.photo_updated':'Foto atualizada','profile.photo_removed':'Foto removida','user.credential_changed':'Senha alterada','user.mfa_enrolled':'Autenticador ativado','user.mfa_disabled':'Autenticador desativado','device.trusted':'Navegador confiável adicionado','device.revoked':'Navegador revogado','session.revoked':'Sessão encerrada','privacy.export':'Cópia dos dados solicitada','privacy.deletion_requested':'Exclusão solicitada','mfa.recovery_rotated':'Códigos de recuperação renovados','email.change_requested':'Alteração de e-mail solicitada','email.change_cancelled':'Troca de e-mail cancelada'} %}{% for event in events %}<div class="activity-row"><span class="activity-dot"></span><span>{{ labels[event.action]|default('Atualização de segurança') }}</span><time>{{ event.created_at|date('d/m/Y H:i', 'America/Sao_Paulo') }}</time></div>{% else %}<p class="account-empty">Nenhuma atividade recente.</p>{% endfor %}</section>
 {% elseif section == 'privacidade' %}
 <section class="account-panel" aria-label="Privacidade e dados"><details class="setting"><summary><strong>Baixar meus dados</strong>{{ icons.icon('arrow') }}</summary><form class="stack setting-form" method="post" action="/conta/exportar">{% include '_proof.html.twig' %}<button class="button secondary" type="submit">Baixar arquivo JSON</button></form></details><details class="setting"><summary><strong>Solicitar exclusão da conta</strong>{{ icons.icon('arrow') }}</summary><form class="stack setting-form" method="post" action="/conta/exclusao">{% include '_proof.html.twig' %}<p class="hint">A exclusão depende da análise de vínculos e obrigações legais.</p><button class="button danger" type="submit">Registrar solicitação</button></form></details></section><a class="account-policy" href="/privacidade">Política de privacidade</a>
 {% endif %}

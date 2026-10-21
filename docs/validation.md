@@ -257,3 +257,11 @@ A consulta usa apenas os tokens de propósito `email`, não consumidos, do usuá
 Regressão PHP cobre ausência de vazamento de pendências de outro usuário, persistência em páginas distintas, endereço atual preservado, formulário preenchido com o destino, expiração, substituição e confirmação real seguida de invalidação da sessão e novo login sem faixa. Browser cobre solicitação pelo modal, aviso após reload/navegação, ausência de fechamento/temporizador, link de revisão, layout 1440/390/320 nos dois temas e fallback sem JavaScript.
 
 Validação local: **71 testes PHPUnit e 788 asserções**, container e **29 templates Twig** válidos; **22 cenários Playwright** aprovados em cópia temporária isolada e **5 testes de isolamento** aprovados. Prévia conferida no desktop e celular, incluindo tema escuro. PHP-CS-Fixer sem correções pendentes, assets reconstruídos e diff/segredos sem ocorrências. PHP 8.3.6 e SQLite sintético; sem envio SMTP ou acesso ao banco de produção.
+
+## Cancelamento confirmado · 0.1.28
+
+GET `/conta/email/cancelar` apenas mostra a confirmação. POST exige CSRF, `confirm_cancel=yes` e o ID da solicitação exibida; a atualização atômica restringe usuário, propósito `email` e token ainda não consumido. Cancelamento repetido, ID alheio ou solicitação substituída não alteram outra pendência. O serviço registra `email.change_cancelled` somente quando cancela, sem mudar e-mail/versão de segurança ou revogar sessões.
+
+Testes cobrem GET sem efeitos, POST sem confirmação, CSRF inválido, usuário alheio, tela obsoleta, sucesso, replay, auditoria única e link inválido após cancelar. Browser cobre foco inicial seguro, manter/Escape sem POST, confirmação única, retirada da faixa após recarga, celular/temas e página nativa sem JS.
+
+Validação final local: **72 testes PHPUnit e 810 asserções**, container e **30 templates Twig** válidos; **23 cenários Playwright** aprovados em cópia temporária isolada e **5 testes de isolamento** aprovados. Conferidas as prévias do diálogo em desktop, celular e tema escuro. O teste de link inclui o token da solicitação efetivamente cancelada. Cache de testes limpo antes da execução final; PHP-CS-Fixer, diff e verificação de segredos sem ocorrências. PHP 8.3.6/SQLite sintético, sem SMTP/banco real.
