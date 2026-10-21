@@ -66,3 +66,9 @@ Enviar o formulário em segundo plano, preservando CSRF, arquivo e corte. Após 
 Exibir o símbolo original do quati ao lado do nome Goootech. O lettering vetorial próprio usa formas arredondadas, azul #153052 no tema claro e branco suave #f5f1eb no escuro, junto do cobre já presente no animal. Não depender de fontes externas. Manter favicons e o desenho do animal; o nome técnico do projeto, URLs, issuer OIDC e dados existentes continuam Quati.
 
 A composição compartilhada em `_brand.html.twig` atende login, cadastro, cabeçalho da conta, páginas públicas e erro. Ajustar o tamanho sem esticar o animal ou comprimir letras; conferir 320, 390 e 1440 px nos dois temas. A marca já diz Goootech, portanto não repetir “por goootech” ao lado.
+
+## Informações pessoais · 0.1.23
+
+Nome de exibição e e-mail usam linhas inteiras clicáveis: ícone, rótulo, valor e seta, com a mesma altura e espaçamento. Hover e foco preenchem a linha com azul claro no tema claro e azul contrastante no escuro; o teclado recebe também contorno interno. A listagem não contém formulários abertos ou botões de salvar. A foto mantém seu editor e a área circular de clique já definida.
+
+Cada linha abre uma página própria (`/conta/perfil/nome` e `/conta/perfil/email`) com somente o formulário correspondente, voltar e cancelar. Em caso de erro, manter o usuário na edição; após salvar, voltar à listagem com toast. E-mail continua exigindo prova de senha/autenticador e confirmação do novo endereço. O atalho de e-mail em Segurança abre a mesma página, evitando dois editores diferentes. Não adicionar campos novos ou textos introdutórios.

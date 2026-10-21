@@ -159,3 +159,7 @@ Branch `feature/quati-emails-transacionais`, criada da main 0.1.21 (`6ad4a05`). 
 Após fast-forward, limpar/aquecer cache de produção, limpar cache test e executar lint/container/Twig/PHPUnit. Conferir que `https://quati.goootech.net/assets/brand/email-goootech-v1.png` abre sem autenticação. O comando `php8.3 tests/preview-mails.php` gera prévias sintéticas e não envia e-mails. Não executar o worker real como teste automatizado: ele entrega os itens reais da fila. Após validação, o proprietário pode solicitar uma confirmação/recuperação com sua própria conta e conferir o cliente de e-mail.
 
 Mensagens antigas continuam legíveis; links mantêm os fragmentos e prazos originais, sem renovação automática. Nenhuma restrição de rastreamento/List-Unsubscribe da Brevo foi contornada. Não mesclar com main sem autorização.
+
+## Perfil padronizado · 0.1.23
+
+Branch `feature/quati-perfil-padronizado`, criada da main 0.1.22 (`374a8f9`). Nome/e-mail passam a ter linhas uniformes e páginas de edição próprias, incluindo o atalho em Segurança. CSS compilado versionado; sem dependências ou migrations novas. Atualizar somente por fast-forward, limpar/aquecer cache de produção, limpar cache test, executar lint/container/Twig/PHPUnit. Conferir navegação, cancelar, salvar nome e solicitação de troca de e-mail, com toast e preservação das verificações de segurança. Executar regressão de navegador por `npm test` no ambiente isolado de desenvolvimento/homologação. A main permanece separada até autorização de merge.

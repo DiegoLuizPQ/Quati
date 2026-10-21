@@ -250,12 +250,39 @@ final class IdentityTest extends WebTestCase
         $this->expectException(\Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException::class);
         $lim->check('test', '192.0.2.1', 'example', 2);
     }
+    public function testDedicatedProfileEditorsKeepEmailProofAndConfirmation(): void
+    {
+        $user = $this->user();
+        foreach (['nome', 'email'] as $field) {
+            $this->client->request('GET', '/conta/perfil/'.$field);
+            self::assertResponseRedirects('/entrar');
+        }
+        $this->login();
+        $this->client->request('GET', '/conta?secao=perfil');
+        self::assertSelectorCount(2, '.profile-fields .profile-field');
+        self::assertSelectorNotExists('input[name="name"]');
+        self::assertSelectorNotExists('input[name="new_email"]');
+        $this->client->request('GET', '/conta/perfil/email');
+        self::assertSelectorExists('input[name="current_password"][required]');
+        self::assertSelectorNotExists('input[name="name"]');
+        $this->client->submitForm('Enviar confirmação', ['current_password' => 'wrong', 'new_email' => 'new@example.com']);
+        self::assertResponseRedirects('/conta/perfil/email');
+        self::assertSame(0, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        $this->client->followRedirect();
+        $this->client->submitForm('Enviar confirmação', ['current_password' => self::PASSWORD, 'new_email' => 'new@example.com']);
+        self::assertResponseRedirects('/conta?secao=perfil');
+        self::assertSame(1, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        self::assertSame($user['email_lookup'], $this->db->fetchOne('SELECT email_lookup FROM users WHERE id = ?', [$user['id']]));
+        $this->client->request('GET', '/conta/perfil/nome');
+        $this->client->request('POST', '/conta/perfil', ['_csrf_token' => 'invalid', 'name' => 'blocked']);
+        self::assertResponseStatusCodeSame(403);
+    }
     public function testXssIsEscapedAndSqlPayloadCannotChangeOtherAccounts(): void
     {
         $this->user();
         $this->login();
         $this->client->followRedirect();
-        $this->client->request('GET', '/conta?secao=perfil');
+        $this->client->request('GET', '/conta/perfil/nome');
         $this->client->submitForm('Salvar nome', ['name' => "<script>alert('x')</script>"]);
         $this->client->followRedirect();
         self::assertStringNotContainsString("<script>alert('x')</script>", $this->client->getResponse()->getContent());

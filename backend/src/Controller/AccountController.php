@@ -31,8 +31,17 @@ final class AccountController extends AbstractController
         if (!in_array($section, ['inicio', 'perfil', 'seguranca', 'dispositivos', 'atividade', 'privacidade'], true)) {
             return $this->redirect('/conta');
         }
+        return $this->accountView($r, $section);
+    }
+    #[Route('/perfil/{field}', requirements: ['field' => 'nome|email'], methods: ['GET'])] public function editProfile(Request $r, string $field): Response
+    {
+        return $this->accountView($r, 'perfil', $field);
+    }
+    private function accountView(Request $r, string $section, ?string $editField = null): Response
+    {
+        $u = $this->user();
         $events = $section === 'atividade' ? $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]) : [];
-        return $this->render('account.html.twig', ['hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
+        return $this->render('account.html.twig', ['hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'editField' => $editField, 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
     }
     #[Route('/boas-vindas', methods:['GET','POST'])] public function onboarding(Request $r): Response
     {
@@ -73,7 +82,7 @@ final class AccountController extends AbstractController
         $name = trim((string)$r->request->get('name', ''));
         if (mb_strlen($name) > 80) {
             $this->addFlash('error', 'Use até 80 caracteres no nome.');
-            return $this->redirect('/conta?secao=perfil');
+            return $this->redirect('/conta/perfil/nome');
         }
         $u = $this->user();
         $this->db->update('users', ['name_cipher' => $this->crypto->encrypt($name, 'name:'.$u->id)], ['id' => $u->id]);
@@ -103,7 +112,8 @@ final class AccountController extends AbstractController
             $this->addFlash('success', 'Se o endereço estiver disponível, você receberá um link para confirmar a alteração.');
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
-        }return $this->redirect('/conta?secao=seguranca');
+            return $this->redirect('/conta/perfil/email');
+        }return $this->redirect('/conta?secao=perfil');
     }
     #[Route('/mfa/preparar', methods:['POST'])] public function prepareMfa(Request $r): Response
     {

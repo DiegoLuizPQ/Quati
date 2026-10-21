@@ -219,3 +219,11 @@ Os SVGs do nome foram corrigidos para um G maiúsculo e letras geométricas leg�
 - Sem migration ou nova dependência de aplicação. A logo PNG já está pronta para publicação; o helper de rasterização usa ferramentas opcionais de desenvolvimento. Não foram executados SMTP Brevo, Outlook Word/Gmail/Apple Mail reais, MySQL nesta rodada, DNS, pentest ou testes no servidor público. Uma prévia de navegador não comprova renderização idêntica em clientes de e-mail nem mudança de SCL/reputação.
 
 Arquitetura, catálogo e operação em `transactional-email.md`.
+
+## Perfil padronizado · 0.1.23
+
+A listagem de Dados pessoais passou a conter links uniformes para nome e e-mail, sem formulário de edição aberto. As rotas GET `/conta/perfil/nome` e `/conta/perfil/email` reutilizam a estrutura autenticada da conta; os POST existentes preservam CSRF, prova de senha/MFA e confirmação do novo e-mail. Erro retorna à edição correspondente; sucesso retorna à listagem com toast.
+
+Regressão PHP cobre acesso anônimo às novas páginas, ausência dos campos na listagem, recusa da senha errada sem emissão de token, emissão após prova válida sem trocar o e-mail antecipadamente e recusa de CSRF inválido. Browser cobre linhas/alturas uniformes, hover, navegação por teclado, cancelar, formulário exclusivo por campo, salvar nome, erro de prova e retorno, orçamento de texto e ausência de overflow em 1440, 390 e 320 px. Os testes anteriores de perfil e rolagem foram adaptados à nova navegação.
+
+Validação local: PHP 8.3.6/SQLite, **65 testes PHPUnit e 665 asserções**, container e **28 templates Twig** válidos; **20 cenários Playwright** aprovados em cópia temporária isolada; **5 testes de isolamento** aprovados. PHP-CS-Fixer sem alterações pendentes, assets reconstruídos e verificação de segredos/diff sem ocorrências. SMTP e banco de produção não foram usados nos testes.
