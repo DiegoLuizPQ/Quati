@@ -25,6 +25,8 @@ services:
     arguments: { $directory: '%kernel.project_dir%/var/sessions/%kernel.environment%' }
   App\Service\SecurityEvents:
     arguments: { $directory: '%kernel.project_dir%/var/private/security' }
+  App\Service\TransactionalEmail:
+    arguments: { $origin: '%app.origin%' }
   App\Service\AccountService:
     arguments: { $origin: '%app.origin%', $checkBreached: '%env(bool:CHECK_BREACHED_PASSWORDS)%' }
   Symfony\Component\Mailer\MailerInterface:

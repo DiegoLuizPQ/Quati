@@ -1,0 +1,8 @@
+{% extends 'email/base.html.twig' %}
+{% block content %}
+<p class="mail-ink" style="margin:0 0 18px;font-size:16px;line-height:1.7;color:#153052">{{ message }}</p>
+{% include 'email/button.html.twig' %}
+<p class="mail-muted" style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#5b6b7c">Link de uso único, válido por {{ validity }} a partir da solicitação. Use até <strong>{{ expires }}</strong> (horário de Brasília).</p>
+<p class="mail-muted" style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#5b6b7c">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+<p style="margin:0;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere"><a class="mail-link" href="{{ action_url }}" style="color:#984a27;text-decoration:underline;word-break:break-all">{{ action_url }}</a></p>
+{% endblock %}

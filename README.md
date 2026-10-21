@@ -2,7 +2,7 @@
 
 Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
 
-**Versão 0.1.21 · homologação.** O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+**Versão 0.1.22 · homologação.** O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
 
 ## O que esta versão entrega
 
@@ -109,3 +109,7 @@ O teste local não substitui conformance oficial, testes reais nos consumidores,
 Revisão dos apontamentos de segurança e pendências operacionais: [docs/security/review-2026-10.md](docs/security/review-2026-10.md).
 
 Testes de navegador isolados: [docs/security/test-isolation.md](docs/security/test-isolation.md). Executar `npm test`; o launcher cria uma cópia privada sem configurações ou dados reais.
+
+## E-mails transacionais
+
+HTML e texto puro com identidade Goootech/Quati, ações de uso único, validade exata e outbox cifrada compatível com mensagens anteriores. Arquitetura, prévias sintéticas, operação e limites em [docs/transactional-email.md](docs/transactional-email.md).

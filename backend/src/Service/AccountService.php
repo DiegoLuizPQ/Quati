@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints\{Email,NotCompromisedPassword};
 
 final class AccountService
 {
-    public function __construct(private Connection $db, private Crypto $crypto, private string $origin, private bool $checkBreached, private SecurityEvents $events)
+    public function __construct(private Connection $db, private Crypto $crypto, private string $origin, private bool $checkBreached, private SecurityEvents $events, private TransactionalEmail $emails)
     {
         if (!str_starts_with($origin, 'https://') || parse_url($origin, PHP_URL_QUERY) || parse_url($origin, PHP_URL_FRAGMENT)) {
             throw new \RuntimeException('APP_ORIGIN deve ser HTTPS.');
@@ -103,11 +103,11 @@ final class AccountService
     {
         $token = bin2hex(random_bytes(32));
         $now = time();
-        $this->db->insert('action_tokens', ['id' => self::id(),'user_id' => $id,'purpose' => $purpose,'verifier' => hash('sha256', $token),'payload' => $payload,'created_at' => $now,'expires_at' => $now + (in_array($purpose, ['reset', 'activate'], true) ? 1800 : 3600)]);
+        $expiresAt = $now + (in_array($purpose, ['reset', 'activate'], true) ? 1800 : 3600);
+        $this->db->insert('action_tokens', ['id' => self::id(),'user_id' => $id,'purpose' => $purpose,'verifier' => hash('sha256', $token),'payload' => $payload,'created_at' => $now,'expires_at' => $expiresAt]);
         $path = ['verify' => 'confirmar','reset' => 'redefinir','activate' => 'concluir-cadastro','email' => 'confirmar-email'][$purpose];
-        $subject = ['verify' => 'Confirme seu e-mail no Quati','reset' => 'Redefina sua senha no Quati','activate' => 'Conclua seu cadastro no Quati','email' => 'Confirme seu novo e-mail no Quati'][$purpose];
-        $instruction = $purpose === 'activate' ? 'Você poderá definir uma nova senha e confirmar seu e-mail. A conta só será concluída depois de salvar a senha pelo link.' : 'Para continuar, abra o endereço abaixo:';
-        $this->queueMail($email, $subject, "Olá!\n\n".$instruction."\n".rtrim($this->origin, '/').'/'.$path.'#token='.$token."\n\nO link expira e só pode ser usado uma vez. Se não foi você, ignore esta mensagem.\n\nGoootech / Quati");
+        $mail = $this->emails->action($purpose, rtrim($this->origin, '/').'/'.$path.'#token='.$token, $expiresAt);
+        $this->queueMail($email, $mail['subject'], $mail['text'], $mail['html']);
     }
     public function consumeToken(string $token, string $purpose, ?string $password = null): bool
     {
@@ -184,14 +184,15 @@ final class AccountService
         }
         $this->db->executeStatement('UPDATE action_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL', [time(),$id]);
     }
-    public function queueMail(string $to, string $subject, string $text): void
+    public function queueMail(string $to, string $subject, string $text, ?string $html = null): void
     {
         $id = self::id();
-        $this->db->insert('mail_outbox', ['id' => $id,'payload_cipher' => $this->crypto->encrypt(json_encode(compact('to', 'subject', 'text'), JSON_THROW_ON_ERROR), 'mail:'.$id),'created_at' => time(),'attempts' => 0,'lease_until' => 0]);
+        $this->db->insert('mail_outbox', ['id' => $id,'payload_cipher' => $this->crypto->encrypt(json_encode(compact('to', 'subject', 'text') + ($html === null ? [] : ['html' => $html]), JSON_THROW_ON_ERROR), 'mail:'.$id),'created_at' => time(),'attempts' => 0,'lease_until' => 0]);
     }
     public function notify(array $u, string $message): void
     {
-        $this->queueMail($this->crypto->decrypt($u['email_cipher'], 'email:'.$u['id']), 'Aviso de segurança do Quati', $message);
+        $mail = $this->emails->security($message);
+        $this->queueMail($this->crypto->decrypt($u['email_cipher'], 'email:'.$u['id']), $mail['subject'], $mail['text'], $mail['html']);
     }
     public function audit(?string $id, string $action, string $result = 'success'): void
     {

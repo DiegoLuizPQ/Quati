@@ -209,3 +209,13 @@ Adicionada regressão Playwright para preservar os hashes dos símbolos claro/es
 ## Correção visual da marca Goootech · 0.1.21 — verificação de navegador pendente
 
 Os SVGs do nome foram corrigidos para um G maiúsculo e letras geométricas legíveis, com as três letras “o” certas. As duas versões usam o mesmo desenho e somente mudam a cor. Foi acrescida regressão estática no Playwright para a presença dos oito glifos esperados. A arte vetorial foi renderizada e inspecionada localmente, mas PHP, Twig, PHPUnit e Playwright devem ser reexecutados no ambiente disponível; preservar o símbolo original.
+
+## E-mails transacionais · 0.1.22
+
+- **64 testes PHP / 648 asserções aprovados**, em PHP local 8.3.6 e SQLite. Sete novos testes cobrem os quatro assuntos e finalidades, HTML/texto, origem/fragmento do link, validade absoluta igual ao banco, marca, escape, leitura de mensagens antigas, remetente, MIME multipart, Message-ID estável, transporte capturado, não reenvio de itens concluídos, lease, falhas/retry, limite de tentativas e payload corrompido sem vazamento na saída.
+- **19 cenários Playwright completos aprovados**, incluindo a regressão nova de e-mail com nove mensagens reais do catálogo em 1440/390/320 px, tema escuro, imagens bloqueadas, CTA de pelo menos 44 px, links oficiais, ausência de scripts/fontes remotas e rolagem horizontal. Capturas representativas revisadas e versionadas em `docs/email-previews`. A suíte continua usando a cópia privada, sem dados/chaves do servidor.
+- **5 testes Node de isolamento aprovados**, container e **28 templates Twig válidos**, PHP-CS-Fixer sem alterações pendentes, verificação de segredos e `git diff --check` aprovados. Nenhuma mensagem real foi enviada.
+- O harness passou a servir SVGs públicos da marca e a fornecer o renderer ao fixture de AccountService. Não altera rotas públicas de produção.
+- Sem migration ou nova dependência de aplicação. A logo PNG já está pronta para publicação; o helper de rasterização usa ferramentas opcionais de desenvolvimento. Não foram executados SMTP Brevo, Outlook Word/Gmail/Apple Mail reais, MySQL nesta rodada, DNS, pentest ou testes no servidor público. Uma prévia de navegador não comprova renderização idêntica em clientes de e-mail nem mudança de SCL/reputação.
+
+Arquitetura, catálogo e operação em `transactional-email.md`.

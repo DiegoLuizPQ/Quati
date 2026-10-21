@@ -12,9 +12,9 @@ $_SERVER['SERVER_PORT'] = '18443';
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $public = realpath(dirname(__DIR__).'/public');
 $file = realpath($public.$path);
-if ($file && str_starts_with($file, $public.'/') && is_file($file) && preg_match('/\.(css|js|webp|png|ico)$/', $file)) {
+if ($file && str_starts_with($file, $public.'/') && is_file($file) && preg_match('/\.(css|js|webp|png|ico|svg)$/', $file)) {
     $ext = pathinfo($file, PATHINFO_EXTENSION);
-    header('Content-Type: '.['css' => 'text/css','js' => 'application/javascript','webp' => 'image/webp','png' => 'image/png','ico' => 'image/x-icon'][$ext]);
+    header('Content-Type: '.['css' => 'text/css','js' => 'application/javascript','webp' => 'image/webp','png' => 'image/png','ico' => 'image/x-icon','svg' => 'image/svg+xml'][$ext]);
     readfile($file);
     exit;
 }

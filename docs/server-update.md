@@ -151,3 +151,11 @@ Nesta rodada o terminal de desenvolvimento ficou indisponível. A regressão de 
 ## Correção do lettering Goootech · 0.1.21
 
 Na branch `feature/quati-marca-goootech`, o lettering foi redesenhado em caminhos vetoriais com G maiúsculo, três letras “o” e “e” legível; o animal original, a paleta e as variantes claro/escuro foram preservados. A versão 0.1.21 invalida o cache dos SVGs; não há alterações em banco, rotas, identidade OIDC ou dependências. Testar telas de login, cadastro e conta em desktop/mobile e ambos os temas antes do merge.
+
+## E-mails transacionais · 0.1.22
+
+Branch `feature/quati-emails-transacionais`, criada da main 0.1.21 (`6ad4a05`). Templates HTML/texto, marca PNG e classe de apresentação estão versionados. Não há nova dependência PHP/NPM, migration, alteração de DNS/SMTP ou exigência de rasterizar imagens no servidor. Preservar .env, chaves, outbox e o cron existente de `quati:mail:deliver`.
+
+Após fast-forward, limpar/aquecer cache de produção, limpar cache test e executar lint/container/Twig/PHPUnit. Conferir que `https://quati.goootech.net/assets/brand/email-goootech-v1.png` abre sem autenticação. O comando `php8.3 tests/preview-mails.php` gera prévias sintéticas e não envia e-mails. Não executar o worker real como teste automatizado: ele entrega os itens reais da fila. Após validação, o proprietário pode solicitar uma confirmação/recuperação com sua própria conta e conferir o cliente de e-mail.
+
+Mensagens antigas continuam legíveis; links mantêm os fragmentos e prazos originais, sem renovação automática. Nenhuma restrição de rastreamento/List-Unsubscribe da Brevo foi contornada. Não mesclar com main sem autorização.

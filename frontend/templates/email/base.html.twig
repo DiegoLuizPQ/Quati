@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>{{ heading }}</title>
+<style>@media screen and (max-width:600px){.mail-pad{padding:28px 22px!important}.mail-outer{padding:16px 10px!important}.mail-title{font-size:26px!important}}@media(prefers-color-scheme:dark){.mail-bg{background-color:#0f1724!important}.mail-card{background-color:#182538!important;border-color:#445166!important}.mail-ink{color:#f5f1eb!important}.mail-muted{color:#b1bccb!important}.mail-line{border-color:#445166!important}.mail-link{color:#e5a578!important}}</style></head>
+<body class="mail-bg" style="margin:0;padding:0;background-color:#f5f2ee;font-family:Arial,Helvetica,sans-serif;color:#153052;-webkit-text-size-adjust:100%">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;overflow:hidden;mso-hide:all" aria-hidden="true">{{ preheader }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="mail-bg" bgcolor="#f5f2ee" style="width:100%;background-color:#f5f2ee"><tr><td class="mail-outer" align="center" style="padding:40px 16px">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="mail-card" bgcolor="#ffffff" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #dfe2e6;border-radius:20px"><tr><td class="mail-pad" style="padding:36px 40px">
+{% include 'email/header.html.twig' %}
+<h1 class="mail-title mail-ink" style="margin:30px 0 20px;font-size:30px;line-height:1.25;font-weight:600;color:#153052">{{ heading }}</h1>
+{% block content %}{% endblock %}
+{% include 'email/footer.html.twig' %}
+</td></tr></table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table></body></html>
