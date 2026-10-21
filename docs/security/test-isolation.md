@@ -41,3 +41,5 @@ Relatórios ficam fora do repositório e não são enviados ao Git. Após revisa
 - Executor com falha mantém código de saída não zero, elimina as chaves sintéticas e preserva os arquivos da instalação e os relatórios de teste.
 - PHPUnit verifica a recusa dos quatro auxiliares PHP fora da cópia.
 - Os fluxos completos de autenticação, recuperação, upload, MFA e OIDC continuam sendo exercitados pela suíte de navegador.
+
+Na versão 0.1.24, cada cenário do portal começa com contadores de tentativas novos no SQLite sintético, evitando que a bateria inteira esgote o orçamento de login/MFA do cenário seguinte. `tests/reset-scenario-limits.php` exige o mesmo marcador/token privado antes de ler caminhos e restringe o banco a `var/e2e/db-<run>.sqlite` na cópia temporária. Não muda os limites da aplicação ou apaga contadores do servidor. O teste PHP de isolamento inclui a recusa desse helper quando chamado na instalação original.

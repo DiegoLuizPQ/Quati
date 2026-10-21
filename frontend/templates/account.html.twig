@@ -13,6 +13,7 @@
 </header>
 {% endblock %}
 {% block body %}
+{% include '_reauth-dialog.html.twig' %}
 <div class="account-shell">
 <aside class="account-sidebar">
 <nav class="account-nav" aria-label="Minha conta">{% for key,item in navigation %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}" class="{{ activeNavigation == key ? 'selected' : '' }}"{% if activeNavigation == key %} aria-current="{{ section == key ? 'page' : 'location' }}"{% endif %}>{{ icons.icon(item[1]) }}<span>{{ item[0] }}</span></a>{% endfor %}</nav>

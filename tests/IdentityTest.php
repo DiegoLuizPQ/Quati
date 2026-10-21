@@ -250,6 +250,91 @@ final class IdentityTest extends WebTestCase
         $this->expectException(\Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException::class);
         $lim->check('test', '192.0.2.1', 'example', 2);
     }
+    public function testActionProofIsBoundToPayloadActionAndSingleUse(): void
+    {
+        $u = $this->user();
+        $this->login();
+        $crawler = $this->client->request('GET', '/conta/perfil/email');
+        $csrf = $crawler->filter('form[action="/conta/email"] input[name="_csrf_token"]')->attr('value');
+        $issue = function (string $action, array $values = []) use ($csrf): string {
+            $this->client->request('POST', '/conta/autenticar', $values + ['_csrf_token' => $csrf, '_reauth_action' => $action, 'current_password' => self::PASSWORD]);
+            self::assertResponseIsSuccessful();
+            $result = json_decode($this->client->getResponse()->getContent(), true);
+            self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $result['ticket']);
+            return $result['ticket'];
+        };
+        $this->client->request('POST', '/conta/autenticar', ['_csrf_token' => $csrf, '_reauth_action' => '/conta/email', 'current_password' => 'wrong']);
+        self::assertResponseStatusCodeSame(401);
+        self::assertArrayNotHasKey('ticket', json_decode($this->client->getResponse()->getContent(), true));
+        $ticket = $issue('/conta/email', ['new_email' => 'novo@example.com']);
+        self::assertSame(0, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        $grant = $this->client->getRequest()->getSession()->get('account_step_up');
+        self::assertStringNotContainsString(self::PASSWORD, json_encode($grant));
+        self::assertStringNotContainsString('novo@example.com', json_encode($grant));
+        self::assertNotSame($ticket, $grant['token']);
+        $post = ['_csrf_token' => $csrf, '_reauth_ticket' => $ticket, 'new_email' => 'novo@example.com'];
+        $this->client->request('POST', '/conta/email', $post);
+        self::assertResponseRedirects('/conta?secao=perfil');
+        self::assertSame(1, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        self::assertSame($u['email_lookup'], $this->db->fetchOne('SELECT email_lookup FROM users WHERE id = ?', [$u['id']]));
+        $this->client->request('POST', '/conta/email', $post);
+        self::assertResponseRedirects('/conta/perfil/email');
+        self::assertSame(1, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        $ticket = $issue('/conta/email', ['new_email' => 'autorizado@example.com']);
+        $this->client->request('POST', '/conta/email', ['_csrf_token' => $csrf, '_reauth_ticket' => $ticket, 'new_email' => 'substituido@example.com']);
+        self::assertResponseRedirects('/conta/perfil/email');
+        $ticket = $issue('/conta/exclusao');
+        $this->client->request('POST', '/conta/exportar', ['_csrf_token' => $csrf, '_reauth_ticket' => $ticket]);
+        self::assertResponseRedirects('/conta?secao=privacidade');
+        $ticket = $issue('/conta/exclusao');
+        $session = $this->client->getRequest()->getSession();
+        $grant = $session->get('account_step_up');
+        $grant['expires'] = time() - 1;
+        $session->set('account_step_up', $grant);
+        $session->save();
+        $this->client->request('POST', '/conta/exclusao', ['_csrf_token' => $csrf, '_reauth_ticket' => $ticket]);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM privacy_requests'));
+        $this->client->request('POST', '/conta/autenticar', ['_csrf_token' => $csrf, '_reauth_action' => '/sair', 'current_password' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(400);
+        $this->client->request('POST', '/conta/autenticar', ['_csrf_token' => 'bad', '_reauth_action' => '/conta/exclusao', 'current_password' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(403);
+    }
+    public function testActionProofCannotMoveToAnotherBrowser(): void
+    {
+        $this->user();
+        $this->login();
+        $crawler = $this->client->request('GET', '/conta/perfil/email');
+        $csrf = $crawler->filter('form[action="/conta/email"] input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/conta/autenticar', ['_csrf_token' => $csrf, '_reauth_action' => '/conta/exclusao', 'current_password' => self::PASSWORD]);
+        self::assertResponseIsSuccessful();
+        $ticket = json_decode($this->client->getResponse()->getContent(), true)['ticket'];
+        $this->client->restart();
+        $this->login();
+        $crawler = $this->client->request('GET', '/conta/perfil/email');
+        $csrf = $crawler->filter('form[action="/conta/email"] input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/conta/exclusao', ['_csrf_token' => $csrf, '_reauth_ticket' => $ticket]);
+        self::assertResponseRedirects('/conta?secao=privacidade');
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM privacy_requests'));
+    }
+    public function testActionProofWithRecoveryCodeIsNotConsumedTwice(): void
+    {
+        $u = $this->user();
+        $mfa = static::getContainer()->get(MfaService::class);
+        $seed = $mfa->newSecret();
+        $codes = $mfa->enroll($u['id'], $seed, TOTP::create($seed)->now());
+        $this->login(otp: $codes[0]);
+        $crawler = $this->client->request('GET', '/conta/perfil/email');
+        $csrf = $crawler->filter('form[action="/conta/email"] input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/conta/autenticar', ['_csrf_token' => $csrf, '_reauth_action' => '/conta/email', 'new_email' => 'mfa@example.com', 'current_password' => self::PASSWORD]);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('POST', '/conta/autenticar', ['_csrf_token' => $csrf, '_reauth_action' => '/conta/email', 'new_email' => 'mfa@example.com', 'current_password' => self::PASSWORD, 'otp' => $codes[1]]);
+        self::assertResponseIsSuccessful();
+        $ticket = json_decode($this->client->getResponse()->getContent(), true)['ticket'];
+        $this->client->request('POST', '/conta/email', ['_csrf_token' => $csrf, '_reauth_ticket' => $ticket, 'new_email' => 'mfa@example.com']);
+        self::assertResponseRedirects('/conta?secao=perfil');
+        self::assertSame(1, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        self::assertFalse(static::getContainer()->get(MfaService::class)->verify($u['id'], $codes[1]));
+    }
     public function testDedicatedProfileEditorsKeepEmailProofAndConfirmation(): void
     {
         $user = $this->user();

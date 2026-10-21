@@ -11,7 +11,7 @@ final class HarnessIsolationTest extends TestCase
     public function testPhpHelpersRefuseExecutionInTheInstallationBeforeLoadingDependencies(): void
     {
         $root = dirname(__DIR__);
-        foreach (['seed.php', 'verify-id-token.php', 'token-constraints.php', 'router.php'] as $script) {
+        foreach (['seed.php', 'verify-id-token.php', 'token-constraints.php', 'router.php', 'reset-scenario-limits.php'] as $script) {
             $pipes = [];
             $process = proc_open([PHP_BINARY, '-c', php_ini_loaded_file(), $root.'/tests/'.$script], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root);
             self::assertIsResource($process);

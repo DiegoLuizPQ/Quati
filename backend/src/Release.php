@@ -7,5 +7,5 @@ namespace App;
 /** Increment for every published application release, including asset-only changes. */
 final class Release
 {
-    public const VERSION = '0.1.23';
+    public const VERSION = '0.1.24';
 }

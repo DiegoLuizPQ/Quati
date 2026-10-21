@@ -72,3 +72,9 @@ A composição compartilhada em `_brand.html.twig` atende login, cadastro, cabe�
 Nome de exibição e e-mail usam linhas inteiras clicáveis: ícone, rótulo, valor e seta, com a mesma altura e espaçamento. Hover e foco preenchem a linha com azul claro no tema claro e azul contrastante no escuro; o teclado recebe também contorno interno. A listagem não contém formulários abertos ou botões de salvar. A foto mantém seu editor e a área circular de clique já definida.
 
 Cada linha abre uma página própria (`/conta/perfil/nome` e `/conta/perfil/email`) com somente o formulário correspondente, voltar e cancelar. Em caso de erro, manter o usuário na edição; após salvar, voltar à listagem com toast. E-mail continua exigindo prova de senha/autenticador e confirmação do novo endereço. O atalho de e-mail em Segurança abre a mesma página, evitando dois editores diferentes. Não adicionar campos novos ou textos introdutórios.
+
+## Confirmação de identidade em modal · 0.1.24
+
+Com JavaScript, a senha atual e o código MFA saem dos formulários da conta e aparecem somente após continuar a ação. Um diálogo compartilhado atende troca de senha/e-mail, preparo/desativação de MFA, renovação dos códigos, exportação e solicitação de exclusão. Login e cadastro mantêm seus fluxos próprios. Sem JavaScript, os mesmos campos continuam nos formulários nativos.
+
+O modal mostra o contexto da ação, foco na senha, cancelar e confirmar. Durante a verificação real, ocultar os controles e mostrar indicador girando com estado ocupado; bloquear fechamento e repetição. Após a resposta válida do servidor, animar um visto verde e anunciar “Identidade confirmada”, antes de enviar o formulário original. Esse estado não afirma que o e-mail já foi alterado ou que uma solicitação final foi aceita. Em erro, manter os dados editados na página e limpar senha/código. Respeitar movimento reduzido, teclado, foco e tema escuro. Não guardar credenciais no navegador.

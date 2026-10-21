@@ -1,0 +1,7 @@
+{% import '_icons.html.twig' as icons %}
+<dialog class="reauth-dialog" data-reauth-dialog aria-labelledby="reauth-title" aria-describedby="reauth-context">
+<div class="reauth-heading"><span class="reauth-emblem" aria-hidden="true">{{ icons.icon('shield') }}</span><button type="button" class="reauth-close" data-reauth-cancel aria-label="Fechar confirmação de identidade">{{ icons.icon('close') }}</button></div>
+<h2 id="reauth-title">Confirme sua identidade</h2><p id="reauth-context" class="reauth-context" data-reauth-context></p>
+<form class="stack" data-reauth-form><div class="stack" data-reauth-slot></div><p class="reauth-error" data-reauth-error role="alert" tabindex="-1" hidden></p><div class="reauth-actions"><button type="button" class="button secondary" data-reauth-cancel>Cancelar</button><button type="submit" class="button primary">Confirmar</button></div></form>
+<div class="reauth-state" data-reauth-state role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden><span class="reauth-ring" aria-hidden="true"></span><svg class="reauth-check" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="m19 32 9 9 18-19"/></svg><strong data-reauth-message>Verificando…</strong></div>
+</dialog>

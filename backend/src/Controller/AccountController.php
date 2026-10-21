@@ -237,7 +237,52 @@ final class AccountController extends AbstractController
             $this->addFlash('error', $e->getMessage());
         }return $this->redirect('/conta?secao=privacidade');
     }
+    #[Route('/autenticar', methods: ['POST'])] public function authenticateAction(Request $r): Response
+    {
+        $this->csrf($r);
+        $action = (string)$r->request->get('_reauth_action', '');
+        if (!in_array($action, ['/conta/email', '/conta/senha', '/conta/mfa/preparar', '/conta/mfa/desativar', '/conta/mfa/codigos', '/conta/exportar', '/conta/exclusao'], true)) {
+            return $this->json(['error' => 'Ação não permitida.'], 400);
+        }
+        $r->getSession()->remove('account_step_up');
+        try {
+            $this->verifyPasswordProof($r);
+        } catch (\InvalidArgumentException $e) {
+            return $this->json(['error' => $e->getMessage()], 401);
+        } catch (\Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException $e) {
+            return $this->json(['error' => 'Muitas tentativas. Aguarde antes de tentar novamente.'], 429, $e->getHeaders());
+        }
+        $u = $this->user();
+        $ticket = bin2hex(random_bytes(32));
+        // The native encrypted session retains its exclusive file lock through the request.
+        // One short-lived proof, bound to this browser, user, action and exact edited values.
+        $r->getSession()->set('account_step_up', ['token' => hash('sha256', $ticket), 'user' => $u->id, 'version' => $u->version, 'action' => $action, 'digest' => $this->actionDigest($r), 'expires' => time() + 90]);
+        return $this->json(['ticket' => $ticket]);
+    }
+    private function actionDigest(Request $r): string
+    {
+        $payload = $r->request->all();
+        foreach (['_csrf_token', '_reauth_action', '_reauth_ticket', 'current_password', 'otp'] as $key) {
+            unset($payload[$key]);
+        }
+        ksort($payload);
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+    }
     private function proof(Request $r): void
+    {
+        if ($r->request->has('_reauth_ticket')) {
+            $grant = $r->getSession()->remove('account_step_up');
+            $u = $this->user();
+            $ticket = (string)$r->request->get('_reauth_ticket', '');
+            $version = (int)$this->db->fetchOne('SELECT security_version FROM users WHERE id = ?', [$u->id]);
+            if (!is_array($grant) || !preg_match('/^[a-f0-9]{64}$/', $ticket) || !hash_equals($grant['token'], hash('sha256', $ticket)) || $grant['user'] !== $u->id || $grant['version'] !== $version || $grant['expires'] <= time() || $grant['action'] !== $r->getPathInfo() || !hash_equals($grant['digest'], $this->actionDigest($r))) {
+                throw new \InvalidArgumentException('Confirme sua identidade novamente para continuar.');
+            }
+            return;
+        }
+        $this->verifyPasswordProof($r);
+    }
+    private function verifyPasswordProof(Request $r): void
     {
         $u = $this->user();
         $this->limiter->check('step-up', $r->getClientIp() ?? 'unknown', $u->id, 10);
