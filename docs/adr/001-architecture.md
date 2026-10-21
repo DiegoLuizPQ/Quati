@@ -3,7 +3,7 @@
 Data: 2026-10-19. Estado: implementação inicial; piloto condicionado aos gates abaixo.
 
 ## Decisão
-Portal PHP 8.3+ e Symfony 7.4 LTS; MySQL 8.4 em produção. SQLite somente para testes locais rápidos. Backend e frontend separados por diretórios; HTML/Twig, CSS e JS locais com build npm. Framework de segurança Symfony; Argon2id nativo; AEAD Sodium para e-mail e TOTP; HMAC de índice separado. Sem CPF/CNPJ, licenças, estoque ou permissões dos produtos no Quati.
+Portal PHP 8.3+ e Symfony 7.4 LTS; MySQL 8.4 em produção. SQLite somente para testes locais rápidos. Backend e frontend separados por diretórios; HTML/Twig, CSS e JS locais com build npm. Framework de segurança Symfony; Argon2id nativo; AEAD Sodium para e-mail e TOTP; HMAC de índice separado. A partir de 0.1.29, CPF cifrado com índice HMAC único identifica cadastros duplicados; não integra claims OIDC. Sem CNPJ, licenças, estoque ou permissões dos produtos no Quati.
 
 OIDC pertence ao SimpleSAMLphp + módulo OIDC, em runtime/configuração separado do portal. Não escrever JWT/OIDC/WebAuthn próprios. Sessões do portal são locais, revogáveis e sem cookie Domain. Provedor OIDC só pode ser habilitado após PoC Code+PKCE S256, conformance e replay/revogação. Passkeys e upstream Google/Microsoft ficam em fase própria, sem botões falsos.
 

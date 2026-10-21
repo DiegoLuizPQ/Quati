@@ -20,7 +20,7 @@ final class OidcSessionBindings
         if (!in_array($purpose, ['code','access'], true)) {
             throw new \InvalidArgumentException();
         }
-        return $this->db->fetchAssociative('SELECT b.* FROM oidc_session_bindings b JOIN users u ON u.id = b.user_id AND u.security_version = b.user_version JOIN auth_sessions s ON s.user_id = b.user_id AND s.verifier = b.session_verifier WHERE b.verifier = ? AND b.purpose = ? AND b.expires_at > ? AND b.consumed_at IS NULL AND u.status = ? AND u.verified_at IS NOT NULL AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?', [hash('sha256', $artifact),$purpose,time(),'active',time(),time() - 1800]) ?: null;
+        return $this->db->fetchAssociative('SELECT b.* FROM oidc_session_bindings b JOIN users u ON u.id = b.user_id AND u.security_version = b.user_version JOIN auth_sessions s ON s.user_id = b.user_id AND s.verifier = b.session_verifier WHERE b.verifier = ? AND b.purpose = ? AND b.expires_at > ? AND b.consumed_at IS NULL AND u.status = ? AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?', [hash('sha256', $artifact),$purpose,time(),'active',time(),time() - 1800]) ?: null;
     }
     public function bindAccess(string $code, string $jti, int $expiry): void
     {

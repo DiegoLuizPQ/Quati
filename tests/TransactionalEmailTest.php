@@ -31,6 +31,7 @@ final class TransactionalEmailTest extends TestCase
         (new \QuatiMigrations\Version20261019000100($this->db, new NullLogger()))->up($schema);
         (new \QuatiMigrations\Version20261019000200($this->db, new NullLogger()))->up($schema);
         (new \QuatiMigrations\Version20261019000300($this->db, new NullLogger()))->up($schema);
+        (new \QuatiMigrations\Version20261021000100($this->db, new NullLogger()))->up($schema);
         foreach ($schema->toSql($this->db->getDatabasePlatform()) as $sql) {
             $this->db->executeStatement($sql);
         }
@@ -107,7 +108,7 @@ final class TransactionalEmailTest extends TestCase
 
     public function testOutboxRemainsEncryptedAndExpiryMatchesStoredToken(): void
     {
-        $this->accounts->register('person@example.test', 'senha longa para testar 2026', 'Pessoa');
+        $this->accounts->register('person@example.test', 'senha longa para testar 2026', 'Pessoa', \App\Tests\CpfFixture::forEmail('person@example.test'));
         foreach (['verify', 'reset', 'activate', 'email'] as $purpose) {
             if ($purpose === 'reset') {
                 $this->db->update('users', ['verified_at' => time()], []);

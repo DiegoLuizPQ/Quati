@@ -64,3 +64,13 @@ Clicar na foto/inicial do cabeçalho abre Dados pessoais e Sair. A lateral mant�
 ### Sessão inválida (0.1.11)
 
 Sessão expirada, inativa ou revogada remove primeiro o token de autenticação em memória e depois invalida a sessão PHP. A resposta redireciona para `/entrar`; a próxima requisição é anônima e apresenta o formulário. Evita que o firewall grave novamente a autenticação antiga na sessão recém-criada. Não reinicia sessões válidas a cada atualização de versão.
+
+## CPF obrigatório · 0.1.29
+
+Cadastro em quatro telas: nome → e-mail → CPF → senha. CPF aceita 11 dígitos ou pontuação padrão; valida ambos os dígitos verificadores e rejeita repetidos. Sem CPF válido, não cria conta. Duplicidade mantém resposta pública neutra sem criar outra conta nem enviar confirmação à conta existente.
+
+Contas anteriores permanecem com campos nulos até o próximo acesso. Senha e MFA continuam sendo exigidos antes de `/conta/cpf`; a sessão fica restrita a essa tela e à saída. O gate também alcança sessões já abertas. CSRF, limite de tentativas e atualização condicional impedem submissão cruzada, abuso e substituição de CPF já gravado. A conclusão retoma a escolha opcional de MFA ou SSO pendente; nenhum produto recebe CPF. A autorização, a troca de códigos e o userinfo OIDC consultam a presença do CPF, inclusive para artefatos emitidos antes da atualização. JWTs já entregues a terceiros continuam sujeitos à validade e às verificações desses produtos.
+
+CPF armazenado em AEAD com contexto por usuário e unicidade por HMAC contextual com índice UNIQUE no banco, inclusive para concorrência. Nunca é gravado em logs, e-mails ou claims. Perfil mostra somente máscara; exportação autenticada inclui o valor do titular. Rotação de EMAIL_INDEX_KEY exige reconstruir também os índices CPF em procedimento controlado; não trocar a chave isoladamente.
+
+A validação local verifica formato e dígitos, não situação cadastral nem titularidade na Receita. Não há consulta externa, biometria ou prova documental nesta entrega; eventual disputa de CPF exige análise assistida, sem revelar a conta associada. Não liberar CPF por conta inativa/exclusão solicitada automaticamente.

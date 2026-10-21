@@ -61,8 +61,9 @@ final class AccountService
             throw new \InvalidArgumentException('Informe um e-mail válido.');
         }return $email;
     }
-    public function register(string $email, string $password, string $name): void
+    public function register(string $email, string $password, string $name, string $cpf): void
     {
+        $cpf = Cpf::normalize($cpf);
         $email = $this->email($email);
         $password = $this->passwordPolicy($password);
         if (mb_strlen($name) > 80) {
@@ -75,14 +76,34 @@ final class AccountService
             return;
         }
         try {
-            $this->db->transactional(function () use ($email, $hash, $lookup, $name) {
+            $this->db->transactional(function () use ($email, $hash, $lookup, $name, $cpf) {
                 $id = self::id();
-                $this->db->insert('users', ['id' => $id,'email_cipher' => $this->crypto->encrypt($email, 'email:'.$id),'email_lookup' => $lookup,'name_cipher' => $this->crypto->encrypt(trim($name), 'name:'.$id),'password_hash' => $hash,'status' => 'active','security_version' => 1,'created_at' => time(),'totp_last_step' => -1]);
+                $this->db->insert('users', ['id' => $id,'cpf_cipher' => $this->crypto->encrypt($cpf, 'cpf:'.$id),'cpf_lookup' => $this->crypto->index('cpf:'.$cpf),'email_cipher' => $this->crypto->encrypt($email, 'email:'.$id),'email_lookup' => $lookup,'name_cipher' => $this->crypto->encrypt(trim($name), 'name:'.$id),'password_hash' => $hash,'status' => 'active','security_version' => 1,'created_at' => time(),'totp_last_step' => -1]);
                 $this->issueToken($id, 'verify', $email);
                 $this->audit($id, 'user.registered');
             });
         } catch (UniqueConstraintViolationException) {/* Concurrent duplicate: same public response. */
         }
+    }
+    public function completeCpf(string $id, string $cpf): void
+    {
+        $cpf = Cpf::normalize($cpf);
+        try {
+            $this->db->transactional(function () use ($id, $cpf) {
+                $updated = $this->db->executeStatement('UPDATE users SET cpf_cipher = ?, cpf_lookup = ? WHERE id = ? AND status = ? AND verified_at IS NOT NULL AND cpf_cipher IS NULL AND cpf_lookup IS NULL', [$this->crypto->encrypt($cpf, 'cpf:'.$id), $this->crypto->index('cpf:'.$cpf), $id, 'active']);
+                if ($updated !== 1) {
+                    throw new \InvalidArgumentException('Não foi possível salvar o CPF.');
+                }
+                $this->audit($id, 'profile.cpf_added');
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw new \InvalidArgumentException('Não foi possível usar este CPF.');
+        }
+    }
+    public function maskedCpf(string $id): string
+    {
+        $cipher = $this->db->fetchOne('SELECT cpf_cipher FROM users WHERE id = ?', [$id]);
+        return $cipher ? '***.***.***-'.substr($this->crypto->decrypt($cipher, 'cpf:'.$id), -2) : 'Não informado';
     }
     public function requestToken(string $email, string $purpose): void
     {

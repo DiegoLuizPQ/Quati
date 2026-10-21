@@ -20,7 +20,9 @@ final class UserProvider implements UserProviderInterface
         if (!$row || $row['status'] !== 'active') {
             throw new UserNotFoundException();
         }
-        return new User($row['id'], $this->crypto->decrypt($row['email_cipher'], 'email:'.$row['id']), $this->crypto->decrypt($row['name_cipher'], 'name:'.$row['id']), $row['password_hash'], (bool)$row['verified_at'], (int)$row['security_version'], (bool)$row['totp_cipher']);
+        $user = new User($row['id'], $this->crypto->decrypt($row['email_cipher'], 'email:'.$row['id']), $this->crypto->decrypt($row['name_cipher'], 'name:'.$row['id']), $row['password_hash'], (bool)$row['verified_at'], (int)$row['security_version'], (bool)$row['totp_cipher']);
+        $user->hasCpf = !empty($row['cpf_cipher']) && !empty($row['cpf_lookup']);
+        return $user;
     }
     public function refreshUser(UserInterface $user): User
     {

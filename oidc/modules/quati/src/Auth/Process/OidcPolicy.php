@@ -23,7 +23,7 @@ final class OidcPolicy extends ProcessingFilter
         $id = $a['uid'][0] ?? '';
         $verifier = $a['quatiSessionVerifier'][0] ?? '';
         $version = $a['quatiUserVersion'][0] ?? 0;
-        if (!$ctx['db']->fetchOne('SELECT s.id FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? AND s.verifier = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ? AND u.status = ? AND u.verified_at IS NOT NULL AND u.security_version = ?', [$id,$verifier,time(),time() - 1800,'active',$version])) {
+        if (!$ctx['db']->fetchOne('SELECT s.id FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? AND s.verifier = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ? AND u.status = ? AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND u.security_version = ?', [$id,$verifier,time(),time() - 1800,'active',$version])) {
             throw new \RuntimeException('A sessão Quati expirou ou foi revogada.');
         }
     }

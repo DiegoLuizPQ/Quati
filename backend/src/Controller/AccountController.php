@@ -24,6 +24,29 @@ final class AccountController extends AbstractController
             throw $this->createAccessDeniedException();
         }return $u;
     }
+    #[Route('/cpf', methods:['GET','POST'])] public function completeCpf(Request $r): Response
+    {
+        $u = $this->user();
+        if ($u->hasCpf) {
+            return $this->redirect('/conta');
+        }
+        if ($r->isMethod('POST')) {
+            $this->csrf($r);
+            $this->limiter->check('cpf', $r->getClientIp() ?? 'unknown', $u->id, 5);
+            try {
+                $this->accounts->completeCpf($u->id, (string)$r->request->get('cpf', ''));
+                if ($r->getSession()->get('registration_security') && !$u->mfa) {
+                    return $this->redirect('/conta/boas-vindas');
+                }
+                $r->getSession()->remove('registration_security');
+                $next = $r->getSession()->remove('sso_request');
+                return $this->redirect(is_string($next) && preg_match('/^[a-f0-9]{64}$/', $next) ? '/sso/autorizar?request='.$next : '/conta');
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('error', $e->getMessage());
+            }
+        }
+        return $this->render('auth/cpf.html.twig');
+    }
     #[Route('', methods:['GET'])] public function overview(Request $r): Response
     {
         $u = $this->user();
@@ -41,7 +64,7 @@ final class AccountController extends AbstractController
     {
         $u = $this->user();
         $events = $section === 'atividade' ? $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]) : [];
-        return $this->render('account.html.twig', ['hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'editField' => $editField, 'pendingEmailChange' => $this->accounts->pendingEmailChange($u->id), 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
+        return $this->render('account.html.twig', ['maskedCpf' => $this->accounts->maskedCpf($u->id), 'hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'editField' => $editField, 'pendingEmailChange' => $this->accounts->pendingEmailChange($u->id), 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
     }
     #[Route('/boas-vindas', methods:['GET','POST'])] public function onboarding(Request $r): Response
     {
@@ -234,7 +257,7 @@ final class AccountController extends AbstractController
             return $this->redirect('/conta?secao=privacidade');
         }$u = $this->user();
         $this->accounts->audit($u->id, 'privacy.export');
-        $resp = $this->json(['id' => $u->id,'email' => $u->email,'name' => $u->name,'email_verified' => $u->verified,'mfa_enabled' => $u->mfa,'profile_photo' => ($photo = $this->avatars->read($u->id)) !== null ? ['mime' => 'image/jpeg','base64' => base64_encode($photo)] : null,'sessions' => $this->sessions->listing('auth_sessions', $u->id),'trusted_devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC', [$u->id])]);
+        $resp = $this->json(['id' => $u->id,'email' => $u->email,'name' => $u->name,'cpf' => $this->crypto->decrypt((string)$this->db->fetchOne('SELECT cpf_cipher FROM users WHERE id = ?', [$u->id]), 'cpf:'.$u->id),'email_verified' => $u->verified,'mfa_enabled' => $u->mfa,'profile_photo' => ($photo = $this->avatars->read($u->id)) !== null ? ['mime' => 'image/jpeg','base64' => base64_encode($photo)] : null,'sessions' => $this->sessions->listing('auth_sessions', $u->id),'trusted_devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC', [$u->id])]);
         $resp->headers->set('Content-Disposition', 'attachment; filename="quati-meus-dados.json"');
         return $resp;
     }

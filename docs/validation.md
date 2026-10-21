@@ -265,3 +265,10 @@ GET `/conta/email/cancelar` apenas mostra a confirmação. POST exige CSRF, `con
 Testes cobrem GET sem efeitos, POST sem confirmação, CSRF inválido, usuário alheio, tela obsoleta, sucesso, replay, auditoria única e link inválido após cancelar. Browser cobre foco inicial seguro, manter/Escape sem POST, confirmação única, retirada da faixa após recarga, celular/temas e página nativa sem JS.
 
 Validação final local: **72 testes PHPUnit e 810 asserções**, container e **30 templates Twig** válidos; **23 cenários Playwright** aprovados em cópia temporária isolada e **5 testes de isolamento** aprovados. Conferidas as prévias do diálogo em desktop, celular e tema escuro. O teste de link inclui o token da solicitação efetivamente cancelada. Cache de testes limpo antes da execução final; PHP-CS-Fixer, diff e verificação de segredos sem ocorrências. PHP 8.3.6/SQLite sintético, sem SMTP/banco real.
+
+## CPF único · 0.1.29
+
+- PHPUnit: 80 testes, 899 asserções em PHP 8.3.6/SQLite. Casos de formato/dígitos/repetidos, obrigatoriedade no cadastro, duplicidade em ambos os caminhos, AEAD/HMAC, preservação de contas em migração incremental real, CSRF, restrição da sessão ativa, MFA anterior ao CPF, retomada de onboarding/SSO, máscara e bloqueio de aprovação/consumo OIDC.
+- Navegador real: 24 cenários completos aprovados em cópia isolada, incluindo CPF de conta antiga em celular, foco, erro, bloqueio de atalho e máscara.
+- Isolamento: 5 testes aprovados. Container, 31 Twig, PHP CS Fixer, build, diff e scanner de segredos validados.
+- SQL de migração renderizado também para MySQL: duas colunas nulas e um índice UNIQUE; não executado em MySQL/MariaDB real neste ambiente. Executar migração e PHPUnit no servidor antes da validação funcional. CPF local não comprova titularidade ou situação cadastral.

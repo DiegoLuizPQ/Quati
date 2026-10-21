@@ -58,6 +58,10 @@ final class SecuritySubscriber implements EventSubscriberInterface
             $this->tokens->setToken(null);
             $e->getRequest()->getSession()->invalidate();
             $e->setResponse(new RedirectResponse('/entrar'));
+            return;
+        }
+        if ($u instanceof User && !$u->hasCpf && !in_array($e->getRequest()->getPathInfo(), ['/conta/cpf', '/sair'], true)) {
+            $e->setResponse(new RedirectResponse('/conta/cpf'));
         }
     }
     public function logout(LogoutEvent $e): void

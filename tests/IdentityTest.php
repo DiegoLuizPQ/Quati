@@ -38,6 +38,7 @@ final class IdentityTest extends WebTestCase
             (new \QuatiMigrations\Version20261019000100($this->db, new \Psr\Log\NullLogger()))->up($schema);
             (new \QuatiMigrations\Version20261019000200($this->db, new \Psr\Log\NullLogger()))->up($schema);
             (new \QuatiMigrations\Version20261019000300($this->db, new \Psr\Log\NullLogger()))->up($schema);
+            (new \QuatiMigrations\Version20261021000100($this->db, new \Psr\Log\NullLogger()))->up($schema);
             foreach ($schema->toSql($this->db->getDatabasePlatform()) as $sql) {
                 $this->db->executeStatement($sql);
             }
@@ -54,7 +55,7 @@ final class IdentityTest extends WebTestCase
     }
     private function user(string $email = 'claudio@example.com'): array
     {
-        $this->accounts->register($email, self::PASSWORD, 'Cláudio');
+        $this->accounts->register($email, self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail($email));
         $row = $this->db->fetchAssociative('SELECT * FROM users WHERE email_lookup = ?', [$this->crypto->lookup($email)]);
         $this->db->update('users', ['verified_at' => time()], ['id' => $row['id']]);
         return $this->db->fetchAssociative('SELECT * FROM users WHERE id = ?', [$row['id']]);
@@ -80,6 +81,8 @@ final class IdentityTest extends WebTestCase
         $this->client->submitForm('Avançar', ['name' => 'Cláudio']);
         $this->client->followRedirect();
         $this->client->submitForm('Avançar', ['email' => 'claudio@example.com']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Avançar', ['cpf' => CpfFixture::forEmail('claudio@example.com')]);
         $this->client->followRedirect();
         return $this->client->getCrawler()->selectButton('Criar minha conta')->form(['password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD]);
     }
@@ -113,7 +116,7 @@ final class IdentityTest extends WebTestCase
     }
     public function testUnverifiedAndIncorrectCredentialsCannotLogin(): void
     {
-        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.com'));
         $this->login();
         self::assertResponseRedirects('/entrar');
         self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
@@ -200,8 +203,8 @@ final class IdentityTest extends WebTestCase
     }
     public function testDuplicateRegistrationGenericAndUnique(): void
     {
-        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
-        $this->accounts->register('CLAUDIO@example.com', self::PASSWORD, 'Outro');
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.com'));
+        $this->accounts->register('CLAUDIO@example.com', self::PASSWORD, 'Outro', \App\Tests\CpfFixture::forEmail('CLAUDIO@example.com'));
         self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
     }
     public function testSecurityHeadersAndNoCredentialCache(): void
@@ -511,7 +514,7 @@ final class IdentityTest extends WebTestCase
         }
         $this->login();
         $this->client->request('GET', '/conta?secao=perfil');
-        self::assertSelectorCount(2, '.profile-fields .profile-field');
+        self::assertSelectorCount(2, '.profile-fields a.profile-field');
         self::assertSelectorNotExists('input[name="name"]');
         self::assertSelectorNotExists('input[name="new_email"]');
         $this->client->request('GET', '/conta/perfil/email');
@@ -658,7 +661,7 @@ final class IdentityTest extends WebTestCase
         $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('__Host-quati_bridge', $browser, null, '/', 'auth.quati.test', true, true));
         $this->client->request('GET', '/sso/autorizar?request='.$request);
         self::assertResponseRedirects('/entrar');
-        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.com'));
         $token = $this->latestToken();
         $this->client->request('GET', '/confirmar');
         $form = $this->client->getCrawler()->filter('form')->form(['token' => $token]);
@@ -781,7 +784,7 @@ final class IdentityTest extends WebTestCase
 
     public function testPendingRecoveryQueuesCompletionWithoutChangingAccount(): void
     {
-        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.com'));
         $before = $this->db->fetchAssociative('SELECT * FROM users');
         $this->client->request('GET', '/recuperar');
         $this->client->submitForm('Enviar instruções', ['email' => 'claudio@example.com']);
@@ -802,7 +805,7 @@ final class IdentityTest extends WebTestCase
     }
     public function testPendingRecoveryConfirmsEmailChangesPasswordAndInvalidatesOldLinks(): void
     {
-        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.com'));
         $oldVerify = $this->latestToken('verify');
         $this->db->executeStatement('UPDATE action_tokens SET expires_at = ?', [time() - 1]);
         $this->accounts->requestToken('claudio@example.com', 'reset');
@@ -827,7 +830,7 @@ final class IdentityTest extends WebTestCase
     }
     public function testPendingRecoveryRejectsWrongPurposeExpiredLinksAndMissingCsrf(): void
     {
-        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.com'));
         $verify = $this->latestToken('verify');
         $this->accounts->requestToken('claudio@example.com', 'reset');
         $token = $this->latestToken('activate');
@@ -842,7 +845,7 @@ final class IdentityTest extends WebTestCase
     }
     public function testPendingRecoveryRequiresMatchingStrongPasswords(): void
     {
-        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio');
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.com'));
         $this->accounts->requestToken('claudio@example.com', 'reset');
         $token = $this->latestToken('activate');
         $this->client->request('GET', '/concluir-cadastro');
@@ -855,7 +858,7 @@ final class IdentityTest extends WebTestCase
     }
     public function testRecoveryResponseIsTheSameForPendingVerifiedAndUnknownAccounts(): void
     {
-        $this->accounts->register('pending@example.com', self::PASSWORD, 'Pendente');
+        $this->accounts->register('pending@example.com', self::PASSWORD, 'Pendente', \App\Tests\CpfFixture::forEmail('pending@example.com'));
         $this->user();
         foreach (['pending@example.com', 'claudio@example.com', 'unknown@example.com'] as $email) {
             $this->client->request('GET', '/recuperar');
@@ -1065,6 +1068,153 @@ final class IdentityTest extends WebTestCase
                 self::assertStringContainsString('menos previsível', $error->getMessage());
             }
         }
+    }
+
+    public function testCpfIsMandatoryEncryptedAndUniqueAcrossNewAndExistingAccounts(): void
+    {
+        $cpf = CpfFixture::forEmail('claudio@example.com');
+        $user = $this->user();
+        self::assertSame($cpf, $this->crypto->decrypt($user['cpf_cipher'], 'cpf:'.$user['id']));
+        self::assertSame($this->crypto->index('cpf:'.$cpf), $user['cpf_lookup']);
+        self::assertNotSame(hash('sha256', $cpf), $user['cpf_lookup']);
+        self::assertStringNotContainsString($cpf, $user['cpf_cipher']);
+        $this->accounts->register('duplicate@example.com', self::PASSWORD, 'Outra', $cpf);
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM mail_outbox'));
+        $legacy = $this->user('legacy@example.com');
+        $this->db->update('users', ['cpf_cipher' => null, 'cpf_lookup' => null], ['id' => $legacy['id']]);
+        try {
+            $this->accounts->completeCpf($legacy['id'], $cpf);
+            self::fail('Duplicate CPF accepted.');
+        } catch (\InvalidArgumentException) {
+            self::assertNull($this->db->fetchOne('SELECT cpf_lookup FROM users WHERE id = ?', [$legacy['id']]));
+        }
+        $this->accounts->completeCpf($legacy['id'], CpfFixture::forEmail('legacy@example.com'));
+        $this->accounts->register('new-duplicate@example.com', self::PASSWORD, '', CpfFixture::forEmail('legacy@example.com'));
+        self::assertSame(2, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        $this->expectException(\InvalidArgumentException::class);
+        $this->accounts->completeCpf($legacy['id'], CpfFixture::forEmail('third@example.com'));
+    }
+    public function testLegacyCpfGateCannotBeSkippedAndPreservesSso(): void
+    {
+        $user = $this->user();
+        $this->db->update('users', ['cpf_cipher' => null, 'cpf_lookup' => null], ['id' => $user['id']]);
+        $this->client->request('GET', '/conta/cpf');
+        self::assertResponseRedirects('/entrar');
+        $this->login();
+        self::assertResponseRedirects('/conta/cpf');
+        $this->client->followRedirect();
+        self::assertSelectorExists('input[name="cpf"][required]');
+        self::assertSelectorNotExists('input[name="password"]');
+        self::assertSelectorNotExists('input[name="otp"]');
+        $session = $this->client->getRequest()->getSession();
+        $sso = str_repeat('a', 64);
+        $session->set('sso_request', $sso);
+        $session->save();
+        foreach (['/conta', '/conta/perfil/email', '/sso/autorizar?request='.$sso] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseRedirects('/conta/cpf');
+        }
+        $this->client->request('POST', '/conta/perfil', ['name' => 'Bypass']);
+        self::assertResponseRedirects('/conta/cpf');
+        $this->client->request('POST', '/conta/cpf', ['cpf' => CpfFixture::forEmail('claudio@example.com')]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/conta/cpf');
+        $this->client->submitForm('Continuar', ['cpf' => '111.111.111-11']);
+        self::assertSelectorTextContains('[role="alert"]', 'Informe um CPF válido');
+        $this->client->submitForm('Continuar', ['cpf' => CpfFixture::forEmail('claudio@example.com')]);
+        self::assertResponseRedirects('/sso/autorizar?request='.$sso);
+        $this->client->request('GET', '/conta?secao=perfil');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.profile-fields', 'CPF');
+        self::assertStringNotContainsString(CpfFixture::forEmail('claudio@example.com'), $this->client->getResponse()->getContent());
+        $this->client->request('GET', '/conta/cpf');
+        self::assertResponseRedirects('/conta');
+    }
+    public function testCpfGateAlsoAppliesToAlreadyAuthenticatedSessionsAndOidcArtifacts(): void
+    {
+        $user = $this->user();
+        $this->login();
+        $this->client->followRedirect();
+        $session = $this->client->getRequest()->getSession();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $bindings = new \App\Service\OidcSessionBindings($this->db);
+        $browser = bin2hex(random_bytes(32));
+        $request = $bridge->begin('state', $browser);
+        $ticket = $bridge->approve($request, $browser, $user['id'], $session->get('quati_verifier'));
+        $bindings->bindCode('synthetic-code', $user['id'], hash('sha256', $session->get('quati_verifier')), 1);
+        self::assertNotNull($bindings->valid('synthetic-code', 'code'));
+        $this->db->update('users', ['cpf_cipher' => null, 'cpf_lookup' => null], ['id' => $user['id']]);
+        self::assertNull($bindings->valid('synthetic-code', 'code'));
+        $this->client->request('GET', '/conta');
+        self::assertResponseRedirects('/conta/cpf');
+        try {
+            $bridge->approve($request, $browser, $user['id'], $session->get('quati_verifier'));
+            self::fail('CPF gate bypassed at approval.');
+        } catch (\InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+        $this->expectException(\InvalidArgumentException::class);
+        $bridge->complete($request, $ticket, $browser);
+    }
+    public function testLegacyMfaRunsBeforeCpf(): void
+    {
+        $user = $this->user();
+        $mfa = static::getContainer()->get(MfaService::class);
+        $secret = $mfa->newSecret();
+        $codes = $mfa->enroll($user['id'], $secret, TOTP::createFromSecret($secret)->now());
+        $this->db->update('users', ['cpf_cipher' => null, 'cpf_lookup' => null], ['id' => $user['id']]);
+        $this->login();
+        self::assertResponseRedirects('/entrar');
+        $this->client->request('GET', '/conta/cpf');
+        self::assertResponseRedirects('/entrar');
+        $this->client->followRedirect();
+        self::assertSelectorExists('input[name="otp"]');
+        $this->client->submitForm('Confirmar', ['otp' => $codes[0]]);
+        self::assertResponseRedirects('/conta/cpf');
+        $this->client->followRedirect();
+        $this->client->submitForm('Continuar', ['cpf' => CpfFixture::forEmail('claudio@example.com')]);
+        self::assertResponseRedirects('/conta');
+    }
+
+    public function testRegistrationCannotSubmitPasswordBeforeCpf(): void
+    {
+        $this->client->request('GET', '/cadastro');
+        $this->client->submitForm('Avançar', ['name' => 'Teste']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Avançar', ['email' => 'new@example.com']);
+        $this->client->followRedirect();
+        self::assertSelectorExists('input[name="cpf"]');
+        self::assertSelectorNotExists('input[name="password"]');
+        $csrf = $this->client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/cadastro', ['_csrf_token' => $csrf, '_step' => 'password', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD]);
+        self::assertResponseRedirects('/cadastro');
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        $this->client->followRedirect();
+        $this->client->submitForm('Avançar', ['cpf' => '12345678900']);
+        self::assertSelectorTextContains('[role="alert"]', 'Informe um CPF válido');
+        self::assertArrayNotHasKey('cpf', $this->client->getRequest()->getSession()->get('registration'));
+    }
+    public function testLegacyPendingRegistrationResumesOptionalMfaAfterCpf(): void
+    {
+        $this->accounts->register('claudio@example.com', self::PASSWORD, 'Teste', CpfFixture::forEmail('claudio@example.com'));
+        $this->db->executeStatement('UPDATE users SET cpf_cipher = NULL, cpf_lookup = NULL');
+        $this->client->request('GET', '/confirmar');
+        $this->client->submit($this->client->getCrawler()->filter('form')->form(['token' => $this->latestToken()]));
+        $this->client->followRedirect();
+        $this->client->submitForm('Avançar', ['email' => 'claudio@example.com']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Entrar na minha conta', ['password' => self::PASSWORD]);
+        self::assertResponseRedirects('/conta/cpf');
+        $this->client->followRedirect();
+        $at = $this->client->getRequest()->getSession()->get('registration_security_at');
+        self::assertGreaterThan(time() - 30, $at);
+        $this->client->submitForm('Continuar', ['cpf' => CpfFixture::forEmail('claudio@example.com')]);
+        self::assertResponseRedirects('/conta/boas-vindas');
+        $this->client->followRedirect();
+        self::assertSame($at, $this->client->getRequest()->getSession()->get('registration_security_at'));
+        $this->client->submitForm('Agora não');
+        self::assertResponseRedirects('/conta');
     }
 
 }

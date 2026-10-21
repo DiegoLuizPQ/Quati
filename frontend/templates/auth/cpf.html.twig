@@ -1,0 +1,11 @@
+{% extends 'auth/layout.html.twig' %}
+{% block title %}CPF · Goootech{% endblock %}
+{% block form %}
+<h1>Confirme seu CPF</h1>
+<form method="post" action="/conta/cpf" class="stack">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('account') }}">
+<label for="cpf">CPF</label><input id="cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" required autofocus>
+<div class="auth-actions"><button class="button secondary" type="submit" form="cpf-logout">Sair</button><button class="button primary" type="submit">Continuar</button></div>
+</form>
+<form id="cpf-logout" method="post" action="/sair"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"></form>
+{% endblock %}

@@ -84,6 +84,14 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
     {
         $r->getSession()->remove('login_mfa');
         $r->getSession()->remove('login_email');
+        if (!$token->getUser()->hasCpf) {
+            if ($r->getSession()->get('registration_security') && !$token->getUser()->mfa) {
+                $r->getSession()->set('registration_security_at', time());
+            }
+            $response = new RedirectResponse('/conta/cpf');
+            $this->sessions->start($r, $token->getUser(), $response, $this->freshMfa);
+            return $response;
+        }
         if ($r->getSession()->get('registration_security') && !$token->getUser()->mfa) {
             $r->getSession()->set('registration_security_at', time());
             $response = new RedirectResponse('/conta/boas-vindas');

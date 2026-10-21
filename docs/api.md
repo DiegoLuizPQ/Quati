@@ -57,3 +57,7 @@ Não há endpoint genérico de login para o Nexora enviar senhas. Não há API a
 ## Foto de perfil
 
 `GET /conta/foto`: JPEG 384 × 384 da conta autenticada, 404 sem foto. `POST /conta/foto`: multipart com `photo`, CSRF `account`, campos opcionais `crop_x`/`crop_y` (0–1), `zoom` (1–3), `rotation` (0/90/180/270); `action=remove` remove. Redireciona para Dados pessoais com toast. A exportação inclui `profile_photo` como `{mime, base64}` ou `null`. Não há leitura pública ou por identificador de terceiro.
+
+### CPF · 0.1.29
+
+`POST /cadastro` exige etapa `cpf` antes de `password`. `GET/POST /conta/cpf` solicita CPF apenas a uma conta autenticada sem CPF; POST requer CSRF `account`, limita tentativas e não altera um CPF existente. Gate de sessão bloqueia demais rotas até concluir. Colunas `users.cpf_cipher` (AEAD por usuário) e `cpf_lookup` (HMAC contextual com índice único, nulo apenas para legado). Não há endpoint de busca de CPF ou claim OIDC de CPF. Exportação autenticada inclui o CPF do próprio titular.

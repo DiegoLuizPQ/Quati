@@ -8,6 +8,7 @@ use Symfony\Component\Security\Core\User\{UserInterface,PasswordAuthenticatedUse
 
 final class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
+    public bool $hasCpf = false;
     public function __construct(public string $id, public string $email, public string $name, private ?string $password, public bool $verified, public int $version, public bool $mfa)
     {
     }

@@ -16,9 +16,9 @@ $crypto = new App\Service\Crypto(json_decode(getenv('DATA_KEYS'), true), 'v1', j
 $events = new App\Service\SecurityEvents($db, $crypto, new Psr\Log\NullLogger(), dirname(__DIR__).'/var/e2e/security');
 $emails = new App\Service\TransactionalEmail(new Twig\Environment(new Twig\Loader\FilesystemLoader(dirname(__DIR__).'/frontend/templates'), ['autoescape' => 'html', 'strict_variables' => true]), 'https://localhost:18443');
 $accounts = new App\Service\AccountService($db, $crypto, 'https://localhost:18443', false, $events, $emails);
-$accounts->register('claudio@example.test', 'minha frase longa e segura 2026', 'Cláudio');
+$accounts->register('claudio@example.test', 'minha frase longa e segura 2026', 'Cláudio', \App\Tests\CpfFixture::forEmail('claudio@example.test'));
 $db->executeStatement('UPDATE users SET verified_at = ?', [time()]);
-$accounts->register('pending@example.test', 'senha antiga para cadastro pendente', 'Pessoa pendente');
+$accounts->register('pending@example.test', 'senha antiga para cadastro pendente', 'Pessoa pendente', \App\Tests\CpfFixture::forEmail('pending@example.test'));
 $accounts->requestToken('pending@example.test', 'reset');
 foreach ($db->fetchAllAssociative('SELECT id, payload_cipher FROM mail_outbox WHERE payload_cipher IS NOT NULL') as $mail) {
     $payload = json_decode($crypto->decrypt($mail['payload_cipher'], 'mail:'.$mail['id']), true);
@@ -27,4 +27,6 @@ foreach ($db->fetchAllAssociative('SELECT id, payload_cipher FROM mail_outbox WH
         chmod(dirname(__DIR__).'/var/e2e/recovery-fixture.json', 0600);
     }
 }
+$accounts->register('legacy@example.test', 'minha frase longa e segura 2026', 'Conta antiga', \App\Tests\CpfFixture::forEmail('legacy@example.test'));
+$db->executeStatement('UPDATE users SET verified_at = ?, cpf_cipher = NULL, cpf_lookup = NULL WHERE email_lookup = ?', [time(), $crypto->lookup('legacy@example.test')]);
 echo "Fixtures locais criadas.\n";

@@ -57,11 +57,11 @@ final class AuthController extends AbstractController
             $data = [];
             $session->remove('registration');
         }
-        $step = isset($data['email']) ? 'password' : (isset($data['name']) ? 'email' : 'name');
+        $step = isset($data['cpf'], $data['email']) ? 'password' : (isset($data['email']) ? 'cpf' : (isset($data['name']) ? 'email' : 'name'));
         // Back links only expose steps whose prerequisites have already been completed.
         $back = $r->query->get('etapa');
-        if ($back === 'nome' || ($back === 'email' && isset($data['name']))) {
-            $step = $back === 'nome' ? 'name' : 'email';
+        if ($back === 'nome' || ($back === 'email' && isset($data['name'])) || ($back === 'cpf' && isset($data['email']))) {
+            $step = ['nome' => 'name', 'email' => 'email', 'cpf' => 'cpf'][$back];
         }
         if ($r->isMethod('POST')) {
             $this->csrf($r, 'register');
@@ -82,7 +82,13 @@ final class AuthController extends AbstractController
                     $session->set('registration', $data);
                     return $this->redirect('/cadastro');
                 }
-                if ($submitted !== 'password' || !isset($data['email'], $data['name'])) {
+                if ($submitted === 'cpf' && isset($data['email'], $data['name'])) {
+                    $step = 'cpf';
+                    $data['cpf'] = \App\Service\Cpf::normalize((string)$r->request->get('cpf', ''));
+                    $session->set('registration', $data);
+                    return $this->redirect('/cadastro');
+                }
+                if ($submitted !== 'password' || !isset($data['email'], $data['name'], $data['cpf'])) {
                     return $this->redirect('/cadastro');
                 }
                 $password = (string)$r->request->get('password', '');
@@ -90,7 +96,7 @@ final class AuthController extends AbstractController
                     throw new \InvalidArgumentException('As senhas precisam ser iguais.');
                 }
                 $this->limiter->check('register', $r->getClientIp() ?? 'unknown', $data['email'], 5);
-                $this->accounts->register($data['email'], $password, $data['name']);
+                $this->accounts->register($data['email'], $password, $data['name'], $data['cpf']);
                 $session->remove('registration');
                 $session->set('registration_sent', true);
                 return $this->redirect('/cadastro/confirmacao');

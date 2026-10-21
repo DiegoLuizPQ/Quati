@@ -185,3 +185,17 @@ Mesma branch `feature/quati-perfil-padronizado`. Faixa persistente baseada no to
 ## Cancelamento confirmado · 0.1.28
 
 Mesma branch `feature/quati-perfil-padronizado`. Sem migrations/dependências novas; JS/CSS compilados versionados. Executar o procedimento usual de atualização, cache, lint e PHPUnit. Testar abrir/cancelar o diálogo sem efeito, confirmar cancelamento, F5 sem faixa e link antigo recusado. Uma confirmação de tela antiga não pode cancelar a solicitação substituta. O e-mail atual e a sessão permanecem; a ação exige sessão autenticada, CSRF e confirmação explícita. Sem JS, usar a página nativa de confirmação.
+
+## CPF único · 0.1.29
+
+Branch `feature/quati-perfil-padronizado`. **Esta versão exige migração de banco** antes de limpar caches e reinstalação do módulo OIDC se o runtime estiver instalado. A migração `Version20261021000100` adiciona dois campos nulos a `users` e um índice único, sem preencher CPFs, apagar ou recriar contas. Contas antigas serão encaminhadas ao CPF após autenticação. Preserve as cópias de segurança existentes do banco e das chaves.
+
+```bash
+php8.3 bin/migrate migrations:migrate --dry-run --no-interaction
+php8.3 bin/migrate migrations:migrate --no-interaction
+if [ -f oidc/vendor/autoload.php ]; then
+    php8.3 bin/install-oidc
+fi
+```
+
+Não reverter a migração em produção: o `down` elimina os CPFs coletados. Executar cache, lint e PHPUnit depois. Verificar login da conta antiga → CPF, F5/atalhos bloqueados antes de concluir, CPF inválido, CPF em uso, retorno ao perfil mascarado e cadastro novo em quatro etapas. Sem alteração do mínimo de oito caracteres de senha. O servidor continua apenas recebendo o Git.

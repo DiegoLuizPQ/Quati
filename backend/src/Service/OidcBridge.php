@@ -44,7 +44,7 @@ final class OidcBridge
         if (!$this->pending($request, $browser) || !$this->token($sessionVerifier)) {
             throw new \InvalidArgumentException('Transação inválida ou expirada.');
         }
-        $version = $this->db->fetchOne('SELECT security_version FROM users WHERE id = ? AND status = ? AND verified_at IS NOT NULL', [$user,'active']);
+        $version = $this->db->fetchOne('SELECT security_version FROM users WHERE id = ? AND status = ? AND verified_at IS NOT NULL AND cpf_cipher IS NOT NULL AND cpf_lookup IS NOT NULL', [$user,'active']);
         if ($version === false) {
             throw new \InvalidArgumentException('Identidade indisponível.');
         }
@@ -76,7 +76,7 @@ final class OidcBridge
             }
         }
         return $this->db->transactional(function () use ($request, $ticket, $browser) {
-            $r = $this->db->fetchAssociative('SELECT h.*, u.email_cipher, u.name_cipher FROM sso_handoffs h JOIN users u ON u.id = h.user_id AND u.security_version = h.user_version JOIN auth_sessions s ON s.verifier = h.session_verifier AND s.user_id = h.user_id WHERE h.request_verifier = ? AND h.browser_verifier = ? AND h.ticket_verifier = ? AND h.consumed_at IS NULL AND h.approved_at IS NOT NULL AND h.expires_at > ? AND u.status = ? AND u.verified_at IS NOT NULL AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?', [hash('sha256', $request),hash('sha256', $browser),hash('sha256', $ticket),time(),'active',time(),time() - 1800]);
+            $r = $this->db->fetchAssociative('SELECT h.*, u.email_cipher, u.name_cipher FROM sso_handoffs h JOIN users u ON u.id = h.user_id AND u.security_version = h.user_version JOIN auth_sessions s ON s.verifier = h.session_verifier AND s.user_id = h.user_id WHERE h.request_verifier = ? AND h.browser_verifier = ? AND h.ticket_verifier = ? AND h.consumed_at IS NULL AND h.approved_at IS NOT NULL AND h.expires_at > ? AND u.status = ? AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?', [hash('sha256', $request),hash('sha256', $browser),hash('sha256', $ticket),time(),'active',time(),time() - 1800]);
             if (!$r || $this->db->executeStatement('UPDATE sso_handoffs SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND expires_at > ?', [time(),$r['id'],time()]) !== 1) {
                 throw new \InvalidArgumentException('Transação inválida ou expirada.');
             }

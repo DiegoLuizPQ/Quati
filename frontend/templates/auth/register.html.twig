@@ -1,8 +1,8 @@
 {% extends 'auth/layout.html.twig' %}
 {% block title %}Criar conta · Quati{% endblock %}
 {% block form %}
-<p class="step-label">Criar conta · Etapa {{ step == 'name' ? '1' : (step == 'email' ? '2' : '3') }} de 3</p>
-<h1>{{ step == 'name' ? 'Como você se chama?' : (step == 'email' ? 'Qual é seu e-mail?' : 'Crie sua senha') }}</h1>
+<p class="step-label">Criar conta · Etapa {{ step == 'name' ? '1' : (step == 'email' ? '2' : (step == 'cpf' ? '3' : '4')) }} de 4</p>
+<h1>{{ step == 'name' ? 'Como você se chama?' : (step == 'email' ? 'Qual é seu e-mail?' : (step == 'cpf' ? 'Qual é seu CPF?' : 'Crie sua senha')) }}</h1>
 <form method="post" action="/cadastro" class="stack">
 <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}"><input type="hidden" name="_step" value="{{ step }}">
 {% if step == 'name' %}
@@ -12,12 +12,15 @@
 <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ data.email|default('') }}" required autofocus>
 <p class="hint">Você receberá um link para confirmar este endereço.</p>
 <div class="auth-actions"><a href="/cadastro?etapa=nome">Voltar</a><button class="button primary" type="submit">Avançar</button></div>
+{% elseif step == 'cpf' %}
+<label for="cpf">CPF</label><input id="cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" value="{{ data.cpf|default('') }}" required autofocus>
+<div class="auth-actions"><a href="/cadastro?etapa=email">Voltar</a><button class="button primary" type="submit">Avançar</button></div>
 {% else %}
 <p class="identity-chip">{{ data.email }}</p>
 <input type="hidden" name="username" value="{{ data.email }}" autocomplete="username">
 <label for="password">Crie uma senha</label><div class="password-field"><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-help" required autofocus><button type="button" data-password="password" aria-label="Mostrar senha">Mostrar</button></div>
 <p id="password-help" class="hint">Use de 8 a 128 caracteres. Espaços são permitidos.</p>
 <label for="password_confirmation">Confirme sua senha</label><div class="password-field"><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" data-password="password_confirmation" aria-label="Mostrar confirmação da senha">Mostrar</button></div>
-<div class="auth-actions"><a href="/cadastro?etapa=email">Voltar</a><button class="button primary" type="submit">Criar minha conta</button></div>
+<div class="auth-actions"><a href="/cadastro?etapa=cpf">Voltar</a><button class="button primary" type="submit">Criar minha conta</button></div>
 {% endif %}
 </form>{% endblock %}

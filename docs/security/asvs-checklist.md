@@ -10,7 +10,7 @@
 | Validação e injeção | Implementado no escopo | DBAL parametrizado, autoescape, CSP, testes XSS/CSRF/Origin |
 | Criptografia | Nativos com envelope | Sodium AEAD, key_id, AAD, chaves distintas; rotação massiva e KMS pendentes |
 | Comunicações | Configurado/testado local | HTTPS no browser e TLS para DB remoto; infraestrutura final pendente |
-| Dados pessoais | Minimizado | E-mail/nome cifrados; sem CPF/CNPJ; bases/prazos sujeitos a revisão |
+| Dados pessoais | Minimizado | E-mail/nome/CPF cifrados; CPF único por HMAC; sem CNPJ; bases/prazos sujeitos a revisão |
 | APIs/protocolo | PoC local | OP mantido, Code+S256, claims verificadas; conformance oficial pendente |
 | Logs | Eventos e detecção local | Falhas, bloqueios, trilha assinada e alerta por limiar; destino externo imutável e entrega ao operador pendentes |
 | Configuração/cadeia de suprimentos | Locks/audits | Dois Composers + npm; sem CDN, sem segredos; reauditar no deploy |
