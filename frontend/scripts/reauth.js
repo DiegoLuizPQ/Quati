@@ -19,7 +19,7 @@ if (dialog && typeof dialog.showModal === 'function') {
     back.hidden = value !== 'otp';
     auth.querySelector('[data-reauth-cancel]').hidden = value === 'otp';
     const progress = dialog.querySelector('[data-reauth-step]'); progress.hidden = !otp; progress.textContent = `Etapa ${value === 'password' ? 1 : 2} de 2`;
-    dialog.querySelector('[data-reauth-help]').textContent = value === 'password' ? 'Digite a senha da sua conta.' : 'Abra seu aplicativo autenticador e digite o código.';
+    const help = dialog.querySelector('[data-reauth-help]'); help.hidden = value === 'password'; help.textContent = value === 'otp' ? 'Abra seu aplicativo autenticador e digite o código.' : '';
     auth.querySelector('[type=submit]').textContent = value === 'password' && otp ? 'Avançar' : 'Confirmar';
     (value === 'password' ? password : otp)?.focus();
   };
@@ -51,7 +51,6 @@ if (dialog && typeof dialog.showModal === 'function') {
       pending = {form, proof, marker, trigger: event.submitter};
       slot.append(proof); clear(proof); proof.hidden = false; inputs(proof).forEach(input => { input.disabled = false; });
       error.hidden = true; error.textContent = ''; dialog.classList.remove('is-verified'); setBusy(false);
-      dialog.querySelector('[data-reauth-context]').textContent = event.submitter?.textContent.trim() || 'Continuar';
       dialog.showModal(); setStep('password');
     });
   }

@@ -82,3 +82,7 @@ O modal mostra o contexto da ação, foco na senha, cancelar e confirmar. Durant
 ## Confirmação em etapas · 0.1.25
 
 No modal, mostrar somente a senha na primeira etapa. Com MFA ativo, o botão “Avançar” valida a senha no servidor e abre somente o campo do código, com orientação curta e “Etapa 2 de 2”. A senha é apagada imediatamente. Código incorreto mantém a segunda etapa; “Voltar” retorna à senha e apaga o código. Cancelar/reabrir reinicia o fluxo. Sem MFA, confirmar apenas a senha e seguir. O visto verde aparece somente ao terminar todos os fatores exigidos. Manter foco no campo da etapa, indicador de verificação, retorno de erro e animações com movimento reduzido.
+
+## Texto do modal · 0.1.26
+
+Não repetir o nome do botão da página dentro do modal de identidade (por exemplo, “Enviar confirmação”). Na senha, o título, rótulo e botões bastam; omitir a instrução redundante “Digite a senha da sua conta”. Manter o contador quando houver duas etapas e a orientação curta do aplicativo somente no código. A regressão impõe orçamento de 14 palavras na primeira etapa sem MFA e impede a volta dos textos redundantes.

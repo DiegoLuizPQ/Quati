@@ -243,3 +243,9 @@ Validação local final: PHP 8.3.6/SQLite, **68 testes PHPUnit e 707 asserções
 Regressão cobre recusa de pular a senha, senha incorreta sem desafio, impossibilidade de executar uma ação usando o desafio intermediário, código errado, sucesso sem reenviar senha, uso único, payload alterado e expiração sem consumir código. O navegador verifica campos mutuamente exclusivos, foco e contador de etapa, retorno à senha, erro por etapa, MFA real e conclusão verde; mantém cenários sem MFA, cancelamento, rede e download.
 
 Validação local: **70 testes PHPUnit e 742 asserções**, container e **29 templates Twig** válidos; **21 cenários Playwright** aprovados em cópia isolada, com conferência visual da segunda etapa em desktop/celular e nova execução do cenário MFA após simplificar os botões. **5 testes de isolamento** aprovados; PHP-CS-Fixer sem correções, assets reconstruídos e diff/segredos sem ocorrências. PHP 8.3.6 e SQLite sintético, sem SMTP ou dados de produção.
+
+## Modal mais limpo · 0.1.26
+
+Removida a repetição da ação no modal e seu código de preenchimento. O campo de senha perde a instrução redundante; a orientação do código e o contador de etapas permanecem. A regressão existente de modal verifica ausência de “Enviar confirmação” e da instrução da senha, com até 14 palavras na primeira etapa sem MFA em 1440, 390 e 320 px. O cenário MFA verifica a segunda etapa, erros e retorno. Não há alteração na autenticação do servidor.
+
+Validação local: **70 testes PHPUnit, 742 asserções**, container e **29 templates Twig** válidos. Os **dois cenários de navegador relevantes** (MFA real e modal com cancelamento, erro/rede, loading, sucesso e download) passaram em cópia isolada, com verificação visual em celular e temas claro/escuro. Assets reconstruídos; diff e verificação de segredos sem ocorrências. A suíte completa de 21 cenários não foi repetida para esta alteração de apresentação.

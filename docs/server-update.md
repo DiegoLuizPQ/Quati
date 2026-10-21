@@ -173,3 +173,7 @@ Conferir troca de e-mail, senha, MFA, códigos de recuperação, exportação e 
 ## Confirmação em etapas · 0.1.25
 
 Mesma branch `feature/quati-perfil-padronizado`. Atualização normal por fast-forward, caches, lint e PHPUnit; sem dependências, migrations ou alterações operacionais. Com MFA ativo, testar senha → código, voltar, código incorreto e cancelamento; sem MFA, testar confirmação só com senha. O desafio intermediário expira em três minutos e é vinculado à sessão, usuário, versão de segurança, ação e valores editados. Ele não autoriza alterações antes do segundo fator. O ticket final continua de uso único, com validade de 90 segundos. A alternativa nativa sem JavaScript e a compatibilidade dos formulários anteriores são preservadas.
+
+## Modal mais limpo · 0.1.26
+
+Mesma branch `feature/quati-perfil-padronizado`. Removidos o contexto repetido da ação e a instrução redundante da senha. Sem mudança na validação de identidade, dependências ou banco. JS/CSS compilados versionados; seguir atualização normal, caches, lint e PHPUnit. Conferir abertura do modal e sequência senha/código no celular.
