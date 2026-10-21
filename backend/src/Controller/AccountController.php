@@ -244,15 +244,40 @@ final class AccountController extends AbstractController
         if (!in_array($action, ['/conta/email', '/conta/senha', '/conta/mfa/preparar', '/conta/mfa/desativar', '/conta/mfa/codigos', '/conta/exportar', '/conta/exclusao'], true)) {
             return $this->json(['error' => 'Ação não permitida.'], 400);
         }
+        $stage = (string)$r->request->get('_reauth_stage', 'complete');
+        if (!in_array($stage, ['password', 'otp', 'complete'], true)) {
+            return $this->json(['error' => 'Etapa não permitida.'], 400);
+        }
         $r->getSession()->remove('account_step_up');
+        $u = $this->user();
         try {
-            $this->verifyPasswordProof($r);
+            if ($stage === 'otp') {
+                $grant = $r->getSession()->get('account_step_up_pending');
+                $challenge = (string)$r->request->get('_reauth_challenge', '');
+                if (!is_array($grant) || !$u->mfa || !preg_match('/^[a-f0-9]{64}$/', $challenge) || !hash_equals($grant['token'], hash('sha256', $challenge)) || $grant['user'] !== $u->id || $grant['version'] !== $u->version || $grant['expires'] <= time() || $grant['action'] !== $action || !hash_equals($grant['digest'], $this->actionDigest($r))) {
+                    $r->getSession()->remove('account_step_up_pending');
+                    return $this->json(['error' => 'Confirme sua senha novamente para continuar.', 'restart' => true], 401);
+                }
+                $this->limiter->check('step-up-mfa', $r->getClientIp() ?? 'unknown', $u->id, 10);
+                if (!$this->mfa->verify($u->id, (string)$r->request->get('otp', ''))) {
+                    $this->accounts->audit($u->id, 'account.proof_failed', 'failure');
+                    return $this->json(['error' => 'Código inválido ou já utilizado. Tente novamente.'], 401);
+                }
+                $r->getSession()->remove('account_step_up_pending');
+            } else {
+                $r->getSession()->remove('account_step_up_pending');
+                $this->verifyPasswordProof($r, $stage === 'complete');
+                if ($stage === 'password' && $u->mfa) {
+                    $challenge = bin2hex(random_bytes(32));
+                    $r->getSession()->set('account_step_up_pending', ['token' => hash('sha256', $challenge), 'user' => $u->id, 'version' => $u->version, 'action' => $action, 'digest' => $this->actionDigest($r), 'expires' => time() + 180]);
+                    return $this->json(['step' => 'otp', 'challenge' => $challenge]);
+                }
+            }
         } catch (\InvalidArgumentException $e) {
-            return $this->json(['error' => $e->getMessage()], 401);
+            return $this->json(['error' => $stage === 'password' ? 'Senha incorreta. Tente novamente.' : $e->getMessage()], 401);
         } catch (\Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException $e) {
             return $this->json(['error' => 'Muitas tentativas. Aguarde antes de tentar novamente.'], 429, $e->getHeaders());
         }
-        $u = $this->user();
         $ticket = bin2hex(random_bytes(32));
         // The native encrypted session retains its exclusive file lock through the request.
         // One short-lived proof, bound to this browser, user, action and exact edited values.
@@ -262,7 +287,7 @@ final class AccountController extends AbstractController
     private function actionDigest(Request $r): string
     {
         $payload = $r->request->all();
-        foreach (['_csrf_token', '_reauth_action', '_reauth_ticket', 'current_password', 'otp'] as $key) {
+        foreach (['_csrf_token', '_reauth_action', '_reauth_ticket', 'current_password', 'otp', '_reauth_stage', '_reauth_challenge'] as $key) {
             unset($payload[$key]);
         }
         ksort($payload);
@@ -282,13 +307,13 @@ final class AccountController extends AbstractController
         }
         $this->verifyPasswordProof($r);
     }
-    private function verifyPasswordProof(Request $r): void
+    private function verifyPasswordProof(Request $r, bool $includeMfa = true): void
     {
         $u = $this->user();
         $this->limiter->check('step-up', $r->getClientIp() ?? 'unknown', $u->id, 10);
         $row = $this->db->fetchAssociative('SELECT password_hash FROM users WHERE id = ?', [$u->id]);
         $p = (string)$r->request->get('current_password', '');
-        if (strlen($p) > 1024 || !password_verify($this->accounts->normalizePassword($p), $row['password_hash']) || ($u->mfa && !$this->mfa->verify($u->id, (string)$r->request->get('otp', '')))) {
+        if (strlen($p) > 1024 || !password_verify($this->accounts->normalizePassword($p), $row['password_hash']) || ($includeMfa && $u->mfa && !$this->mfa->verify($u->id, (string)$r->request->get('otp', '')))) {
             $this->accounts->audit($u->id, 'account.proof_failed', 'failure');
             throw new \InvalidArgumentException('Confirme sua senha atual e o código do autenticador, se ativado.');
         }

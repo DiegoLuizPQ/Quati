@@ -250,6 +250,82 @@ final class IdentityTest extends WebTestCase
         $this->expectException(\Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException::class);
         $lim->check('test', '192.0.2.1', 'example', 2);
     }
+    public function testSequentialProofRequiresPasswordThenMfaAndKeepsBinding(): void
+    {
+        $u = $this->user();
+        $mfa = static::getContainer()->get(MfaService::class);
+        $seed = $mfa->newSecret();
+        $codes = $mfa->enroll($u['id'], $seed, TOTP::create($seed)->now());
+        $this->login(otp: $codes[0]);
+        $crawler = $this->client->request('GET', '/conta/perfil/email');
+        $csrf = $crawler->filter('form[action="/conta/email"] input[name="_csrf_token"]')->attr('value');
+        $base = ['_csrf_token' => $csrf, '_reauth_action' => '/conta/email', 'new_email' => 'etapas@example.com'];
+        $this->client->request('POST', '/conta/autenticar', $base + ['_reauth_stage' => 'otp', 'otp' => $codes[1]]);
+        self::assertResponseStatusCodeSame(401);
+        self::assertTrue(json_decode($this->client->getResponse()->getContent(), true)['restart']);
+        $this->client->request('POST', '/conta/autenticar', $base + ['_reauth_stage' => 'password', 'current_password' => 'wrong']);
+        self::assertResponseStatusCodeSame(401);
+        self::assertNull($this->client->getRequest()->getSession()->get('account_step_up_pending'));
+        $this->client->request('POST', '/conta/autenticar', $base + ['_reauth_stage' => 'password', 'current_password' => self::PASSWORD]);
+        self::assertResponseIsSuccessful();
+        $result = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame('otp', $result['step']);
+        self::assertArrayNotHasKey('ticket', $result);
+        $challenge = $result['challenge'];
+        $this->client->request('POST', '/conta/email', ['_csrf_token' => $csrf, 'new_email' => 'etapas@example.com', '_reauth_ticket' => $challenge]);
+        self::assertResponseRedirects('/conta/perfil/email');
+        self::assertSame(0, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        $stored = $this->client->getRequest()->getSession()->get('account_step_up_pending');
+        self::assertStringNotContainsString(self::PASSWORD, json_encode($stored));
+        self::assertNotSame($challenge, $stored['token']);
+        self::assertNull($this->client->getRequest()->getSession()->get('account_step_up'));
+        $this->client->request('POST', '/conta/autenticar', $base + ['_reauth_stage' => 'otp', '_reauth_challenge' => $challenge, 'otp' => 'invalid']);
+        self::assertResponseStatusCodeSame(401);
+        self::assertNotNull($this->client->getRequest()->getSession()->get('account_step_up_pending'));
+        $this->client->request('POST', '/conta/autenticar', $base + ['_reauth_stage' => 'otp', '_reauth_challenge' => $challenge, 'otp' => $codes[1]]);
+        self::assertResponseIsSuccessful();
+        $ticket = json_decode($this->client->getResponse()->getContent(), true)['ticket'];
+        self::assertNull($this->client->getRequest()->getSession()->get('account_step_up_pending'));
+        $this->client->request('POST', '/conta/email', ['_csrf_token' => $csrf, 'new_email' => 'etapas@example.com', '_reauth_ticket' => $ticket]);
+        self::assertResponseRedirects('/conta?secao=perfil');
+        self::assertSame(1, (int)$this->db->fetchOne("SELECT COUNT(*) FROM action_tokens WHERE purpose = 'email'"));
+        $this->client->request('POST', '/conta/autenticar', $base + ['_reauth_stage' => 'otp', '_reauth_challenge' => $challenge, 'otp' => $codes[2]]);
+        self::assertResponseStatusCodeSame(401);
+        self::assertTrue(static::getContainer()->get(MfaService::class)->verify($u['id'], $codes[2]));
+        foreach (['payload', 'expired'] as $failure) {
+            $this->client->request('POST', '/conta/autenticar', $base + ['_reauth_stage' => 'password', 'current_password' => self::PASSWORD]);
+            self::assertResponseIsSuccessful();
+            $challenge = json_decode($this->client->getResponse()->getContent(), true)['challenge'];
+            $values = $base;
+            if ($failure === 'payload') {
+                $values['new_email'] = 'substituido@example.com';
+            } else {
+                $session = $this->client->getRequest()->getSession();
+                $grant = $session->get('account_step_up_pending');
+                $grant['expires'] = time() - 1;
+                $session->set('account_step_up_pending', $grant);
+                $session->save();
+            }
+            $this->client->request('POST', '/conta/autenticar', $values + ['_reauth_stage' => 'otp', '_reauth_challenge' => $challenge, 'otp' => $codes[3]]);
+            self::assertResponseStatusCodeSame(401);
+            self::assertTrue(json_decode($this->client->getResponse()->getContent(), true)['restart']);
+            self::assertNull($this->client->getRequest()->getSession()->get('account_step_up_pending'));
+        }
+        self::assertTrue(static::getContainer()->get(MfaService::class)->verify($u['id'], $codes[3]));
+    }
+    public function testPasswordOnlyProofFinishesWithoutAnOtpStep(): void
+    {
+        $this->user();
+        $this->login();
+        $crawler = $this->client->request('GET', '/conta/perfil/email');
+        $csrf = $crawler->filter('form[action="/conta/email"] input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/conta/autenticar', ['_csrf_token' => $csrf, '_reauth_action' => '/conta/exclusao', '_reauth_stage' => 'password', 'current_password' => self::PASSWORD]);
+        self::assertResponseIsSuccessful();
+        $result = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertArrayHasKey('ticket', $result);
+        self::assertArrayNotHasKey('challenge', $result);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM privacy_requests'));
+    }
     public function testActionProofIsBoundToPayloadActionAndSingleUse(): void
     {
         $u = $this->user();
