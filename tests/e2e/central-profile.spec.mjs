@@ -69,10 +69,23 @@ test('sessão revogada, token revogado, vínculo expirado e cliente desabilitado
 test('recursos privados não aceitam cookies de portal, Origin, navegador ou token em parâmetros',async({page})=>{
  const tokens=await issue(page);for(const path of ['profile','avatar']){expect((await page.request.get(endpoint+path)).status()).toBe(401);for(const headers of [{...auth(tokens.access_token),Origin:'https://mutum.goootech.net'},{...auth(tokens.access_token),'Sec-Fetch-Mode':'cors'}])expect((await page.request.get(endpoint+path,{headers})).status()).toBe(400);expect((await page.request.post(endpoint+path,{headers:auth(tokens.access_token)})).status()).toBe(400);}
 });
-test('Gerenciar empresas segue o mesmo endereço fixo no desktop e no celular com foco visível',async({page})=>{
+test('Gerenciar empresas segue o mesmo endereço fixo no desktop e no drawer com foco visível',async({page})=>{
  await page.goto(base+'/entrar');await login(page);await page.goto(base+'/conta');
- for(const width of [1440,390,320]){await page.setViewportSize({width,height:900});const selector=width>800?'.account-nav a[href="https://mutum.goootech.net/entrar"]':'.account-product-mobile';const link=page.locator(selector);await expect(link).toBeVisible();await link.focus();await expect(link).toBeFocused();expect(await link.evaluate(n=>getComputedStyle(n).outlineStyle)).not.toBe('none');expect(await link.getAttribute('href')).toBe('https://mutum.goootech.net/entrar');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'var/e2e-results/central-navigation-'+width+'.png',fullPage:true});}
- await page.route('https://mutum.goootech.net/entrar',r=>r.fulfill({status:200,body:'Entrada do produto'}));await page.locator('.account-product-mobile').click();await expect(page).toHaveURL('https://mutum.goootech.net/entrar');
+ for(const width of [1440,390,320]){
+  await page.setViewportSize({width,height:900});
+  if(width<=800)await page.getByRole('button',{name:'Abrir navegação',exact:true}).click();
+  const link=page.locator((width>800?'.account-nav':'.account-drawer-nav')+' a[href="https://mutum.goootech.net/entrar"]');
+  await expect(link).toBeVisible();await link.focus();await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');await expect(link).toBeFocused();
+  expect(await link.evaluate(n=>getComputedStyle(n).outlineStyle)).not.toBe('none');
+  expect(await link.getAttribute('href')).toBe('https://mutum.goootech.net/entrar');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:'var/e2e-results/central-navigation-'+width+'.png',fullPage:true});
+  if(width<=800)await page.keyboard.press('Escape');
+ }
+ await page.route('https://mutum.goootech.net/entrar',r=>r.fulfill({status:200,body:'Entrada do produto'}));
+ await page.getByRole('button',{name:'Abrir navegação',exact:true}).click();
+ await page.locator('.account-drawer-nav a[href="https://mutum.goootech.net/entrar"]').click();
+ await expect(page).toHaveURL('https://mutum.goootech.net/entrar');
 });
 
 test('escopos de CPF e foto são independentes e consentimento explícito continua obrigatório quando solicitado',async({page})=>{

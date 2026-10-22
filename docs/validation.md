@@ -338,3 +338,31 @@ correções de estilo, assets reconstruídos, diff e scanner de segredos aprovad
 Prévias desktop clara e mobile escura conferidas. Não houve acesso ao banco de
 produção nem teste direto na instalação real do Mutum: homologar Gerenciar
 empresas no servidor antes do merge.
+
+## Responsividade e navegação móvel · 0.1.35
+
+Antes da implementação, um cenário diagnóstico mediu o documento e componentes
+em 11 larguras. A sidebar transbordava internamente: 227/200 px em 801–1120 e
+241/224 px em 1280/1440. Após a correção, nenhuma sidebar dessas larguras teve
+`scrollWidth > clientWidth`; não foi necessário ocultar overflow no documento.
+O diagnóstico temporário foi removido; medições e causa estão documentadas em
+`docs/responsive-navigation.md`.
+
+Dez cenários permanentes em `account-responsive.spec.mjs`: as seis seções da conta
+em 15 dimensões e dois temas; editores e textos longos; drawer com foco inicial,
+contenção por Tab/Shift+Tab, fundo inerte, ESC/clique externo, retorno do foco,
+resize 800→801, avatar, tema e movimento reduzido; toque e SSO real para RP
+sintético; navegação agrupada sem JS. Cenários anteriores da integração privada
+foram adaptados para abrir o drawer, mantendo validação do href fixo e foco por
+teclado. Não há produção envolvida. O teste de zoom combina reflow equivalente
+640×400 e escala CSS 200%; não controla a interface de zoom do próprio Chrome.
+
+Validação local aprovada: **97 PHPUnit / 1.024 asserções**, **9 testes Node**,
+**63 cenários Chromium** (44 + 19), total **169 testes**, sem falhas, ignorados ou
+instáveis. Após limitar o dropdown pela largura útil do cabeçalho, o cenário de
+editores foi ampliado e repetido com Chromium exibindo barras de rolagem clássicas;
+também passou. Container e **32 Twig** válidos; 90 arquivos PHP sem correções de
+estilo; assets reconstruídos, diff e scanner de segredos aprovados. PHP 8.3.6,
+Node 22.23.4 e SQLite descartável. Prévias desktop, mobile e drawer claro/escuro
+conferidas. Provedor OIDC real e RP local em outro host no sandbox; sem teste
+contra bancos ou contas de produção nem acesso direto ao Mutum instalado.

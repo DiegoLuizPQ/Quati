@@ -1,13 +1,12 @@
 {% extends 'base.html.twig' %}
 {% import '_icons.html.twig' as icons %}
 {% set sections = {'inicio': ['Início','home'], 'perfil': ['Dados pessoais','user'], 'seguranca': ['Segurança','shield'], 'dispositivos': ['Dispositivos','devices'], 'atividade': ['Atividade','clock'], 'privacidade': ['Privacidade','lock']} %}
-{% set navigation = {'inicio': sections.inicio} %}
-{% set activeNavigation = section %}
 {% set editTitle = editField == 'nome' ? 'Nome de exibição' : (editField == 'cancelar-email' ? 'Cancelar troca de e-mail?' : 'E-mail') %}
 {% block title %}{{ editField ? editTitle : sections[section][0] }} · Quati{% endblock %}
 {% block page_class %}account-page{% endblock %}
 {% block header %}
 <header class="topbar account-topbar">
+<button class="account-menu-toggle" type="button" data-account-nav-open aria-haspopup="dialog" aria-label="Abrir navegação" aria-controls="account-navigation" aria-expanded="false" hidden>{{ icons.icon('menu') }}</button>
 <a class="brand" href="/conta" aria-label="Goootech, início">{% include '_brand.html.twig' %}</a>
 <div class="account-header-actions"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro">◐ <span>Tema</span></button>
 <details class="account-menu" data-account-menu><summary class="account-avatar small-avatar" aria-label="Abrir menu da conta" aria-controls="account-menu-options">{% if hasAvatar %}<img src="/conta/foto" alt="" width="64" height="64">{% else %}{{ (app.user.name ?: app.user.email)|first|upper }}{% endif %}</summary><nav id="account-menu-options" class="account-menu-options" aria-label="Menu da conta"><div class="account-menu-profile"><div class="account-avatar menu-avatar">{% if hasAvatar %}<img src="/conta/foto" alt="Foto da conta Goootech" width="76" height="76">{% else %}{{ icons.icon('user') }}{% endif %}</div><div class="account-menu-identity"><strong>{{ app.user.name ?: 'Sua conta' }}</strong><span class="account-menu-email">{{ app.user.email }}</span>{% if maskedCpf and maskedCpf != 'Não informado' %}<span class="account-menu-cpf">CPF {{ maskedCpf }}</span>{% endif %}</div></div><a href="/conta?secao=perfil"{% if section != 'inicio' %} aria-current="location"{% endif %}>{{ icons.icon('user') }}<span>Dados pessoais</span></a><form method="post" action="/sair"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button type="submit">{{ icons.icon('logout') }}<span>Sair</span></button></form></nav></details></div>
@@ -15,15 +14,15 @@
 {% endblock %}
 {% block body %}
 {% include '_reauth-dialog.html.twig' %}
+<dialog id="account-navigation" class="account-drawer" data-account-drawer aria-labelledby="account-navigation-title"><div class="account-drawer-heading"><h2 id="account-navigation-title">Menu</h2><button class="account-drawer-close" type="button" data-account-nav-close aria-label="Fechar navegação" autofocus>{{ icons.icon('close') }}</button></div><nav class="account-drawer-nav" aria-label="Navegação do celular">{% include '_account-navigation.html.twig' %}</nav></dialog>
 {% if pendingEmailChange %}<dialog class="reauth-dialog cancel-email-dialog" data-email-cancel-dialog aria-labelledby="cancel-email-title"><div class="reauth-heading"><span class="reauth-emblem" aria-hidden="true">{{ icons.icon('email') }}</span><button type="button" class="reauth-close" data-email-cancel-close aria-label="Fechar confirmação de cancelamento">{{ icons.icon('close') }}</button></div><h2 id="cancel-email-title">Cancelar troca de e-mail?</h2>{% include '_cancel-email-form.html.twig' %}</dialog>{% endif %}
 <div class="account-shell">
 <aside class="account-sidebar">
-<nav class="account-nav" aria-label="Minha conta">{% for key,item in navigation %}<a href="{{ key == 'inicio' ? '/conta' : '/conta?secao=' ~ key }}" class="{{ activeNavigation == key ? 'selected' : '' }}"{% if activeNavigation == key %} aria-current="{{ section == key ? 'page' : 'location' }}"{% endif %}>{{ icons.icon(item[1]) }}<span>{{ item[0] }}</span></a>{% endfor %}<a href="https://mutum.goootech.net/entrar">{{ icons.icon('organization') }}<span>Gerenciar empresas</span></a></nav>
+<nav class="account-nav" aria-label="Minha conta">{% include '_account-navigation.html.twig' %}</nav>
 <div class="account-sidebar-footer"><a href="/privacidade">Política de privacidade</a><span>© {{ 'now'|date('Y') }} Goootech</span></div>
 </aside>
 <div class="account-content">
-<a class="account-product-mobile" href="https://mutum.goootech.net/entrar">{{ icons.icon('organization') }}<span>Gerenciar empresas</span></a>
-{% if section != 'inicio' %}<a class="account-mobile-home" href="/conta">{{ icons.icon('home') }}Início</a>{% endif %}
+<noscript><nav class="account-noscript-nav" aria-label="Navegação do celular">{% include '_account-navigation.html.twig' %}</nav></noscript>
 {% if pendingEmailChange and editField != 'cancelar-email' %}
 <section class="pending-email-alert" role="alert" aria-labelledby="pending-email-title"><span class="pending-email-icon" aria-hidden="true">!</span><div><h2 id="pending-email-title">{{ pendingEmailChange.expired ? 'A confirmação de e-mail expirou' : 'Confirme seu novo e-mail' }}</h2>{% if pendingEmailChange.expired %}<p>Solicite outro link para <strong>{{ pendingEmailChange.email }}</strong>. Seu e-mail de acesso não mudou.</p>{% else %}<p>Abra o link enviado para <strong>{{ pendingEmailChange.email }}</strong>. Até confirmar, seu e-mail de acesso não muda.</p>{% endif %}</div><div class="pending-email-actions"><a href="/conta/perfil/email">Revisar e-mail</a><a href="/conta/email/cancelar" data-email-cancel-open>Cancelar troca</a></div></section>
 {% endif %}

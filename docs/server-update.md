@@ -237,3 +237,22 @@ Assets compilados e versão estão no Git. Após cache clear/warmup, Node 22,
 `npm ci --no-audit --no-fund` e Chromium disponível, use `npm run validate`.
 Consulte [saída dos testes](testing-output.md) para logs privados e lotes.
 Não efetuar merge na main antes da homologação visual e SSO no servidor.
+
+### 0.1.35 — sidebar e navegação móvel
+
+Branch `fix/quati-responsividade-navegacao-mobile`, baseada na main 0.1.34.
+Somente frontend, versão e testes/documentação; não reinstalar/reconfigurar OIDC,
+executar migrações ou alterar .env/chaves para esta entrega. Nada muda no 1Password.
+Use Node 22 em `/home/goootech/.local/share/quati-tools/node-v22.23.3/bin` e PHP 8.3
+nos processos do harness. Após cache de produção, `npm run validate` inclui os dez
+cenários de responsividade no lote A e preserva logs privados e saída resumida.
+
+Clones feitos com `--single-branch` precisam de fetch com refspec explícito:
+`refs/heads/<branch>:refs/remotes/origin/<branch>`. Para criar a branch local sem
+alterar a configuração limitada de rastreamento, usar `git switch --no-track -c
+<branch> refs/remotes/origin/<branch>` e depois merge explícito `--ff-only`.
+Conferir SHA remoto antes de selecionar e SHA local depois do fast-forward.
+
+Ver [navegação responsiva](responsive-navigation.md) para causa medida, componente,
+breakpoints e limites dos testes de zoom. Não fazer merge na main antes da
+homologação no computador e celular.

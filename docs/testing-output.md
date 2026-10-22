@@ -2,7 +2,7 @@
 
 `npm run validate` executa, em sequência, os comandos reais de lint/container/Twig,
 PHPUnit, nove testes Node de isolamento/apresentação e dois lotes Chromium.
-Lote A: conta, marca, perfil privado, e-mail, OIDC, SSO e transição.
+Lote A: conta, responsividade, marca, perfil privado, e-mail, OIDC, SSO e transição.
 Lote B: portal. Nenhum cenário foi removido ou passou a ignorar falhas.
 
 O terminal informa versões, etapa, contagens e status final. Uma falha interrompe
