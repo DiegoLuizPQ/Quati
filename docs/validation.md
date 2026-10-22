@@ -272,3 +272,11 @@ Validação final local: **72 testes PHPUnit e 810 asserções**, container e **
 - Navegador real: 24 cenários completos aprovados em cópia isolada, incluindo CPF de conta antiga em celular, foco, erro, bloqueio de atalho e máscara.
 - Isolamento: 5 testes aprovados. Container, 31 Twig, PHP CS Fixer, build, diff e scanner de segredos validados.
 - SQL de migração renderizado também para MySQL: duas colunas nulas e um índice UNIQUE; não executado em MySQL/MariaDB real neste ambiente. Executar migração e PHPUnit no servidor antes da validação funcional. CPF local não comprova titularidade ou situação cadastral.
+
+## Retorno OIDC ao Mutum · 0.1.30
+
+- PHPUnit: 85 testes, 930 asserções; inclui rollback quando a recuperação nativa falha, consumo único, dois consumidores em processos/conexões independentes, expiração, CSP limitada ao cliente registrado e ausência de segredos nos diagnósticos.
+- Navegador: 28 cenários completos aprovados, preservando login convencional, MFA, perfil e CPF.
+- Provedor SimpleSAMLphp real com `APP_ENV=prod`: 8 cenários aprovados em cópia privada. Discovery/JWKS, Code+PKCE, consentimento, cliente confidencial com callback em outro host, assinatura/audience/nonce, userinfo, sessão OP ausente/restaurada, CSRF, expiração, revogação e replay. Diagnóstico CLI validado sem criar sessão e sem imprimir o segredo sintético.
+- Isolamento: 5 testes aprovados. Container, 31 templates Twig, PHP CS Fixer e scanner de segredos aprovados.
+- PHP local 8.3.6 e SQLite. SQL e concorrência desta entrega não foram executados em MySQL/MariaDB real neste ambiente. Servidor e cliente Mutum reais ainda exigem validação operacional. O bloqueio CSP entre hosts foi reproduzido; a causa específica do 400 anterior depende dos novos eventos por etapa e não foi atribuída a uma revogação posterior.

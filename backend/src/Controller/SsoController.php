@@ -40,6 +40,7 @@ final class SsoController extends AbstractController
                 throw new HttpException(403, 'Atualize a página e tente novamente.');
             }
             $ticket = $this->bridge->approve($request, $browser, $this->getUser()->getUserIdentifier(), (string)$r->getSession()->get('quati_verifier', ''));
+            $r->attributes->set('_quati_oidc_form_origin', $client['origin']);
             return $this->render('sso/resume.html.twig', ['request' => $request,'ticket' => $ticket]);
         }
         return $this->render('sso/authorize.html.twig', ['request' => $request, 'client' => $client]);

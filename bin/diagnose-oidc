@@ -1,0 +1,56 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+$root = dirname(__DIR__);
+try {
+    require $root.'/oidc/vendor/autoload.php';
+    require $root.'/config/environment.php';
+    putenv('SIMPLESAMLPHP_CONFIG_DIR='.$root.'/oidc/config');
+    $config = SimpleSAML\Configuration::getInstance();
+    $out = ['mode' => 'read_only', 'sapi' => PHP_SAPI, 'php' => PHP_VERSION, 'app_env' => $_SERVER['APP_ENV'] ?? '', 'sso_enabled' => ($_SERVER['SSO_ENABLED'] ?? '') === '1', 'configuration' => []];
+    foreach (['store.type','baseurlpath','session.cookie.name','session.cookie.secure','session.cookie.path','session.cookie.domain','session.cookie.samesite','session.duration','session.state.timeout','session.phpsession.cookiename','session.phpsession.savepath','session.phpsession.httponly'] as $key) {
+        $out['configuration'][$key] = $config->getOptionalValue($key, '(default)');
+    }
+    $installed = json_decode(file_get_contents($root.'/oidc/vendor/composer/installed.json'), true);
+    foreach ($installed['packages'] as $p) {
+        if (in_array($p['name'], ['simplesamlphp/simplesamlphp', 'simplesamlphp/simplesamlphp-module-oidc'], true)) {
+            $out['packages'][$p['name']] = $p['version'];
+        }
+    }
+    foreach (['src/Auth/Source/Portal.php', 'src/Controller/Resume.php', 'bootstrap.php'] as $relative) {
+        $runtime = $root.'/oidc/vendor/simplesamlphp/simplesamlphp/modules/quati/'.$relative;
+        $out['runtime_matches_repository'][$relative] = is_file($runtime) && hash_file('sha256', $runtime) === hash_file('sha256', $root.'/oidc/modules/quati/'.$relative);
+    }
+    $directory = $root.'/oidc/var/sessions';
+    $out['sessions_directory'] = ['exists' => is_dir($directory), 'readable' => is_readable($directory), 'writable' => is_writable($directory), 'mode' => is_dir($directory) ? decoct(fileperms($directory) & 0777) : null];
+    $out['cli_php_settings'] = array_intersect_key(ini_get_all(null, false), array_flip(['session.save_handler', 'session.serialize_handler','session.auto_start','session.use_strict_mode','session.cookie_secure','session.cookie_samesite']));
+    $db = App\Service\DatabaseFactory::connect($_SERVER['DATABASE_URL'] ?? '');
+    $out['recent_handoffs'] = $db->fetchAllAssociative('SELECT CASE WHEN h.approved_at IS NULL THEN 0 ELSE 1 END AS approved, CASE WHEN h.consumed_at IS NULL THEN 0 ELSE 1 END AS consumed, CASE WHEN h.expires_at > ? THEN 0 ELSE 1 END AS expired, CASE WHEN s.id IS NULL THEN 0 ELSE 1 END AS session_found, CASE WHEN s.revoked_at IS NULL THEN 0 ELSE 1 END AS session_currently_revoked FROM sso_handoffs h LEFT JOIN auth_sessions s ON s.verifier = h.session_verifier AND s.user_id = h.user_id ORDER BY h.created_at DESC LIMIT 5', [time()]);
+    $out['note'] = 'CLI não comprova configuração do PHP-FPM, recebimento de cookies nem recuperação do estado no navegador. Revogação atual não comprova a causa de falhas anteriores.';
+    if (in_array('--events', $argv, true)) {
+        $records = [];
+        $files = glob($root.'/var/private/security/security-*.jsonl');
+        sort($files);
+        foreach (array_slice($files, -2) as $file) {
+            $stream = fopen($file, 'rb');
+            if ($stream === false) { continue; }
+            // Keep output and memory bounded. Never echo unrelated security events or raw log lines.
+            while (($line = fgets($stream)) !== false) {
+                $record = json_decode($line, true);
+                $event = $record['event'] ?? [];
+                if (($event['action'] ?? '') === 'oidc.bridge') {
+                    $records[] = array_intersect_key($event, array_flip(['at', 'reference', 'stage', 'outcome', 'error_class', 'error_file', 'error_line', 'bridge_cookie_present', 'op_cookie_present', 'op_php_cookie_present', 'state_present', 'headers_sent']));
+                    if (count($records) > 20) { array_shift($records); }
+                }
+            }
+            fclose($stream);
+        }
+        $out['recent_events'] = $records;
+    }
+    echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
+} catch (Throwable $e) {
+    echo json_encode(['mode' => 'read_only', 'error_class' => get_class($e)], JSON_THROW_ON_ERROR), "\n";
+    exit(1);
+}

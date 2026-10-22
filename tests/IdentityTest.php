@@ -1217,4 +1217,122 @@ final class IdentityTest extends WebTestCase
         self::assertResponseRedirects('/conta');
     }
 
+    public function testOidcStateRestoreFailureRollsBackClaimAndAllowsOneValidRetry(): void
+    {
+        $user = $this->user();
+        $this->login();
+        $this->client->followRedirect();
+        $session = $this->client->getRequest()->getSession();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $request = $bridge->begin('synthetic-state', $browser);
+        $ticket = $bridge->approve($request, $browser, $user['id'], $session->get('quati_verifier'));
+        try {
+            $bridge->complete($request, $ticket, $browser, function () { throw new \UnexpectedValueException('sensitive-message-must-not-be-logged'); });
+            self::fail('State restoration should fail.');
+        } catch (\UnexpectedValueException) {
+            self::assertNull($this->db->fetchOne('SELECT consumed_at FROM sso_handoffs'));
+            self::assertFalse($this->db->isTransactionActive());
+        }
+        $result = $bridge->complete($request, $ticket, $browser, fn ($state) => ['restored' => $state]);
+        self::assertSame(['restored' => 'synthetic-state'], $result['restoredState']);
+        self::assertNotNull($this->db->fetchOne('SELECT consumed_at FROM sso_handoffs'));
+        $this->expectException(\InvalidArgumentException::class);
+        $bridge->complete($request, $ticket, $browser);
+    }
+    public function testOidcTicketCannotBeReenteredDuringNativeRestorationAndExpiredTicketsFail(): void
+    {
+        $user = $this->user();
+        $this->login();
+        $this->client->followRedirect();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $request = $bridge->begin('synthetic-state', $browser);
+        $ticket = $bridge->approve($request, $browser, $user['id'], $this->client->getRequest()->getSession()->get('quati_verifier'));
+        $calls = 0;
+        $result = $bridge->complete($request, $ticket, $browser, function () use ($bridge, $request, $ticket, $browser, &$calls) {
+            ++$calls;
+            try {
+                $bridge->complete($request, $ticket, $browser, function () use (&$calls) { ++$calls; });
+                self::fail('Ticket reentered.');
+            } catch (\InvalidArgumentException) {
+                self::assertSame(1, $calls);
+            }
+            return ['native' => true];
+        });
+        self::assertSame(['native' => true], $result['restoredState']);
+        $request = $bridge->begin('other-state', $browser);
+        $ticket = $bridge->approve($request, $browser, $user['id'], $this->client->getRequest()->getSession()->get('quati_verifier'));
+        $this->db->executeStatement('UPDATE sso_handoffs SET expires_at = ?', [time() - 1]);
+        $this->expectException(\InvalidArgumentException::class);
+        $bridge->complete($request, $ticket, $browser, function () { self::fail('Expired ticket reached state restoration.'); });
+    }
+    public function testSsoReturnCspIsScopedToVerifiedClientOriginOnly(): void
+    {
+        $this->user();
+        $this->login();
+        $this->client->followRedirect();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $client = \App\Service\OidcConsent::describe('mutum-test', 'Mutum', ['https://mutum.example.test/callback'], 'https://mutum.example.test/callback', 'openid');
+        $request = $bridge->begin('state', $browser, $client);
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('__Host-quati_bridge', $browser, null, '/', 'auth.quati.test', true, true));
+        $this->client->request('GET', '/sso/autorizar?request='.$request.'&origin=https://attacker.example');
+        self::assertStringContainsString("form-action 'self';", $this->client->getResponse()->headers->get('Content-Security-Policy'));
+        $this->client->submitForm('Continuar com esta conta', ['request' => $request]);
+        self::assertStringContainsString("form-action 'self' https://mutum.example.test;", $this->client->getResponse()->headers->get('Content-Security-Policy'));
+        self::assertStringNotContainsString('attacker.example', $this->client->getResponse()->headers->get('Content-Security-Policy'));
+        $this->client->request('GET', '/conta');
+        self::assertStringContainsString("form-action 'self';", $this->client->getResponse()->headers->get('Content-Security-Policy'));
+    }
+
+    public function testConcurrentOidcConsumersHaveOnlyOneWinner(): void
+    {
+        $user = $this->user();
+        $this->login();
+        $this->client->followRedirect();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $request = $bridge->begin('synthetic-concurrent-state', $browser);
+        $ticket = $bridge->approve($request, $browser, $user['id'], $this->client->getRequest()->getSession()->get('quati_verifier'));
+        $worker = 'require '.var_export(dirname(__DIR__).'/vendor/autoload.php', true).';'.<<<'WORKER'
+$data = json_decode(fgets(STDIN), true, 32, JSON_THROW_ON_ERROR);
+$db = \Doctrine\DBAL\DriverManager::getConnection($data['connection']);
+if ($db->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\SQLitePlatform) { $db->executeStatement('PRAGMA busy_timeout = 5000'); }
+$crypto = new \App\Service\Crypto(json_decode(getenv('DATA_KEYS'), true), 'v1', json_decode(getenv('MFA_KEYS'), true), 'v1', getenv('EMAIL_INDEX_KEY'));
+$bridge = new \App\Service\OidcBridge($db, $crypto, true);
+echo "ready\n"; fflush(STDOUT); fgets(STDIN);
+try {
+    $bridge->complete($data['request'], $data['ticket'], $data['browser'], function () { usleep(50000); return ['native' => true]; });
+    echo 'accepted';
+} catch (\Throwable $e) { echo 'rejected'; }
+WORKER;
+        $workers = [];
+        try {
+            for ($i = 0; $i < 2; ++$i) {
+                $process = proc_open([PHP_BINARY, '-c', php_ini_loaded_file(), '-r', $worker], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+                self::assertIsResource($process);
+                fwrite($pipes[0], json_encode(['connection' => $this->db->getParams(), 'request' => $request, 'ticket' => $ticket, 'browser' => $browser], JSON_THROW_ON_ERROR)."\n");
+                self::assertSame("ready\n", fgets($pipes[1]));
+                $workers[] = [$process, $pipes];
+            }
+            foreach ($workers as [$process, $pipes]) { fwrite($pipes[0], "start\n"); fclose($pipes[0]); }
+            $answers = [];
+            foreach ($workers as [$process, $pipes]) {
+                $answers[] = stream_get_contents($pipes[1]);
+                $errors = stream_get_contents($pipes[2]);
+                fclose($pipes[1]); fclose($pipes[2]);
+                self::assertSame(0, proc_close($process), $errors);
+            }
+            sort($answers);
+            self::assertSame(['accepted', 'rejected'], $answers);
+            self::assertNotNull($this->db->fetchOne('SELECT consumed_at FROM sso_handoffs'));
+        } finally {
+            foreach ($workers as [$process, $pipes]) {
+                foreach ($pipes as $pipe) { if (is_resource($pipe)) { fclose($pipe); } }
+                if (is_resource($process)) { proc_terminate($process); proc_close($process); }
+            }
+        }
+    }
+
 }

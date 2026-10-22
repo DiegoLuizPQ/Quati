@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require __DIR__.'/require-e2e.php';
 // Used only by the local HTTPS test harness. Never route public production traffic here.
-if (PHP_SAPI !== 'cli-server' || getenv('APP_ENV') !== 'dev' || getenv('APP_ORIGIN') !== 'https://localhost:18443') {
+if (PHP_SAPI !== 'cli-server' || !in_array(getenv('APP_ENV'), ['dev', 'prod'], true) || getenv('APP_ORIGIN') !== 'https://localhost:18443') {
     http_response_code(404);
     exit;
 }
@@ -18,7 +18,7 @@ if ($file && str_starts_with($file, $public.'/') && is_file($file) && preg_match
     readfile($file);
     exit;
 }
-if (in_array($path, ['/rp/callback','/rp-two/callback'], true)) {
+if (in_array($path, ['/rp/callback','/rp-two/callback','/rp-external/callback'], true)) {
     header('Content-Type: text/plain');
     echo 'Callback de teste';
     exit;

@@ -199,3 +199,9 @@ fi
 ```
 
 Não reverter a migração em produção: o `down` elimina os CPFs coletados. Executar cache, lint e PHPUnit depois. Verificar login da conta antiga → CPF, F5/atalhos bloqueados antes de concluir, CPF inválido, CPF em uso, retorno ao perfil mascarado e cadastro novo em quatro etapas. Sem alteração do mínimo de oito caracteres de senha. O servidor continua apenas recebendo o Git.
+
+## Retorno SSO ao Mutum · 0.1.30
+
+Branch `fix/quati-oidc-retorno-mutum`, derivada da main 0.1.29. Sem migração nova, dependências novas, alteração de chaves ou configuração de sessão. Após fast-forward, executar `php8.3 bin/install-oidc` para copiar o adaptador atualizado, cache Symfony, lint e PHPUnit. Não executar instalador de banco OIDC, gerador de chaves ou limpeza de sessões OP.
+
+`php8.3 bin/diagnose-oidc --events` é somente leitura e exibe configuração efetiva CLI, versões, correspondência fonte/runtime e eventos OIDC seguros. O diagnóstico não equivale à configuração efetiva FPM. Iniciar uma transação nova no Mutum e validar a chegada a `/app`; tickets anteriores consumidos não podem ser reutilizados. Detalhes e limites da causa identificada: [retorno OIDC](security/oidc-mutum-return.md).

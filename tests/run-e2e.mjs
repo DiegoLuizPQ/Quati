@@ -15,8 +15,8 @@ export async function runIsolatedSuite(source, args = [], stdio = 'inherit') {
   try {
     console.log('Suíte E2E em cópia temporária privada.');
     status = await new Promise((resolve, reject) => {
-      runner = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args], {
-        cwd: sandbox.root, env: isolatedEnvironment(sandbox), stdio
+      runner = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args.filter(arg => arg !== '--quati-prod')], {
+        cwd: sandbox.root, env: {...isolatedEnvironment(sandbox), QUATI_E2E_APP_ENV: args.includes('--quati-prod') ? 'prod' : 'dev'}, stdio
       });
       runner.once('error', reject);
       runner.once('close', code => resolve(code ?? 1));

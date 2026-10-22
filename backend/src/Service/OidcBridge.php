@@ -67,7 +67,7 @@ final class OidcBridge
         }
         return $data['client'] ?? null;
     }
-    public function complete(string $request, string $ticket, string $browser): array
+    public function complete(string $request, string $ticket, string $browser, ?callable $restoreState = null): array
     {
         $this->gate();
         foreach ([$request,$ticket,$browser] as $v) {
@@ -75,13 +75,16 @@ final class OidcBridge
                 throw new \InvalidArgumentException('Transação inválida.');
             }
         }
-        return $this->db->transactional(function () use ($request, $ticket, $browser) {
+        return $this->db->transactional(function () use ($request, $ticket, $browser, $restoreState) {
             $r = $this->db->fetchAssociative('SELECT h.*, u.email_cipher, u.name_cipher FROM sso_handoffs h JOIN users u ON u.id = h.user_id AND u.security_version = h.user_version JOIN auth_sessions s ON s.verifier = h.session_verifier AND s.user_id = h.user_id WHERE h.request_verifier = ? AND h.browser_verifier = ? AND h.ticket_verifier = ? AND h.consumed_at IS NULL AND h.approved_at IS NOT NULL AND h.expires_at > ? AND u.status = ? AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?', [hash('sha256', $request),hash('sha256', $browser),hash('sha256', $ticket),time(),'active',time(),time() - 1800]);
-            if (!$r || $this->db->executeStatement('UPDATE sso_handoffs SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND expires_at > ?', [time(),$r['id'],time()]) !== 1) {
+            if (!$r || $this->db->executeStatement('UPDATE sso_handoffs SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users u JOIN auth_sessions s ON s.user_id = u.id WHERE u.id = sso_handoffs.user_id AND u.security_version = sso_handoffs.user_version AND u.status = \'active\' AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND s.verifier = sso_handoffs.session_verifier AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?)', [time(),$r['id'],time(),time(),time() - 1800]) !== 1) {
                 throw new \InvalidArgumentException('Transação inválida ou expirada.');
             }
             $data = json_decode($this->crypto->decrypt($r['state_cipher'], 'sso-state:'.$r['id']), true, 16, JSON_THROW_ON_ERROR);
-            return ['authnInstant' => (int)$this->db->fetchOne('SELECT created_at FROM auth_sessions WHERE verifier = ?', [$r['session_verifier']]),'state' => $data['state'],'attributes' => ['uid' => [$r['user_id']],'quatiEmailVerified' => [true],'quatiSessionVerifier' => [$r['session_verifier']],'quatiUserVersion' => [(int)$r['user_version']]]];
+            // Restore and validate the native state before committing the one-use claim.
+            // A failed restoration rolls back consumed_at; completeAuth must run after this transaction.
+            $restored = $restoreState !== null ? $restoreState($data['state']) : null;
+            return ['restoredState' => $restored, 'authnInstant' => (int)$this->db->fetchOne('SELECT created_at FROM auth_sessions WHERE verifier = ?', [$r['session_verifier']]),'state' => $data['state'],'attributes' => ['uid' => [$r['user_id']],'quatiEmailVerified' => [true],'quatiSessionVerifier' => [$r['session_verifier']],'quatiUserVersion' => [(int)$r['user_version']]]];
         });
     }
     private function token(string $s): bool

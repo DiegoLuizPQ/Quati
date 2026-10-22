@@ -71,7 +71,12 @@ final class SecuritySubscriber implements EventSubscriberInterface
     public function headers(ResponseEvent $e): void
     {
         $h = $e->getResponse()->headers;
-        $h->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'");
+        $formOrigin = $e->getRequest()->attributes->get('_quati_oidc_form_origin');
+        $formAction = "'self'";
+        if ($e->getRequest()->getPathInfo() === '/sso/autorizar' && $e->getRequest()->isMethod('POST') && is_string($formOrigin) && preg_match('~^https://(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]{1,5})?$~D', $formOrigin)) {
+            $formAction .= ' '.$formOrigin;
+        }
+        $h->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action {$formAction}; base-uri 'none'; frame-ancestors 'none'; object-src 'none'");
         $h->set('Strict-Transport-Security', 'max-age=31536000');
         $h->set('X-Content-Type-Options', 'nosniff');
         $h->set('X-Frame-Options', 'DENY');

@@ -16,4 +16,12 @@ if ($get('SSO_ENABLED') !== '1') {
 }
 $crypto = new Crypto(json_decode($get('DATA_KEYS'), true, 8, JSON_THROW_ON_ERROR), $get('DATA_ACTIVE_KEY'), json_decode($get('MFA_KEYS'), true, 8, JSON_THROW_ON_ERROR), $get('MFA_ACTIVE_KEY'), $get('EMAIL_INDEX_KEY'));
 $db = DatabaseFactory::connect($get('DATABASE_URL'));
-return ['bridge' => new OidcBridge($db, $crypto, true),'db' => $db,'origin' => rtrim($get('APP_ORIGIN'), '/')];
+$operationalLogger = new class () extends \Psr\Log\AbstractLogger {
+    public function log($level, string|\Stringable $message, array $context = []): void
+    {
+        // The journal itself logs only fixed operational failures through this fallback.
+        error_log('quati.oidc.diagnostic_unavailable');
+    }
+};
+$diagnostics = new \App\Service\OidcDiagnostics($crypto, new \App\Service\SecurityEvents($db, $crypto, $operationalLogger, $root.'/var/private/security'));
+return ['diagnostics' => $diagnostics, 'bridge' => new OidcBridge($db, $crypto, true),'db' => $db,'origin' => rtrim($get('APP_ORIGIN'), '/')];

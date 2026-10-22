@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 require __DIR__.'/require-e2e.php';
-if (getenv('APP_ENV') !== 'dev' || getenv('APP_ORIGIN') !== 'https://localhost:18443') {
+if (!in_array(getenv('APP_ENV'), ['dev', 'prod'], true) || getenv('APP_ORIGIN') !== 'https://localhost:18443') {
     fwrite(STDERR, "Fixtures limitadas ao harness local de teste.\n");
     exit(1);
 }
 require dirname(__DIR__).'/vendor/autoload.php';
-$kernel = new App\Kernel('dev', false);
+$kernel = new App\Kernel(getenv('APP_ENV'), false);
 $kernel->boot();
 $container = $kernel->getContainer();
 // Use kernel HTTP to populate services only through a test-only public service locator.

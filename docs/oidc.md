@@ -79,3 +79,15 @@ O teste local comprova que userinfo retorna 401 após revogação central. Não 
 ## Identificação na autorização (0.1.14)
 
 Quando o fluxo apresenta a tela Quati, ela mostra nome cadastrado, origem HTTPS do callback exato e dados dos escopos `openid`/`email`/`profile`. O adaptador obtém o cadastro pelo ClientRepository do OP e cifra essa descrição no handoff. Campos extras na URL ou no POST não escolhem nome/origem/permissões. Handoffs antigos em andamento devem ser reiniciados pelo produto após atualizar. O SSO existente com sessão OP válida não passa a exigir uma nova aprovação em cada acesso.
+
+## Retorno a produto em outro host · 0.1.30
+
+O formulário de retorno permite na CSP somente a origem do cliente registrado naquela transação. A restauração do estado nativo integra a transação do handoff antes do commit; falhas nessa restauração desfazem o consumo. `Source::completeAuth()` executa depois do commit, pois pode terminar PHP. Falha após esse ponto mantém o ticket consumido. Logs seguros e investigação: [retorno ao Mutum](security/oidc-mutum-return.md).
+
+E2E do provedor real, em cópia privada com ambiente Symfony de produção e credenciais sintéticas:
+
+```bash
+npm test -- --quati-prod tests/e2e/oidc.spec.mjs
+```
+
+A opção `--quati-prod` seleciona o ambiente **apenas da cópia isolada**; não usa sessões, chaves ou bancos da instalação real. Não confundir a execução desses testes com validação do cliente Mutum real.
