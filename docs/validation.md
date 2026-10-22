@@ -312,3 +312,29 @@ Validação final local: **72 testes PHPUnit e 810 asserções**, container e **
 - Provedor real em cópia isolada com APP_ENV=prod: 19 cenários aprovados (8 OIDC e 11 SSO oficial). Primeiro login → RP confidencial → /app; sessão ativa; logout local do produto; MFA; normal com perfil persistente privado e contexto anônimo; prompt=consent repetido; externo com nome/endereço semelhantes; callback fora da política e escopos proibidos; expiração/revogação; ausência/restauração de cookie OP; CSRF; ticket consumido/replay; AuthProcId repetido; JavaScript bloqueado com recuperação manual; prompt=none sem consentimento e sem sessão válida. O RP troca código usando Basic, valida ID token e userinfo e mantém sessão própria.
 - Isolamento: 5 testes aprovados. Container, 31 templates Twig, PHP CS Fixer, build local, diff e scanner de segredos validados.
 - Ambiente local: PHP 8.3.6/SQLite/Chromium. A política é sobrescrita apenas dentro da cópia privada do harness para o cliente sintético e callback local; .env, chaves, dados e perfis reais não são copiados. Não houve teste com o banco MySQL/MariaDB ou com a instalação real do Mutum neste ambiente: validar registro por SELECT antes de ativar e testar no servidor.
+
+## Transição SSO e saída dos testes · 0.1.34
+
+A saída resumida preserva comandos, critérios e códigos de saída. Quatro testes
+Node novos cobrem captura de logs, permissões 700/600, sucesso/falha do runner,
+contagem final e interrupção do validador sem imprimir detalhes privados. Os
+cinco testes de isolamento permanecem ativos.
+
+Três cenários Chromium novos cobrem loading central de 80 px, ausência inicial
+de botão, desktop/tablet/mobile (320/390/768/1440), temas, redução de movimento,
+recuperação após oito segundos, JavaScript bloqueado/desativado e retorno por
+POST. O cenário de navegação lenta cancela apenas o evento da aprovação no
+navegador sintético e usa o módulo real para bloqueio/temporização; depois retoma
+o POST real. Consentimento externo, MFA, expiração, revogação, CSRF, replay e
+integração privada continuam nas suítes existentes. Não se utiliza produção.
+
+Validação final local: **97 PHPUnit / 1.024 asserções**, **9 testes Node** e
+**53 cenários Chromium** (lotes 34 + 19), sem falhas, ignorados ou instáveis:
+**159 testes aprovados** no validador completo. Os três casos da transição também
+passaram separadamente após sincronizar a espera pela nova página no teste sem JS.
+PHP 8.3.6, Node 22.23.4, SQLite sintético, provedor SimpleSAMLphp real e RP local
+confidencial em outro host. Container e 31 Twig válidos, 90 arquivos PHP sem
+correções de estilo, assets reconstruídos, diff e scanner de segredos aprovados.
+Prévias desktop clara e mobile escura conferidas. Não houve acesso ao banco de
+produção nem teste direto na instalação real do Mutum: homologar Gerenciar
+empresas no servidor antes do merge.

@@ -1,10 +1,14 @@
 {% extends 'auth/layout.html.twig' %}
+{% block page_class %}auth-page sso-page{% endblock %}
 {% block title %}Conectando · Goootech{% endblock %}
 {% block form %}
-<div class="sso-progress" role="status"><span class="sso-spinner" aria-hidden="true"></span><h1>Conectando…</h1></div>
+<div class="sso-progress" role="status" aria-live="polite"><span class="sso-spinner" aria-hidden="true"></span><h1>Conectando…</h1></div>
 <form method="post" action="{{ approval ? '/sso/autorizar' : '/oidc/module.php/quati/resume' }}" data-sso-return>
 <input type="hidden" name="request" value="{{ request }}">
 {% if approval %}<input type="hidden" name="_automatic" value="1"><input type="hidden" name="_csrf_token" value="{{ csrf_token('sso') }}">{% else %}<input type="hidden" name="ticket" value="{{ ticket }}">{% endif %}
-<button class="button primary" type="submit">{{ approval ? 'Continuar com esta conta' : 'Voltar ao produto' }}</button>
+<div class="sso-recovery" data-sso-recovery>
+<p>Se não abrir automaticamente, continue manualmente.</p>
+<button class="button secondary" type="submit">Continuar</button>
+</div>
 </form>
 {% endblock %}

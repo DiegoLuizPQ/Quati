@@ -74,3 +74,19 @@ Contas anteriores permanecem com campos nulos até o próximo acesso. Senha e MF
 CPF armazenado em AEAD com contexto por usuário e unicidade por HMAC contextual com índice UNIQUE no banco, inclusive para concorrência. Nunca é gravado em logs, e-mails ou claims. Perfil mostra somente máscara; exportação autenticada inclui o valor do titular. Rotação de EMAIL_INDEX_KEY exige reconstruir também os índices CPF em procedimento controlado; não trocar a chave isoladamente.
 
 A validação local verifica formato e dígitos, não situação cadastral nem titularidade na Receita. Não há consulta externa, biometria ou prova documental nesta entrega; eventual disputa de CPF exige análise assistida, sem revelar a conta associada. Não liberar CPF por conta inativa/exclusão solicitada automaticamente.
+
+### Transição Goootech 0.1.34
+
+A aprovação automática e o retorno nativo continuam em formulários POST da mesma
+origem. CSRF, request e ticket permanecem nos campos existentes, sem tickets na
+URL. Nenhuma política de confiança, consentimento externo, sessão ou MFA mudou.
+A tela mostra a marca e “Conectando…” com indicador circular central de 80 px.
+O botão `Continuar` fica invisível e fora da navegação por teclado inicialmente.
+Após oito segundos, CSS revela a recuperação manual, inclusive com o bundle
+bloqueado ou JavaScript desativado. O módulo libera o botão após esse mesmo prazo
+se a navegação não terminar; bloqueia submissões simultâneas nesse intervalo.
+Em erro síncrono de submissão ou retorno pelo histórico, a recuperação é imediata.
+O rótulo permanece estável. Reutilizar um ticket continua sendo rejeitado pelo
+backend, inclusive se a primeira tentativa tiver sido consumida. Não há retry
+automático adicional. A preferência de movimento reduzido deixa o anel estático,
+sem eliminar o prazo da recuperação. Consentimentos explícitos não usam essa tela.

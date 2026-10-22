@@ -227,3 +227,13 @@ PHPUnit usa banco descartável. Chromium somente por `npm test -- --quati-prod`,
 Continuar na branch `feature/quati-perfil-central-mutum`, derivando do commit `e975d0429586b34f0254209819a7c025b70a22e9` (0.1.32). Não partir da main antiga nem executar merge sem homologação. Mudança limitada ao dropdown, seus estilos/comportamento, regressões e documentação. Backend funcional, cadastro OIDC, `.env`, chaves e esquema não mudam; nenhuma atualização de segredo no 1Password.
 
 Conferir Git limpo e SHA esperado após fetch; selecionar a branch e atualizar exclusivamente por fast-forward. Limpar/aquecer cache Symfony prod, limpar cache test sem warmup, executar lint e PHPUnit com `QUATI_TEST_MYSQL_URL` removida. Assets compilados já versionados. Node 22: `npm ci`, `npx --no-install playwright install chromium`, `npm run test:isolation`, `npm test -- --quati-prod account-menu-v1 brand central-profile mail oidc sso-official` (31 cenários) e `npm test -- --quati-prod portal` (19 cenários). Não rodar testes diretamente contra o servidor público nem bases reais. Para a instalação já em 0.1.32, não reaplicar o grant de escopos ou instalador de banco OIDC.
+
+### 0.1.34 — transição e testes resumidos
+
+Branch `feature/quati-transicao-testes-limpos`, baseada na 0.1.33 de
+`feature/quati-perfil-central-mutum`. Não instalar/reconfigurar OIDC por essa
+alteração. Nenhuma mudança de .env, chaves, clientes, banco ou nota do 1Password.
+Assets compilados e versão estão no Git. Após cache clear/warmup, Node 22,
+`npm ci --no-audit --no-fund` e Chromium disponível, use `npm run validate`.
+Consulte [saída dos testes](testing-output.md) para logs privados e lotes.
+Não efetuar merge na main antes da homologação visual e SSO no servidor.
