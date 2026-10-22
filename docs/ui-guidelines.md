@@ -102,3 +102,7 @@ A confirmação usa o identificador da solicitação exibida, para impedir que u
 ## Retorno SSO automático · 0.1.31
 
 Produto oficial previamente autorizado não pede cliques de consentimento ou retorno, exceto se a solicitação exigir consentimento. Espera transitória com marca, indicador de progresso e título “Conectando…”, sem subtítulo explicativo. Botão permanece como recuperação. Sem scripts inline ou ticket em URL; clientes externos continuam com consentimento explícito.
+
+### Acesso ao Mutum
+
+`Gerenciar empresas`: abaixo de Início no desktop, com ícone de organização e foco/hover evidentes; atalho compacto no celular. Destino fixo `https://mutum.goootech.net/entrar`, sem texto auxiliar ou parâmetros pessoais.

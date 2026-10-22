@@ -40,3 +40,14 @@ $codes = $mfa->enroll($id, $seed, \OTPHP\TOTP::createFromSecret($seed)->now());
 file_put_contents(dirname(__DIR__).'/var/e2e/official-mfa.json', json_encode(['recovery' => $codes], JSON_THROW_ON_ERROR));
 chmod(dirname(__DIR__).'/var/e2e/official-mfa.json', 0600);
 echo "Fixtures locais criadas.\n";
+
+$profileFixtures = [];
+foreach (['profile-owner@example.test', 'profile-other@example.test'] as $email) {
+    $cpf = \App\Tests\CpfFixture::forEmail($email);
+    $accounts->register($email, 'minha frase longa e segura 2026', 'Perfil de teste', $cpf);
+    $row = $db->fetchAssociative('SELECT id FROM users WHERE email_lookup = ?', [$crypto->lookup($email)]);
+    $db->update('users', ['verified_at' => time()], ['id' => $row['id']]);
+    $profileFixtures[$email] = ['id' => $row['id'], 'cpf' => $cpf];
+}
+file_put_contents(dirname(__DIR__).'/var/e2e/profile-users.json', json_encode($profileFixtures, JSON_THROW_ON_ERROR));
+chmod(dirname(__DIR__).'/var/e2e/profile-users.json', 0600);

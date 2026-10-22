@@ -9,7 +9,7 @@ final class TrustedOidcClients
     public function __construct(private array $clients)
     {
         foreach ($clients as $id => $rule) {
-            if (!is_string($id) || !preg_match('/^[a-z0-9_-]{3,64}$/D', $id) || !is_array($rule) || empty($rule['redirect_uris']) || !is_array($rule['redirect_uris']) || empty($rule['scopes']) || !is_array($rule['scopes']) || !in_array('openid', $rule['scopes'], true) || array_diff($rule['scopes'], ['openid', 'email', 'profile'])) {
+            if (!is_string($id) || !preg_match('/^[a-z0-9_-]{3,64}$/D', $id) || !is_array($rule) || empty($rule['redirect_uris']) || !is_array($rule['redirect_uris']) || empty($rule['scopes']) || !is_array($rule['scopes']) || !in_array('openid', $rule['scopes'], true) || array_diff($rule['scopes'], array_merge(['openid', 'email', 'profile'], OidcPersonalData::SCOPES))) {
                 throw new \RuntimeException('Política OIDC inválida.');
             }
             foreach ($rule['redirect_uris'] as $uri) {
@@ -30,6 +30,18 @@ final class TrustedOidcClients
     public function configuration(): array
     {
         return $this->clients;
+    }
+    public function assertScopes(string $id, array $scopes): void
+    {
+        $private = array_intersect($scopes, OidcPersonalData::SCOPES);
+        if ($private && array_diff($private, $this->clients[$id]['scopes'] ?? [])) {
+            throw new \InvalidArgumentException('Permissões não autorizadas.');
+        }
+    }
+    public function personalData(string $id, bool $confidential, array $callbacks, array $scopes, string $required): bool
+    {
+        $rule = $this->clients[$id] ?? null;
+        return in_array('openid', $scopes, true) && in_array($required, OidcPersonalData::SCOPES, true) && $rule !== null && $confidential && in_array($required, $scopes, true) && in_array($required, $rule['scopes'], true) && !array_diff($scopes, $rule['scopes']) && !array_diff($rule['redirect_uris'], $callbacks);
     }
     public function automatic(array $client): bool
     {

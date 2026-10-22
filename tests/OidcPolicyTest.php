@@ -21,6 +21,16 @@ final class OidcPolicyTest extends TestCase
             self::assertFalse(OidcEntryPolicy::allowed('/oidc/authorization', 'GET', array_replace($p, $bad), []));
         }
     }
+    public function testPrivateScopesFailClosedAtEntryWithoutExplicitTrustedClientPolicy(): void
+    {
+        $p = $this->valid() + ['client_id' => 'mutum-web'];
+        $p['scope'] .= ' goootech:cpf goootech:avatar';
+        self::assertFalse(OidcEntryPolicy::allowed('/oidc/authorization', 'GET', $p, []));
+        $policy = \App\Service\TrustedOidcClients::fromFile(dirname(__DIR__).'/config/oidc-trusted-clients.php');
+        self::assertTrue(OidcEntryPolicy::allowed('/oidc/authorization', 'GET', $p, [], $policy));
+        $p['client_id'] = 'external';
+        self::assertFalse(OidcEntryPolicy::allowed('/oidc/authorization', 'GET', $p, [], $policy));
+    }
     public function testRefreshAndAdministrativeEndpointsAreClosed(): void
     {
         self::assertFalse(OidcEntryPolicy::allowed('/oidc/token', 'POST', [], ['grant_type' => 'refresh_token']));
@@ -34,5 +44,9 @@ final class OidcPolicyTest extends TestCase
         self::assertSame(['S256'], $d['code_challenge_methods_supported']);
         self::assertSame(['authorization_code'], $d['grant_types_supported']);
         self::assertSame('https://auth.example', $d['issuer']);
+        self::assertContains('goootech:cpf', $d['scopes_supported']);
+        self::assertContains('goootech:avatar', $d['scopes_supported']);
+        self::assertSame('https://auth.example/oidc/module.php/quati/profile', $d['goootech_profile_endpoint']);
+        self::assertSame('https://auth.example/oidc/module.php/quati/avatar', $d['goootech_avatar_endpoint']);
     }
 }

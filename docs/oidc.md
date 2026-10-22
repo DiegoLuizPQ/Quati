@@ -4,7 +4,7 @@
 
 SimpleSAMLphp 2.5 + módulo OIDC 6.4, com versões exatas no lock independente. Não há parser JWT, assinatura, verificação de PKCE ou emissão OAuth implementados pelo Quati. O adaptador liga o portal Symfony à fonte oficial de autenticação do SimpleSAMLphp, limita a superfície exposta e vincula artefatos emitidos pela biblioteca à sessão central revogável.
 
-A biblioteca nativa anuncia/aceita recursos mais amplos que a política Quati. Por isso **somente `public/oidc/module.php` deve ser publicado**. A entrada restringe authorization a `code`, PKCE S256, `openid email profile`, state/nonce, callbacks validados pelo OP; bloqueia implicit, refresh, request objects/URIs e administração web. O discovery é obtido do motor e filtrado para refletir esse perfil real. Não publicar o front controller nativo por uma segunda URL.
+A biblioteca nativa anuncia/aceita recursos mais amplos que a política Quati. Por isso **somente `public/oidc/module.php` deve ser publicado**. A entrada restringe authorization a `code`, PKCE S256, escopos básicos `openid email profile` e escopos privados `goootech:cpf`/`goootech:avatar` somente para cliente explicitamente autorizado, state/nonce, callbacks validados pelo OP; bloqueia implicit, refresh, request objects/URIs e administração web. O discovery é obtido do motor e filtrado para refletir esse perfil real. Não publicar o front controller nativo por uma segunda URL.
 
 `prompt=login`, `max_age`, ACR/step-up federado, offline_access e refresh são rejeitados até um incremento com testes específicos. Passkeys não estão implementadas. Os testes locais são uma PoC e não certificação OpenID.
 
@@ -94,4 +94,8 @@ A opção `--quati-prod` seleciona o ambiente **apenas da cópia isolada**; não
 
 ## SSO automático de produtos oficiais · 0.1.31
 
-Política explícita em `config/oidc-trusted-clients.php`; inicialmente apenas `mutum-web`, callback `https://mutum.goootech.net/oidc/callback` e escopos `openid email profile`. Validar o registro antes de ativar e executar `php8.3 bin/check-oidc-trust` após atualizar. Não há confiança por domínio/nome ou parâmetros do navegador. Externos e `prompt=consent` mantêm confirmação. Os dois POSTs do fluxo oficial são automáticos, com CSRF preservado e botão de recuperação sem JavaScript. Detalhes de fluxo, revalidação e continuações nativas de uso único: [SSO oficial](security/official-sso.md).
+Política explícita em `config/oidc-trusted-clients.php`; inicialmente apenas `mutum-web`, callback `https://mutum.goootech.net/oidc/callback` e escopos básicos `openid email profile`; na 0.1.32, `goootech:cpf` e `goootech:avatar` também são autorizáveis exclusivamente para esse cliente, conforme o contrato de perfil privado. Validar o registro antes de ativar e executar `php8.3 bin/check-oidc-trust` após atualizar. Não há confiança por domínio/nome ou parâmetros do navegador. Externos e `prompt=consent` mantêm confirmação. Os dois POSTs do fluxo oficial são automáticos, com CSRF preservado e botão de recuperação sem JavaScript. Detalhes de fluxo, revalidação e continuações nativas de uso único: [SSO oficial](security/official-sso.md).
+
+## Perfil privado Mutum — 0.1.32
+
+[Contrato completo](integration-mutum-profile.md): escopos independentes `goootech:cpf` e `goootech:avatar`, cliente confidencial `mutum-web` e recursos backend `/quati/profile` e `/quati/avatar` sob `/oidc/module.php`. Não há CPF nos tokens/userinfo, nem URLs públicas de foto. Discovery publica `goootech_profile_endpoint` e `goootech_avatar_endpoint` como extensões; não são claims padrão. Permissão depende da política local e do registro, não apenas do discovery. Grant explícito por `bin/authorize-mutum-profile --check|--apply`; sem mudanças de chave ou esquema.

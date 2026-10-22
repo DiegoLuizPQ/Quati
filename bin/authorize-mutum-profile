@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+$root = dirname(__DIR__);
+try {
+    if (count($argv) !== 2 || !in_array($argv[1], ['--check', '--apply'], true)) { throw new RuntimeException('Use --check ou --apply.'); }
+    require $root.'/oidc/vendor/autoload.php';
+    require $root.'/config/environment.php';
+    putenv('SIMPLESAMLPHP_CONFIG_DIR='.$root.'/oidc/config');
+    $config = SimpleSAML\Configuration::getInstance();
+    $options = $config->getOptionalArray('database.driver_options', []);
+    $options[PDO::ATTR_ERRMODE] = PDO::ERRMODE_EXCEPTION;
+    $db = new PDO($config->getString('database.dsn'), $config->getOptionalString('database.username', ''), $config->getOptionalString('database.password', ''), $options);
+    $grant = new App\Service\OidcProfileGrant($db, $config->getOptionalString('database.prefix', ''), App\Service\TrustedOidcClients::fromFile($root.'/config/oidc-trusted-clients.php'));
+    echo json_encode($grant->run($argv[1] === '--apply'), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+} catch (Throwable $e) {
+    echo json_encode(['error' => 'client_configuration_requires_review', 'error_class' => get_class($e)], JSON_THROW_ON_ERROR), "\n";
+    exit(1);
+}

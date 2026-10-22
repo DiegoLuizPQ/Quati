@@ -1,3 +1,15 @@
+# Validação da versão 0.1.32
+
+Perfil central privado Quati → Mutum, branch `feature/quati-perfil-central-mutum`, derivada de `main` em `c94b250`. CPF e foto autorizados separadamente por `goootech:cpf` e `goootech:avatar`, somente para `mutum-web` explicitamente autorizado. Nenhum dado adicional é persistido nos claims do provedor; sem migração ou troca de credenciais/chaves.
+
+Validação em 22/10/2026: **97 testes PHPUnit / 1.004 asserções**, PHP 8.3.6, SQLite descartável; **48 cenários Chromium completos com APP_ENV=prod**, incluindo perfis normal e anônimo; **5 testes de isolamento**; container, **31 templates Twig**, PSR-12 (90 arquivos), build local, scanner de segredos e `git diff --check` aprovados. Capturas do novo item de navegação inspecionadas em desktop e celular; verificações de foco e overflow em 1440, 390 e 320 pixels.
+
+Novos testes exercitam o provedor SimpleSAMLphp real com clientes, bancos, chaves, CPF e fotos sintéticos: perfil autorizado, escopos independentes, cliente externo indevidamente registrado com escopos privados, assinatura/issuer/audience/sujeito/expiração inválidos, ID token usado como bearer, escopos assinados que divergem do grant persistido, token e sessão revogados, binding expirado, cliente desabilitado, cookies sem bearer, Origin/Fetch Metadata de navegador, parâmetros de token/seletores, isolamento entre contas, troca e remoção da foto, resposta 404, cache no-store e ausência de CPF nos tokens, userinfo, URLs, cookies, logs de segurança e banco OIDC. O grant CLI é testado como leitura sem mutação, aplicação idempotente e preservação do segredo e dos demais campos/clientes. Serialização defensiva cobre CPF ausente; a política de elegibilidade mantém o gate de CPF no login.
+
+SSO automático básico, MFA, consentimento externo/`prompt=consent`, PKCE, CSRF, expiração, recuperação da sessão nativa, retorno cross-host e replay continuam na suíte completa. Um teste antigo presumia `var/sessions/dev`; foi corrigido para verificar a sessão cifrada no ambiente executado, sem alterar o comportamento da aplicação.
+
+Execução isolada por `npm test -- --quati-prod`; os dados e chaves da instalação real não são copiados. Não foi executado teste contra o banco MySQL de produção nem contra o Mutum real. A implementação do contrato no Mutum e a homologação dos dois produtos no servidor continuam necessárias. Ver [contrato de integração](integration-mutum-profile.md).
+
 # Validação da versão 0.1.13
 
 Hover e foco do dropdown passam a destacar toda a linha com fundo azul perceptível, com ajuste para o tema escuro e estado pressionado próprio. Validado em 20/10/2026: **48 testes PHPUnit / 405 assertions**, cenário Playwright do menu aprovado, container e 18 templates Twig válidos, build local gerado. Inspeção das capturas nos dois temas.

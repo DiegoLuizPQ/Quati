@@ -17,6 +17,10 @@ $config = [
   'sub' => ['uid'],'name' => [],'email' => [],'email_verified' => ['type' => 'bool','attributes' => ['quatiEmailVerified']],
   'preferred_username' => [],'address' => [],'phone_number' => [],'phone_number_verified' => [],'given_name' => [],'family_name' => [],
  ],
+ ModuleConfig::OPTION_AUTH_CUSTOM_SCOPES => [
+  'goootech:cpf' => ['description' => 'CPF cadastrado, sem verificação documental', 'claims' => []],
+  'goootech:avatar' => ['description' => 'Foto do perfil', 'claims' => []],
+ ],
  ModuleConfig::OPTION_AUTH_PROCESSING_FILTERS => [10 => ['class' => 'quati:OidcPolicy']],
  ModuleConfig::OPTION_ADMIN_UI_PERMISSIONS => ['attribute' => 'eduPersonEntitlement','client' => []],
  ModuleConfig::OPTION_FEDERATION_ENABLED => false,

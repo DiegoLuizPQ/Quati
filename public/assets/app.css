@@ -142,3 +142,6 @@
 .profile-field-static,.profile-field-static:hover{cursor:default;background:transparent}
 
 .sso-progress{display:flex;align-items:center;gap:16px;margin:24px 0}.sso-progress h1{margin:0}.sso-spinner{width:28px;height:28px;border:3px solid var(--border,#ddd);border-top-color:var(--accent,#914a29);border-radius:50%;animation:sso-spin 1s linear infinite;flex-shrink:0}@keyframes sso-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.sso-spinner{animation:none}}
+
+.account-product-mobile{display:none}.account-page .account-nav a:hover,.account-page .account-nav a:focus-visible,.account-product-mobile:hover,.account-product-mobile:focus-visible{background:var(--soft);box-shadow:inset 0 0 0 2px var(--action);text-decoration:none}.account-page .account-nav a:focus-visible,.account-product-mobile:focus-visible{outline:3px solid var(--action);outline-offset:3px}
+@media(max-width:800px){.account-product-mobile{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;margin:0 0 22px;border-radius:28px;color:var(--ink);font-size:14px;font-weight:500}.account-product-mobile .ui-icon{width:22px;height:22px}}

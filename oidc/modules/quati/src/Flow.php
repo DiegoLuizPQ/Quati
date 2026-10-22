@@ -28,6 +28,7 @@ final class Flow
         if (array_diff($scopes, $client->getScopes())) {
             throw new \InvalidArgumentException('Permissões não autorizadas.');
         }
+        $ctx['trusted']->assertScopes($client->getIdentifier(), $scopes);
         ksort($parameters);
         return $display + ['callback' => $parameters['redirect_uri'], 'rp_state' => $parameters['state'] ?? '', 'scopes' => $scopes, 'prompt' => $parameters['prompt'] ?? '', 'confidential' => $client->isConfidential(), 'request_key' => $ctx['crypto']->index('oidc-authorization:'.json_encode($parameters, JSON_THROW_ON_ERROR))];
     }

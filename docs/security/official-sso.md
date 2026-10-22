@@ -1,3 +1,5 @@
+> Escopo histórico da 0.1.31. Na 0.1.32, a política do Mutum também admite os dois escopos privados com grant administrativo explícito. Ver [contrato atualizado](../integration-mutum-profile.md); consentimento, MFA e tickets permanecem preservados.
+
 # SSO oficial Goootech — 0.1.31
 
 Branch `feature/quati-sso-oficial-automatico`, criada da main `cf5aaa4`. Não fazer merge antes de validar no servidor.

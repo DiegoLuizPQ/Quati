@@ -24,4 +24,4 @@ $operationalLogger = new class () extends \Psr\Log\AbstractLogger {
     }
 };
 $diagnostics = new \App\Service\OidcDiagnostics($crypto, new \App\Service\SecurityEvents($db, $crypto, $operationalLogger, $root.'/var/private/security'));
-return ['crypto' => $crypto, 'trusted' => \App\Service\TrustedOidcClients::fromFile($root.'/config/oidc-trusted-clients.php'), 'diagnostics' => $diagnostics, 'bridge' => new OidcBridge($db, $crypto, true),'db' => $db,'origin' => rtrim($get('APP_ORIGIN'), '/')];
+return ['root' => $root, 'crypto' => $crypto, 'trusted' => \App\Service\TrustedOidcClients::fromFile($root.'/config/oidc-trusted-clients.php'), 'diagnostics' => $diagnostics, 'bridge' => new OidcBridge($db, $crypto, true),'db' => $db,'origin' => rtrim($get('APP_ORIGIN'), '/')];

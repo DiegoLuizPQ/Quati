@@ -17,7 +17,7 @@ if (($_SERVER['SSO_ENABLED'] ?? '0') !== '1') {
     exit('Provedor em homologação.');
 }
 $path = $_SERVER['PATH_INFO'] ?? '';
-if (!App\Service\OidcEntryPolicy::allowed($path, $_SERVER['REQUEST_METHOD'] ?? '', $_GET, $_POST)) {
+if (!App\Service\OidcEntryPolicy::allowed($path, $_SERVER['REQUEST_METHOD'] ?? '', $_GET, $_POST, App\Service\TrustedOidcClients::fromFile($root.'/config/oidc-trusted-clients.php'))) {
     http_response_code(400);
     header('Content-Type: application/json');
     echo json_encode(['error' => 'invalid_request','error_description' => 'Requisição não permitida pela política Quati.']);
@@ -27,6 +27,10 @@ putenv('SIMPLESAMLPHP_CONFIG_DIR='.$root.'/oidc/config');
 $base = $root.'/oidc/vendor/simplesamlphp/simplesamlphp/public';
 require $base.'/_include.php';
 $ctx = require $root.'/oidc/vendor/simplesamlphp/simplesamlphp/modules/quati/bootstrap.php';
+if (in_array($path, ['/quati/profile', '/quati/avatar'], true)) {
+    SimpleSAML\Module\quati\Controller\PersonalData::response(basename($path), $ctx)->send();
+    exit;
+}
 $bindings = new App\Service\OidcSessionBindings($ctx['db']);
 if ($path === '/oidc/token' && !$bindings->valid(is_string($_POST['code'] ?? null) ? $_POST['code'] : '', 'code')) {
     http_response_code(400);
@@ -37,15 +41,7 @@ if ($path === '/oidc/token' && !$bindings->valid(is_string($_POST['code'] ?? nul
 $verifiedAccess = null;
 if ($path === '/oidc/userinfo') {
     try {
-        $container = new SimpleSAML\Module\oidc\Services\Container();
-        $server = $container->get(League\OAuth2\Server\ResourceServer::class);
-        $verifiedAccess = $server->validateAuthenticatedRequest(Laminas\Diactoros\ServerRequestFactory::fromGlobals());
-        if (!$bindings->valid((string)$verifiedAccess->getAttribute('oauth_access_token_id'), 'access')) {
-            throw new RuntimeException('Sessão revogada.');
-        }
-        if (!is_array($verifiedAccess->getAttribute('oauth_scopes')) || !is_string($verifiedAccess->getAttribute('oauth_user_id'))) {
-            throw new RuntimeException('Não é um access token.');
-        }
+        $verifiedAccess = SimpleSAML\Module\quati\AccessTokenVerifier::verify(Laminas\Diactoros\ServerRequestFactory::fromGlobals(), $ctx);
     } catch (Throwable) {
         http_response_code(401);
         header('Content-Type: application/json');

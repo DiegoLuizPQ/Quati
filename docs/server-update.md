@@ -211,3 +211,13 @@ Branch `fix/quati-oidc-retorno-mutum`, derivada da main 0.1.29. Sem migração n
 Branch `feature/quati-sso-oficial-automatico`, derivada da main 0.1.30. Sem migração nova nem dependências novas. Antes do merge local no servidor, validar por SELECT o cliente `mutum-web`: habilitado, confidencial, não expirado, callback exato `https://mutum.goootech.net/oidc/callback` e escopos `openid email profile`. Divergência interrompe a atualização; não ajustar registro/segredo automaticamente.
 
 Após fast-forward, executar `php8.3 bin/install-oidc`, `php8.3 bin/check-oidc-trust`, cache Symfony, lint e PHPUnit. Não limpar sessões OP nem instalar/recriar banco ou chaves. Testar uma nova entrada pelo Mutum até `/app`, sessão Quati ativa, logout apenas do Mutum e MFA. Política versionada, fallback e plano de testes: [SSO oficial](security/official-sso.md).
+
+## 0.1.32 — perfil central Mutum
+
+Branch `feature/quati-perfil-central-mutum`, derivada da main 0.1.31 com SSO automático. Não mesclar main sem homologação. Conferir Git limpo e SHA esperado do release após fetch e antes do switch/merge fast-forward. Nunca reset/clean/push no servidor. Dependências e esquema não mudam.
+
+Após selecionar a branch: `php8.3 bin/install-oidc`; `php8.3 bin/authorize-mutum-profile --check` (somente leitura); revisar o relatório; `php8.3 bin/authorize-mutum-profile --apply` (somente scopes do Mutum); `php8.3 bin/check-oidc-trust`; limpar/aquecer cache prod; limpar cache test sem warmup; lint container/Twig e PHPUnit sem `QUATI_TEST_MYSQL_URL`. Assets já compilados e versionados.
+
+A alteração do cadastro OIDC é necessária e explícita: apenas dois escopos, sem selecionar segredo ou alterar callback, auth source, validade ou outros clientes. `.env`, chaves, CPF/fotos cifrados e sessões permanecem preservados. Não rodar instalador de banco OIDC. Para a nota do 1Password: `sed -n '1,100p' config/oidc-trusted-clients.php`; registrar novos escopos/endpoints conforme [contrato](integration-mutum-profile.md), preservando credenciais atuais.
+
+PHPUnit usa banco descartável. Chromium somente por `npm test -- --quati-prod`, que cria a cópia isolada e não usa dados/chaves reais. É necessário Node 22, dependências NPM e Chromium com bibliotecas do sistema; não instalar pacotes por conta do usuário do site nem apontar Playwright diretamente para produção. O Mutum precisa implementar o contrato para começar a exibir CPF/foto.

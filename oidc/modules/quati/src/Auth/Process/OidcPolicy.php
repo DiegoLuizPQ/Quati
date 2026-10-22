@@ -17,7 +17,7 @@ final class OidcPolicy extends ProcessingFilter
             throw new \RuntimeException('Quati exige Authorization Code com PKCE S256.');
         }
         $scopes = preg_split('/\s+/', trim((string)($p['scope'] ?? '')));
-        if (!in_array('openid', $scopes, true) || array_diff($scopes, ['openid','email','profile'])) {
+        if (!in_array('openid', $scopes, true) || array_diff($scopes, array_merge(['openid','email','profile'], \App\Service\OidcPersonalData::SCOPES))) {
             throw new \RuntimeException('Escopo não permitido.');
         }
         parse_str((string)parse_url($state[State::RESTART] ?? '', PHP_URL_QUERY), $parameters);

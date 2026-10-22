@@ -964,7 +964,7 @@ final class IdentityTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('h1', $title);
             self::assertSelectorExists('[data-account-view="'.$section.'"]');
-            self::assertSelectorCount(1, '.account-nav a');
+            self::assertSelectorCount(2, '.account-nav a');
             self::assertSelectorTextContains('.account-menu-identity strong', 'Cláudio');
             self::assertSelectorTextContains('.account-menu-identity span', 'claudio@example.com');
             self::assertSelectorNotExists('.account-mobile-menu');

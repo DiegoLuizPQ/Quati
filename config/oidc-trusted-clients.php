@@ -6,6 +6,6 @@ declare(strict_types=1);
 return [
     'mutum-web' => [
         'redirect_uris' => ['https://mutum.goootech.net/oidc/callback'],
-        'scopes' => ['openid', 'email', 'profile'],
+        'scopes' => ['openid', 'email', 'profile', 'goootech:cpf', 'goootech:avatar'],
     ],
 ];
