@@ -1,15 +1,25 @@
+// Native details remains usable without JavaScript; no remote profile requests.
 const accountMenu = document.querySelector('[data-account-menu]');
 if (accountMenu) {
   const trigger = accountMenu.querySelector('summary');
-  document.addEventListener('click', event => {
-    if (accountMenu.open && !accountMenu.contains(event.target)) accountMenu.open = false;
+  const sync = () => trigger.setAttribute('aria-expanded', String(accountMenu.open));
+  const close = (restoreFocus = false) => {
+    accountMenu.open = false;
+    sync();
+    if (restoreFocus) trigger.focus();
+  };
+  sync();
+  accountMenu.addEventListener('toggle', sync);
+  document.addEventListener('pointerdown', event => {
+    if (accountMenu.open && !accountMenu.contains(event.target)) close();
   });
-  accountMenu.addEventListener('keydown', event => {
+  document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && accountMenu.open) {
-      event.preventDefault(); accountMenu.open = false; trigger.focus();
+      event.preventDefault();
+      close(true);
     }
   });
-  accountMenu.addEventListener('focusout', event => {
-    if (event.relatedTarget && !accountMenu.contains(event.relatedTarget)) accountMenu.open = false;
+  document.addEventListener('focusin', event => {
+    if (accountMenu.open && !accountMenu.contains(event.target)) close();
   });
 }

@@ -966,7 +966,10 @@ final class IdentityTest extends WebTestCase
             self::assertSelectorExists('[data-account-view="'.$section.'"]');
             self::assertSelectorCount(2, '.account-nav a');
             self::assertSelectorTextContains('.account-menu-identity strong', 'Cláudio');
-            self::assertSelectorTextContains('.account-menu-identity span', 'claudio@example.com');
+            self::assertSelectorTextContains('.account-menu-email', 'claudio@example.com');
+            self::assertSelectorTextContains('.account-menu-cpf', 'CPF ***.***.***-');
+            self::assertSelectorNotExists('#account-refresh');
+            self::assertStringNotContainsString(CpfFixture::forEmail('claudio@example.com'), $this->client->getResponse()->getContent());
             self::assertSelectorNotExists('.account-mobile-menu');
             self::assertSelectorExists('.account-menu-options a[href="/conta?secao=perfil"]');
             self::assertSelectorExists('.account-menu-options form[action="/sair"] input[name="_csrf_token"]');

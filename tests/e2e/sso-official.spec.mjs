@@ -1,4 +1,4 @@
-import {test,expect,chromium} from '@playwright/test';
+import {test,expect,chromium} from './fixtures.mjs';
 import {readFileSync,mkdtempSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {randomBytes,createHash} from 'node:crypto';

@@ -2,7 +2,7 @@
 
 Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
 
-**Versão 0.1.32 · homologação.** [Contrato de perfil privado Quati → Mutum](docs/integration-mutum-profile.md): CPF/foto por escopos específicos e endpoints backend, sem expor dados em tokens. O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+**Versão 0.1.33 · homologação.** [Goootech — Menu de Conta v1](docs/design-system/account-menu-v1.md), alinhado ao dropdown aprovado do Mutum e preservando a integração privada. [Contrato de perfil privado Quati → Mutum](docs/integration-mutum-profile.md): CPF/foto por escopos específicos e endpoints backend, sem expor dados em tokens. O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
 
 ## O que esta versão entrega
 

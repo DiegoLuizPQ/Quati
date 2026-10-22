@@ -106,3 +106,7 @@ Produto oficial previamente autorizado não pede cliques de consentimento ou ret
 ### Acesso ao Mutum
 
 `Gerenciar empresas`: abaixo de Início no desktop, com ícone de organização e foco/hover evidentes; atalho compacto no celular. Destino fixo `https://mutum.goootech.net/entrar`, sem texto auxiliar ou parâmetros pessoais.
+
+## Goootech — Menu de Conta v1
+
+O dropdown do Mutum 0.2.0, commit `9f648a3`, é a referência aprovada para o menu de conta Goootech. No Quati: avatar de 76 px acima de nome/e-mail/CPF mascarado centralizados, cartão suave, painel com raio de 28 px e apenas Dados pessoais/Sair. Sem Atualizar dados. Tokens, medidas, interação e responsabilidades de logout estão em [Menu de Conta v1](design-system/account-menu-v1.md). Não alterar cabeçalho, Tema, navegação ou integração para reproduzir o componente.

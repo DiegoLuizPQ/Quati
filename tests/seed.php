@@ -42,7 +42,7 @@ chmod(dirname(__DIR__).'/var/e2e/official-mfa.json', 0600);
 echo "Fixtures locais criadas.\n";
 
 $profileFixtures = [];
-foreach (['profile-owner@example.test', 'profile-other@example.test'] as $email) {
+foreach (['profile-owner@example.test', 'profile-other@example.test', 'menu-person@example.test'] as $email) {
     $cpf = \App\Tests\CpfFixture::forEmail($email);
     $accounts->register($email, 'minha frase longa e segura 2026', 'Perfil de teste', $cpf);
     $row = $db->fetchAssociative('SELECT id FROM users WHERE email_lookup = ?', [$crypto->lookup($email)]);
