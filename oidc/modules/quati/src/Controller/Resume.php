@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace SimpleSAML\Module\quati\Controller;
 
-use SimpleSAML\Auth\{Source,State};
+use SimpleSAML\Auth\{Source,State,ProcessingChain};
+use SimpleSAML\Session;
 use SimpleSAML\Module\quati\Auth\Source\Portal;
 use Symfony\Component\HttpFoundation\{Request,Response};
 
@@ -22,7 +23,7 @@ final class Resume
         }
         try {
             $stage = 'ticket_validation';
-            $result = $ctx['bridge']->complete($flow, (string)$request->request->get('ticket', ''), (string)$request->cookies->get('__Host-quati_bridge', ''), function (string $id) use (&$stage, &$flags) {
+            $result = $ctx['bridge']->complete($flow, (string)$request->request->get('ticket', ''), (string)$request->cookies->get('__Host-quati_bridge', ''), function (string $id, string $consentMode = 'explicit') use (&$stage, &$flags, $ctx) {
                 $stage = 'state_load';
                 // Legacy IDs may include a restart URL. Never redirect while validating a handoff.
                 $raw = State::parseStateID($id)['id'];
@@ -33,13 +34,28 @@ final class Resume
                     throw new \SimpleSAML\Error\NoState();
                 }
                 $stage = 'state_validation';
-                if (($state['quati:source'] ?? null) !== 'quati-portal' || ($state['\\SimpleSAML\\Auth\\Source.id'] ?? null) !== 'quati-portal' || ($state['LoginCompletedHandler'] ?? null) !== [Portal::class, 'loginCompleted']) {
+                if (($state['quati:source'] ?? null) !== 'quati-portal') {
                     throw new \UnexpectedValueException('Invalid native authentication state.');
+                }
+                if (($state['quati:mode'] ?? 'source') === 'processing') {
+                    if (($state['ReturnURL'] ?? null) !== \SimpleSAML\Module::getModuleURL('oidc/authorization') || isset($state['ReturnCall']) || !isset($state[ProcessingChain::FILTERS_INDEX])) {
+                        throw new \UnexpectedValueException('Invalid native processing state.');
+                    }
+                } elseif (($state['quati:mode'] ?? 'source') !== 'source' || ($state['\\SimpleSAML\\Auth\\Source.id'] ?? null) !== 'quati-portal' || ($state['LoginCompletedHandler'] ?? null) !== [Portal::class, 'loginCompleted']) {
+                    throw new \UnexpectedValueException('Invalid native authentication state.');
+                }
+                $original = ($state['quati:mode'] ?? 'source') === 'processing' ? ($state[State::RESTART] ?? '') : ($state['\\SimpleSAML\\Auth\\Source.Return'] ?? '');
+                parse_str((string)parse_url($original, PHP_URL_QUERY), $parameters);
+                $client = \SimpleSAML\Module\quati\Flow::describe($parameters, $ctx);
+                $automatic = $ctx['trusted']->automatic($client);
+                if (($state['quati:request_key'] ?? '') !== $client['request_key'] || ($consentMode === 'automatic' && !$automatic)) {
+                    throw new \UnexpectedValueException('Authorization policy changed.');
                 }
                 return $state;
             });
             $state = $result['restoredState'];
             $state['Attributes'] = $result['attributes'];
+            $state['Attributes']['quatiConsentMode'] = [$result['consentMode']];
             $state['AuthnInstant'] = $result['authnInstant'];
             $ctx['diagnostics']->record($flow, 'ticket_committed', 'success', null, $flags);
             // completeAuth deletes native state and may terminate PHP via a redirect: no DB transaction can span it.
@@ -47,7 +63,19 @@ final class Resume
             setcookie('__Host-quati_bridge', '', ['expires' => time() - 3600,'path' => '/','secure' => true,'httponly' => true,'samesite' => 'Lax']);
             $stage = 'auth_complete';
             $ctx['diagnostics']->record($flow, $stage, 'started', null, $flags);
-            Source::completeAuth($state);
+            if (($state['quati:mode'] ?? 'source') === 'processing') {
+                // Refresh cached source attributes to the currently authenticated portal account.
+                Session::getSessionFromRequest()->doLogin('quati-portal', ['Attributes' => $state['Attributes'], 'AuthnInstant' => $state['AuthnInstant']]);
+                (new \App\Service\OidcSessionBindings($ctx['db']))->bindContinuation($state[State::ID], $state['Attributes'], 'native');
+                ProcessingChain::resumeProcessing($state);
+            } else {
+                $key = $result['authorizationKey'];
+                if (is_string($key) && preg_match('/^[a-f0-9]{64}$/D', $key)) {
+                    $state['Attributes']['quatiAuthorizationKey'] = [$key];
+                    (new \App\Service\OidcSessionBindings($ctx['db']))->bindContinuation($key, $state['Attributes'], 'source');
+                }
+                Source::completeAuth($state);
+            }
             throw new \LogicException('Native authentication unexpectedly returned.');
         } catch (\Throwable $e) {
             $flags['headers_sent'] = headers_sent();

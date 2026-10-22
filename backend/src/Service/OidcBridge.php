@@ -38,18 +38,25 @@ final class OidcBridge
         }
         return (bool)$this->db->fetchOne('SELECT id FROM sso_handoffs WHERE request_verifier = ? AND browser_verifier = ? AND approved_at IS NULL AND consumed_at IS NULL AND expires_at > ?', [hash('sha256', $request),hash('sha256', $browser),time()]);
     }
-    public function approve(string $request, string $browser, string $user, string $sessionVerifier): string
+    public function approve(string $request, string $browser, string $user, string $sessionVerifier, string $consentMode = 'explicit'): string
     {
         $this->gate();
         if (!$this->pending($request, $browser) || !$this->token($sessionVerifier)) {
             throw new \InvalidArgumentException('Transação inválida ou expirada.');
         }
-        $version = $this->db->fetchOne('SELECT security_version FROM users WHERE id = ? AND status = ? AND verified_at IS NOT NULL AND cpf_cipher IS NOT NULL AND cpf_lookup IS NOT NULL', [$user,'active']);
+        if (!in_array($consentMode, ['explicit', 'automatic'], true)) {
+            throw new \InvalidArgumentException('Autorização inválida.');
+        }
+        $version = $this->db->fetchOne('SELECT u.security_version FROM users u JOIN auth_sessions s ON s.user_id = u.id WHERE u.id = ? AND u.status = ? AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND s.verifier = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?', [$user,'active',hash('sha256', $sessionVerifier),time(),time() - 1800]);
         if ($version === false) {
             throw new \InvalidArgumentException('Identidade indisponível.');
         }
+        $row = $this->db->fetchAssociative('SELECT id, state_cipher FROM sso_handoffs WHERE request_verifier = ? AND browser_verifier = ?', [hash('sha256', $request), hash('sha256', $browser)]);
+        $data = json_decode($this->crypto->decrypt($row['state_cipher'], 'sso-state:'.$row['id']), true, 16, JSON_THROW_ON_ERROR);
+        $data['consent_mode'] = $consentMode;
+        $cipher = $this->crypto->encrypt(json_encode($data, JSON_THROW_ON_ERROR), 'sso-state:'.$row['id']);
         $ticket = bin2hex(random_bytes(32));
-        $n = $this->db->executeStatement('UPDATE sso_handoffs SET user_id = ?, user_version = ?, session_verifier = ?, ticket_verifier = ?, approved_at = ?, expires_at = ? WHERE request_verifier = ? AND browser_verifier = ? AND approved_at IS NULL AND expires_at > ?', [$user,$version,hash('sha256', $sessionVerifier),hash('sha256', $ticket),time(),time() + 60,hash('sha256', $request),hash('sha256', $browser),time()]);
+        $n = $this->db->executeStatement('UPDATE sso_handoffs SET state_cipher = ?, user_id = ?, user_version = ?, session_verifier = ?, ticket_verifier = ?, approved_at = ?, expires_at = ? WHERE request_verifier = ? AND browser_verifier = ? AND approved_at IS NULL AND expires_at > ?', [$cipher,$user,$version,hash('sha256', $sessionVerifier),hash('sha256', $ticket),time(),time() + 60,hash('sha256', $request),hash('sha256', $browser),time()]);
         if ($n !== 1) {
             throw new \InvalidArgumentException('Transação inválida.');
         }return $ticket;
@@ -83,8 +90,8 @@ final class OidcBridge
             $data = json_decode($this->crypto->decrypt($r['state_cipher'], 'sso-state:'.$r['id']), true, 16, JSON_THROW_ON_ERROR);
             // Restore and validate the native state before committing the one-use claim.
             // A failed restoration rolls back consumed_at; completeAuth must run after this transaction.
-            $restored = $restoreState !== null ? $restoreState($data['state']) : null;
-            return ['restoredState' => $restored, 'authnInstant' => (int)$this->db->fetchOne('SELECT created_at FROM auth_sessions WHERE verifier = ?', [$r['session_verifier']]),'state' => $data['state'],'attributes' => ['uid' => [$r['user_id']],'quatiEmailVerified' => [true],'quatiSessionVerifier' => [$r['session_verifier']],'quatiUserVersion' => [(int)$r['user_version']]]];
+            $restored = $restoreState !== null ? $restoreState($data['state'], $data['consent_mode'] ?? 'explicit') : null;
+            return ['consentMode' => $data['consent_mode'] ?? 'explicit', 'authorizationKey' => $data['client']['request_key'] ?? null, 'restoredState' => $restored, 'authnInstant' => (int)$this->db->fetchOne('SELECT created_at FROM auth_sessions WHERE verifier = ?', [$r['session_verifier']]),'state' => $data['state'],'attributes' => ['uid' => [$r['user_id']],'quatiEmailVerified' => [true],'quatiSessionVerifier' => [$r['session_verifier']],'quatiUserVersion' => [(int)$r['user_version']]]];
         });
     }
     private function token(string $s): bool

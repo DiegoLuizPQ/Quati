@@ -36,6 +36,9 @@ services:
     arguments: { $from: '%env(MAIL_FROM)%' }
   App\Command\SecurityCheckCommand:
     arguments: { $projectDir: '%kernel.project_dir%', $environment: '%kernel.environment%' }
+  App\Service\TrustedOidcClients:
+    factory: ['App\Service\TrustedOidcClients', 'fromFile']
+    arguments: ['%kernel.project_dir%/config/oidc-trusted-clients.php']
   App\Service\OidcBridge:
     arguments: { $enabled: '%env(bool:SSO_ENABLED)%' }
   App\EventSubscriber\SecuritySubscriber:

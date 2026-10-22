@@ -91,3 +91,7 @@ npm test -- --quati-prod tests/e2e/oidc.spec.mjs
 ```
 
 A opção `--quati-prod` seleciona o ambiente **apenas da cópia isolada**; não usa sessões, chaves ou bancos da instalação real. Não confundir a execução desses testes com validação do cliente Mutum real.
+
+## SSO automático de produtos oficiais · 0.1.31
+
+Política explícita em `config/oidc-trusted-clients.php`; inicialmente apenas `mutum-web`, callback `https://mutum.goootech.net/oidc/callback` e escopos `openid email profile`. Validar o registro antes de ativar e executar `php8.3 bin/check-oidc-trust` após atualizar. Não há confiança por domínio/nome ou parâmetros do navegador. Externos e `prompt=consent` mantêm confirmação. Os dois POSTs do fluxo oficial são automáticos, com CSRF preservado e botão de recuperação sem JavaScript. Detalhes de fluxo, revalidação e continuações nativas de uso único: [SSO oficial](security/official-sso.md).

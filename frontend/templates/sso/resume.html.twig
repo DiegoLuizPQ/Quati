@@ -1,1 +1,10 @@
-{% extends 'base.html.twig' %}{% block body %}<section class="single-panel"><span class="eyebrow muted">IDENTIDADE CONFIRMADA</span><h1>Vamos continuar.</h1><p>Conclua o retorno ao produto que iniciou este acesso.</p><form method="post" action="/oidc/module.php/quati/resume"><input type="hidden" name="request" value="{{ request }}"><input type="hidden" name="ticket" value="{{ ticket }}"><button class="button primary" type="submit">Voltar ao produto →</button></form></section>{% endblock %}
+{% extends 'auth/layout.html.twig' %}
+{% block title %}Conectando · Goootech{% endblock %}
+{% block form %}
+<div class="sso-progress" role="status"><span class="sso-spinner" aria-hidden="true"></span><h1>Conectando…</h1></div>
+<form method="post" action="{{ approval ? '/sso/autorizar' : '/oidc/module.php/quati/resume' }}" data-sso-return>
+<input type="hidden" name="request" value="{{ request }}">
+{% if approval %}<input type="hidden" name="_automatic" value="1"><input type="hidden" name="_csrf_token" value="{{ csrf_token('sso') }}">{% else %}<input type="hidden" name="ticket" value="{{ ticket }}">{% endif %}
+<button class="button primary" type="submit">{{ approval ? 'Continuar com esta conta' : 'Voltar ao produto' }}</button>
+</form>
+{% endblock %}

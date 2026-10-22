@@ -10,6 +10,8 @@ $db = App\Service\DatabaseFactory::connect('sqlite:///'.$path);
 $verifier = hash('sha256', $data['request']);
 if ($data['action'] === 'expire') {
     $db->executeStatement('UPDATE sso_handoffs SET expires_at = ? WHERE request_verifier = ?', [time() - 1, $verifier]);
+} elseif ($data['action'] === 'expire-session') {
+    $db->executeStatement('UPDATE auth_sessions SET expires_at = ? WHERE verifier IN (SELECT session_verifier FROM sso_handoffs WHERE request_verifier = ?)', [time() - 1, $verifier]);
 } elseif ($data['action'] === 'revoke') {
     $db->executeStatement('UPDATE auth_sessions SET revoked_at = ? WHERE verifier IN (SELECT session_verifier FROM sso_handoffs WHERE request_verifier = ?)', [time(), $verifier]);
 } elseif ($data['action'] !== 'status') {

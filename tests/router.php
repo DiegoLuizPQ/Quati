@@ -18,7 +18,7 @@ if ($file && str_starts_with($file, $public.'/') && is_file($file) && preg_match
     readfile($file);
     exit;
 }
-if (in_array($path, ['/rp/callback','/rp-two/callback','/rp-external/callback'], true)) {
+if (in_array($path, ['/rp/callback','/rp-two/callback','/rp-external/callback','/oidc/callback'], true)) {
     header('Content-Type: text/plain');
     echo 'Callback de teste';
     exit;

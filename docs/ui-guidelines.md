@@ -98,3 +98,7 @@ Se o token expirar, manter a faixa com título de expiração e orientação par
 A faixa oferece “Cancelar troca”. Com JavaScript, abrir diálogo de confirmação com destino e duas opções: “Manter troca” (foco inicial) e “Sim, cancelar troca”. Escape, X e manter fecham sem alterar a solicitação. Somente a confirmação faz POST. Bloquear repetição enquanto o navegador envia. Sem JavaScript, o link abre uma página própria com a mesma confirmação.
 
 A confirmação usa o identificador da solicitação exibida, para impedir que uma tela antiga cancele uma troca criada depois. Ao cancelar, invalidar o link e retirar a faixa, mantendo endereço atual e sessão. Mostrar toast de conclusão e registrar atividade. Não usar um simples X de dispensa na faixa.
+
+## Retorno SSO automático · 0.1.31
+
+Produto oficial previamente autorizado não pede cliques de consentimento ou retorno, exceto se a solicitação exigir consentimento. Espera transitória com marca, indicador de progresso e título “Conectando…”, sem subtítulo explicativo. Botão permanece como recuperação. Sem scripts inline ou ticket em URL; clientes externos continuam com consentimento explícito.

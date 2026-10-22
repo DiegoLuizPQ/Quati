@@ -205,3 +205,9 @@ Não reverter a migração em produção: o `down` elimina os CPFs coletados. Ex
 Branch `fix/quati-oidc-retorno-mutum`, derivada da main 0.1.29. Sem migração nova, dependências novas, alteração de chaves ou configuração de sessão. Após fast-forward, executar `php8.3 bin/install-oidc` para copiar o adaptador atualizado, cache Symfony, lint e PHPUnit. Não executar instalador de banco OIDC, gerador de chaves ou limpeza de sessões OP.
 
 `php8.3 bin/diagnose-oidc --events` é somente leitura e exibe configuração efetiva CLI, versões, correspondência fonte/runtime e eventos OIDC seguros. O diagnóstico não equivale à configuração efetiva FPM. Iniciar uma transação nova no Mutum e validar a chegada a `/app`; tickets anteriores consumidos não podem ser reutilizados. Detalhes e limites da causa identificada: [retorno OIDC](security/oidc-mutum-return.md).
+
+## Produtos oficiais sem etapas manuais · 0.1.31
+
+Branch `feature/quati-sso-oficial-automatico`, derivada da main 0.1.30. Sem migração nova nem dependências novas. Antes do merge local no servidor, validar por SELECT o cliente `mutum-web`: habilitado, confidencial, não expirado, callback exato `https://mutum.goootech.net/oidc/callback` e escopos `openid email profile`. Divergência interrompe a atualização; não ajustar registro/segredo automaticamente.
+
+Após fast-forward, executar `php8.3 bin/install-oidc`, `php8.3 bin/check-oidc-trust`, cache Symfony, lint e PHPUnit. Não limpar sessões OP nem instalar/recriar banco ou chaves. Testar uma nova entrada pelo Mutum até `/app`, sessão Quati ativa, logout apenas do Mutum e MFA. Política versionada, fallback e plano de testes: [SSO oficial](security/official-sso.md).

@@ -1,3 +1,4 @@
+import './sso-return.js';
 import QRCode from 'qrcode';
 import './photo.js';
 import './account-menu.js';

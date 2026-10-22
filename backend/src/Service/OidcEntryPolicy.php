@@ -15,8 +15,8 @@ final class OidcEntryPolicy
         }
         if ($path === '/oidc/authorization') {
             // A resumed native processing-chain state is checked by the upstream OP, not reconstructed here.
-            if (isset($query['AuthState'])) {
-                return is_string($query['AuthState']) && strlen($query['AuthState']) <= 2048;
+            if (isset($query['AuthProcId'])) {
+                return count($query) === 1 && is_string($query['AuthProcId']) && strlen($query['AuthProcId']) <= 2048 && (bool)preg_match('/^_[a-f0-9]+(?::https:\/\/[^\s]+)?$/D', $query['AuthProcId']);
             }
             foreach ($query as $v) {
                 if (!is_string($v)) {

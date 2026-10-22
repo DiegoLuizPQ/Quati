@@ -1335,4 +1335,75 @@ WORKER;
         }
     }
 
+    public function testOfficialApprovalStillRequiresCsrfAndNeverIssuesTicketOnGet(): void
+    {
+        $user = $this->user();
+        $this->login(); $this->client->followRedirect();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $client = ['id' => 'mutum-web', 'name' => 'Mutum', 'origin' => 'https://mutum.goootech.net', 'callback' => 'https://mutum.goootech.net/oidc/callback', 'scopes' => ['openid','email','profile'], 'confidential' => true, 'prompt' => ''];
+        $request = $bridge->begin('synthetic-state', $browser, $client);
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('__Host-quati_bridge', $browser, null, '/', 'auth.quati.test', true, true));
+        $this->client->request('GET', '/sso/autorizar?request='.$request);
+        self::assertSelectorExists('form[data-sso-return][method="post"][action="/sso/autorizar"]');
+        self::assertSelectorNotExists('input[name="ticket"]');
+        self::assertNull($this->db->fetchOne('SELECT approved_at FROM sso_handoffs'));
+        $csrf = $this->client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/sso/autorizar', ['request' => $request, '_automatic' => '1']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->db->fetchOne('SELECT approved_at FROM sso_handoffs'));
+        $this->client->request('POST', '/sso/autorizar', ['request' => $request, '_automatic' => '1', '_csrf_token' => $csrf]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[data-sso-return][method="post"][action="/oidc/module.php/quati/resume"] input[name="ticket"]');
+        $row = $this->db->fetchAssociative('SELECT * FROM sso_handoffs');
+        $payload = json_decode($this->crypto->decrypt($row['state_cipher'], 'sso-state:'.$row['id']), true);
+        self::assertSame('automatic', $payload['consent_mode']);
+        self::assertStringContainsString("form-action 'self' https://mutum.goootech.net;", $this->client->getResponse()->headers->get('Content-Security-Policy'));
+    }
+    public function testForgedAutomaticFlagCannotApproveExternalClient(): void
+    {
+        $this->user(); $this->login(); $this->client->followRedirect();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $request = $bridge->begin('state', $browser, \App\Service\OidcConsent::describe('external-client', 'Mutum', ['https://mutum.goootech.net/callback'], 'https://mutum.goootech.net/callback', 'openid'));
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('__Host-quati_bridge', $browser, null, '/', 'auth.quati.test', true, true));
+        $this->client->request('GET', '/sso/autorizar?request='.$request.'&official=1');
+        self::assertSelectorNotExists('[data-sso-return]');
+        $csrf = $this->client->getCrawler()->filter('.single-panel form input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/sso/autorizar', ['request' => $request, '_automatic' => '1', '_csrf_token' => $csrf]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertNull($this->db->fetchOne('SELECT approved_at FROM sso_handoffs'));
+    }
+    public function testExpiredPortalSessionPreservesOnlyBrowserBoundPendingSsoJourney(): void
+    {
+        $this->user(); $this->login(); $this->client->followRedirect();
+        $bridge = static::getContainer()->get(\App\Service\OidcBridge::class);
+        $browser = bin2hex(random_bytes(32));
+        $request = $bridge->begin('state', $browser, \App\Service\OidcConsent::describe('external-client', 'Cliente', ['https://client.example/callback'], 'https://client.example/callback', 'openid'));
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('__Host-quati_bridge', $browser, null, '/', 'auth.quati.test', true, true));
+        $this->db->executeStatement('UPDATE auth_sessions SET revoked_at = ?', [time()]);
+        $this->client->request('GET', '/sso/autorizar?request='.$request);
+        self::assertResponseRedirects('/entrar');
+        $this->login();
+        self::assertResponseRedirects('/sso/autorizar?request='.$request);
+    }
+
+    public function testNativeContinuationsAreSingleUseBoundToPurposeOwnerAndLiveSession(): void
+    {
+        $user = $this->user(); $this->login(); $this->client->followRedirect();
+        $verifier = hash('sha256', $this->client->getRequest()->getSession()->get('quati_verifier'));
+        $attributes = ['uid' => [$user['id']], 'quatiSessionVerifier' => [$verifier], 'quatiUserVersion' => [1]];
+        $bindings = new \App\Service\OidcSessionBindings($this->db);
+        $key = '_'.bin2hex(random_bytes(20));
+        $bindings->bindContinuation($key, $attributes, 'native');
+        self::assertFalse($bindings->claimContinuation($key, $attributes, 'source'));
+        self::assertFalse($bindings->claimContinuation($key, array_replace($attributes, ['uid' => [str_repeat('a', 32)]]), 'native'));
+        self::assertTrue($bindings->claimContinuation($key, $attributes, 'native'));
+        self::assertFalse($bindings->claimContinuation($key, $attributes, 'native'));
+        self::assertNull($bindings->valid($key, 'code'));
+        $bindings->bindContinuation('other-key', $attributes, 'source');
+        $this->db->executeStatement('UPDATE auth_sessions SET revoked_at = ?', [time()]);
+        self::assertFalse($bindings->claimContinuation('other-key', $attributes, 'source'));
+    }
+
 }

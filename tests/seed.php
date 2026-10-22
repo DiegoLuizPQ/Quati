@@ -29,4 +29,14 @@ foreach ($db->fetchAllAssociative('SELECT id, payload_cipher FROM mail_outbox WH
 }
 $accounts->register('legacy@example.test', 'minha frase longa e segura 2026', 'Conta antiga', \App\Tests\CpfFixture::forEmail('legacy@example.test'));
 $db->executeStatement('UPDATE users SET verified_at = ?, cpf_cipher = NULL, cpf_lookup = NULL WHERE email_lookup = ?', [time(), $crypto->lookup('legacy@example.test')]);
+foreach (['official@example.test', 'mfa-official@example.test'] as $email) {
+    $accounts->register($email, 'minha frase longa e segura 2026', 'Pessoa de teste', \App\Tests\CpfFixture::forEmail($email));
+    $db->executeStatement('UPDATE users SET verified_at = ? WHERE email_lookup = ?', [time(), $crypto->lookup($email)]);
+}
+$mfa = new \App\Service\MfaService($db, $crypto, $accounts);
+$id = $db->fetchOne('SELECT id FROM users WHERE email_lookup = ?', [$crypto->lookup('mfa-official@example.test')]);
+$seed = $mfa->newSecret();
+$codes = $mfa->enroll($id, $seed, \OTPHP\TOTP::createFromSecret($seed)->now());
+file_put_contents(dirname(__DIR__).'/var/e2e/official-mfa.json', json_encode(['recovery' => $codes], JSON_THROW_ON_ERROR));
+chmod(dirname(__DIR__).'/var/e2e/official-mfa.json', 0600);
 echo "Fixtures locais criadas.\n";

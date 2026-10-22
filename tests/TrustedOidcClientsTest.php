@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests;
+
+use App\Service\{TrustedOidcClients,OidcEntryPolicy};
+use PHPUnit\Framework\TestCase;
+
+final class TrustedOidcClientsTest extends TestCase
+{
+    private function client(): array
+    {
+        return ['id' => 'mutum-web', 'callback' => 'https://mutum.goootech.net/oidc/callback', 'scopes' => ['openid','email','profile'], 'confidential' => true, 'prompt' => ''];
+    }
+    public function testOnlyExplicitServerPolicyCanAuthorizeExactRegisteredMetadata(): void
+    {
+        $policy = TrustedOidcClients::fromFile(dirname(__DIR__).'/config/oidc-trusted-clients.php');
+        $client = $this->client();
+        self::assertTrue($policy->automatic($client));
+        self::assertFalse($policy->automatic(array_replace($client, ['prompt' => 'consent'])));
+        self::assertFalse($policy->automatic(array_replace($client, ['id' => 'external', 'name' => 'Mutum', 'official' => true])));
+        foreach ([['callback' => 'https://mutum.goootech.net/other'], ['callback' => 'https://mutum.goootech.net.evil.test/oidc/callback'], ['scopes' => ['openid','offline_access']], ['confidential' => false]] as $bad) {
+            try { $policy->automatic(array_replace($client, $bad)); self::fail('Unapproved official metadata accepted.'); }
+            catch (\InvalidArgumentException) { self::assertTrue(true); }
+        }
+        self::assertFalse((new TrustedOidcClients([]))->automatic($client));
+    }
+    public function testMalformedPolicyFailsClosed(): void
+    {
+        foreach ([['redirect_uris' => ['https://*.goootech.net/callback'], 'scopes' => ['openid']], ['redirect_uris' => ['http://mutum.goootech.net/callback'], 'scopes' => ['openid']], ['redirect_uris' => ['https://mutum.goootech.net/callback'], 'scopes' => ['offline_access']]] as $rule) {
+            try { new TrustedOidcClients(['mutum-web' => $rule]); self::fail('Invalid policy accepted.'); }
+            catch (\RuntimeException) { self::assertTrue(true); }
+        }
+    }
+    public function testNativeProcessingReturnIsStrictlyBoundToNativeStateParameter(): void
+    {
+        self::assertTrue(OidcEntryPolicy::allowed('/oidc/authorization', 'GET', ['AuthProcId' => '_'.str_repeat('a', 40)], []));
+        foreach ([['AuthProcId' => ['invalid']], ['AuthProcId' => 'https://evil.test'], ['AuthProcId' => '_aaaa', 'client_id' => 'mutum-web'], ['AuthState' => '_aaaa']] as $bad) {
+            self::assertFalse(OidcEntryPolicy::allowed('/oidc/authorization', 'GET', $bad, []));
+        }
+    }
+}

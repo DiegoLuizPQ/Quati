@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace SimpleSAML\Module\quati\Auth\Process;
 
-use SimpleSAML\Auth\ProcessingFilter;
+use SimpleSAML\Auth\{ProcessingFilter,State};
+use SimpleSAML\Module\quati\Flow;
 
 final class OidcPolicy extends ProcessingFilter
 {
@@ -19,11 +20,16 @@ final class OidcPolicy extends ProcessingFilter
         if (!in_array('openid', $scopes, true) || array_diff($scopes, ['openid','email','profile'])) {
             throw new \RuntimeException('Escopo não permitido.');
         }
-        $a = $state['Attributes'] ?? [];
-        $id = $a['uid'][0] ?? '';
-        $verifier = $a['quatiSessionVerifier'][0] ?? '';
-        $version = $a['quatiUserVersion'][0] ?? 0;
-        if (!$ctx['db']->fetchOne('SELECT s.id FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? AND s.verifier = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ? AND u.status = ? AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND u.security_version = ?', [$id,$verifier,time(),time() - 1800,'active',$version])) {
+        parse_str((string)parse_url($state[State::RESTART] ?? '', PHP_URL_QUERY), $parameters);
+        $client = Flow::describe($parameters, $ctx);
+        $automatic = $ctx['trusted']->automatic($client);
+        $bindings = new \App\Service\OidcSessionBindings($ctx['db']);
+        $key = $client['request_key'];
+        if ((($state['Attributes']['quatiConsentMode'][0] ?? '') === 'automatic' && !$automatic) || ($state['Attributes']['quatiAuthorizationKey'][0] ?? null) !== $key || !$bindings->claimContinuation($key, $state['Attributes'] ?? [], 'source')) {
+            // Cached OP authentication never substitutes the current product's consent policy.
+            Flow::start($state, $parameters, 'processing', $ctx);
+        }
+        if (!(new \App\Service\OidcSessionGuard($ctx['db']))->valid($state['Attributes'] ?? [])) {
             throw new \RuntimeException('A sessão Quati expirou ou foi revogada.');
         }
     }

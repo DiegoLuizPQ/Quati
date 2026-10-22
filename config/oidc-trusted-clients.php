@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+// Administrative preauthorization. IDs, HTTPS callbacks and scopes must also match the OP registry.
+return [
+    'mutum-web' => [
+        'redirect_uris' => ['https://mutum.goootech.net/oidc/callback'],
+        'scopes' => ['openid', 'email', 'profile'],
+    ],
+];

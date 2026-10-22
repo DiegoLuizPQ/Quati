@@ -54,7 +54,36 @@ if ($path === '/oidc/userinfo') {
         exit;
     }
 }
+$processedState = null;
+if ($path === '/oidc/authorization' && isset($_GET['AuthProcId'])) {
+    try {
+        $raw = SimpleSAML\Auth\State::parseStateID($_GET['AuthProcId'])['id'];
+        SimpleSAML\Auth\State::validateStateId($raw);
+        $processedState = SimpleSAML\Auth\State::loadState($raw, SimpleSAML\Auth\ProcessingChain::COMPLETED_STAGE, true);
+        if (is_array($processedState)) {
+            parse_str((string)parse_url($processedState[SimpleSAML\Auth\State::RESTART] ?? '', PHP_URL_QUERY), $parameters);
+            $client = SimpleSAML\Module\quati\Flow::describe($parameters, $ctx);
+            $automatic = $ctx['trusted']->automatic($client);
+            if (($processedState['Attributes']['quatiConsentMode'][0] ?? '') === 'automatic' && !$automatic) {
+                throw new RuntimeException('Autorização alterada.');
+            }
+        }
+        if (!is_array($processedState) || !$bindings->claimContinuation($raw, $processedState['Attributes'] ?? [], 'native')) {
+            throw new RuntimeException('Estado inválido.');
+        }
+        // The continuation claim is atomic in the database, independent of session-handler locking.
+    } catch (Throwable $e) {
+        $ctx['diagnostics']->record('', 'processing_return', 'failed', $e);
+        http_response_code(400);
+        echo 'Acesso inválido ou expirado. Inicie novamente pelo produto.';
+        exit;
+    }
+}
 $response = SimpleSAML\Module::process();
+if (is_array($processedState)) {
+    SimpleSAML\Auth\State::deleteState($processedState);
+}
+
 if ($path === '/oidc/authorization' && $response->isRedirect() && $response->headers->has('Location')) {
     parse_str((string)parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
     if (is_string($query['code'] ?? null)) {

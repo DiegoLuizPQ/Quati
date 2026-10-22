@@ -140,3 +140,5 @@
 .pending-email-actions{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}.cancel-email-description{color:var(--muted);font-size:14px;line-height:1.65;overflow-wrap:anywhere;margin:0 0 24px}.cancel-email-dialog .reauth-actions{gap:10px}.profile-editor>[data-email-cancel-form]{padding:24px 0;max-width:560px}@media(max-width:600px){.pending-email-actions{grid-column:2;gap:0 16px}.pending-email-actions a{grid-column:auto}.cancel-email-dialog .reauth-actions{flex-direction:column-reverse;align-items:stretch}}
 
 .profile-field-static,.profile-field-static:hover{cursor:default;background:transparent}
+
+.sso-progress{display:flex;align-items:center;gap:16px;margin:24px 0}.sso-progress h1{margin:0}.sso-spinner{width:28px;height:28px;border:3px solid var(--border,#ddd);border-top-color:var(--accent,#914a29);border-radius:50%;animation:sso-spin 1s linear infinite;flex-shrink:0}@keyframes sso-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.sso-spinner{animation:none}}

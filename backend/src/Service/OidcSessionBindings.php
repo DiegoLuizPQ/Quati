@@ -32,4 +32,19 @@ final class OidcSessionBindings
             $this->db->insert('oidc_session_bindings', ['verifier' => hash('sha256', $jti),'purpose' => 'access','user_id' => $binding['user_id'],'session_verifier' => $binding['session_verifier'],'user_version' => $binding['user_version'],'expires_at' => min(time() + 300, $expiry)]);
         });
     }
+    public function bindContinuation(string $key, array $attributes, string $purpose): void
+    {
+        if (!in_array($purpose, ['source', 'native'], true)) {
+            throw new \InvalidArgumentException();
+        }
+        $this->db->insert('oidc_session_bindings', ['verifier' => hash('sha256', 'oidc-return:'.$purpose.':'.$key), 'purpose' => $purpose, 'user_id' => $attributes['uid'][0], 'session_verifier' => $attributes['quatiSessionVerifier'][0], 'user_version' => $attributes['quatiUserVersion'][0], 'expires_at' => time() + 60]);
+    }
+    public function claimContinuation(string $key, array $attributes, string $purpose): bool
+    {
+        if (!in_array($purpose, ['source', 'native'], true)) {
+            throw new \InvalidArgumentException();
+        }
+        return $this->db->executeStatement('UPDATE oidc_session_bindings SET consumed_at = ? WHERE verifier = ? AND purpose = ? AND user_id = ? AND user_version = ? AND session_verifier = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users u JOIN auth_sessions s ON s.user_id = u.id WHERE u.id = oidc_session_bindings.user_id AND u.security_version = oidc_session_bindings.user_version AND u.status = \'active\' AND u.verified_at IS NOT NULL AND u.cpf_cipher IS NOT NULL AND u.cpf_lookup IS NOT NULL AND s.verifier = oidc_session_bindings.session_verifier AND s.revoked_at IS NULL AND s.expires_at > ? AND s.last_seen > ?)', [time(), hash('sha256', 'oidc-return:'.$purpose.':'.$key), $purpose, $attributes['uid'][0] ?? '', $attributes['quatiUserVersion'][0] ?? 0, $attributes['quatiSessionVerifier'][0] ?? '', time(), time(), time() - 1800]) === 1;
+    }
+
 }
