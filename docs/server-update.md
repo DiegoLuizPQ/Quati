@@ -256,3 +256,7 @@ Conferir SHA remoto antes de selecionar e SHA local depois do fast-forward.
 Ver [navegação responsiva](responsive-navigation.md) para causa medida, componente,
 breakpoints e limites dos testes de zoom. Não fazer merge na main antes da
 homologação no computador e celular.
+
+## 0.1.36 — estudo de renovação, não ativar em produção
+
+Refresh continua bloqueado. Não há migration nem alteração de segredos/clientes. Para reproduzir as lacunas com o motor real sem trocar o site, usar o worktree privado descrito em [validação do estudo](server-refresh-study.md), com o SHA fixo do bloco da entrega. Não usar este estudo como correção dos relogins do Mutum.

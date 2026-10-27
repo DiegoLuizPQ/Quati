@@ -23,6 +23,10 @@ if (in_array($path, ['/rp/callback','/rp-two/callback','/rp-external/callback','
     echo 'Callback de teste';
     exit;
 }
+if ($path === '/_test/refresh-capabilities' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    require __DIR__.'/refresh-native-probe.php';
+    exit;
+}
 if (str_starts_with($path, '/oidc/module.php/')) {
     $_SERVER['SCRIPT_NAME'] = '/oidc/module.php';
     $_SERVER['SCRIPT_FILENAME'] = $public.'/oidc/module.php';

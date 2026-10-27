@@ -113,3 +113,7 @@ Testes de navegador isolados: [docs/security/test-isolation.md](docs/security/te
 ## E-mails transacionais
 
 HTML e texto puro com identidade Goootech/Quati, ações de uso único, validade exata e outbox cifrada compatível com mensagens anteriores. Arquitetura, prévias sintéticas, operação e limites em [docs/transactional-email.md](docs/transactional-email.md).
+
+## Estudo de refresh do Mutum — 0.1.36
+
+Refresh permanece **desabilitado**. A prova real caracterizou limites de concorrência, replay/família e revogação central no motor instalado. [Diagnóstico e alternativas](docs/oidc-refresh-mutum.md). Não instalar esta branch como solução de uma hora contínua; [validar em worktree isolado](docs/server-refresh-study.md).

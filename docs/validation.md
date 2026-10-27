@@ -366,3 +366,9 @@ estilo; assets reconstruídos, diff e scanner de segredos aprovados. PHP 8.3.6,
 Node 22.23.4 e SQLite descartável. Prévias desktop, mobile e drawer claro/escuro
 conferidas. Provedor OIDC real e RP local em outro host no sandbox; sem teste
 contra bancos ou contas de produção nem acesso direto ao Mutum instalado.
+
+## 0.1.36 — capacidade de refresh, sem habilitação
+
+Acrescentada prova do motor real em `refresh-capabilities.spec.mjs`: login/Code+PKCE reais, cliente confidencial, issuer/repositórios/grant nativos, dois processos concorrentes com barreira de agendamento após leitura real, replay e revogação central no banco descartável. Três repetições reproduziram as lacunas. O teste é de caracterização: aprovação significa confirmar os limites, não liberar refresh. A entrada pública continua recusando o grant e o discovery continua Code-only.
+
+O helper exige o gate E2E antes do autoload e teve sua invocação direta recusada em teste. Relatório contém só booleanos/contagem; nenhum token/secret. `npm run validate` inclui a nova prova no lote A. [Critérios ainda pendentes de implementação segura](oidc-refresh-mutum.md).

@@ -99,3 +99,7 @@ Política explícita em `config/oidc-trusted-clients.php`; inicialmente apenas `
 ## Perfil privado Mutum — 0.1.32
 
 [Contrato completo](integration-mutum-profile.md): escopos independentes `goootech:cpf` e `goootech:avatar`, cliente confidencial `mutum-web` e recursos backend `/quati/profile` e `/quati/avatar` sob `/oidc/module.php`. Não há CPF nos tokens/userinfo, nem URLs públicas de foto. Discovery publica `goootech_profile_endpoint` e `goootech_avatar_endpoint` como extensões; não são claims padrão. Permissão depende da política local e do registro, não apenas do discovery. Grant explícito por `bin/authorize-mutum-profile --check|--apply`; sem mudanças de chave ou esquema.
+
+## Renovação Mutum — estudo 0.1.36, não habilitada
+
+A prova com o motor real confirmou que rotação simples não fornece, nesta integração, consumo atômico, revogação de família por replay ou vínculo nativo à sessão central. Refresh continua bloqueado para todos os clientes, inclusive mutum-web. [Evidências, alternativas e contrato proposto](oidc-refresh-mutum.md); [ADR](adr/003-refresh-mutum-gates.md). A sessão central exige atividade nos últimos 30 minutos, independentemente da política local de uma hora do Mutum.

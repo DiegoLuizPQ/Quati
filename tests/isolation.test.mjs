@@ -121,3 +121,26 @@ test('failed runner removes its synthetic keys and databases and preserves the i
     rmSync(source.root, {recursive: true});
   }
 });
+
+
+test('native refresh probe refuses direct invocation before runtime or database access', () => {
+  const result=spawnSync('php',[join(project,'tests/refresh-native-probe.php')],{
+    cwd:project,env:{PATH:process.env.PATH,APP_ENV:'prod',APP_ORIGIN:'https://real.example'},encoding:'utf8',timeout:10000,
+  });
+  assert.notEqual(result.status,0);
+  assert.equal(result.stdout,'');
+  assert.match(result.stderr,/Execução recusada/);
+});
+
+test('refresh study launcher refuses the active checkout before creating configuration', () => {
+ const source=fixture(),before=source.snapshot();
+ try {
+  const result=spawnSync(process.execPath,[join(project,'tests/run-refresh-study.mjs')],{
+   cwd:source.root,env:{PATH:process.env.PATH,APP_ENV:'prod'},encoding:'utf8',timeout:10000,
+  });
+  assert.notEqual(result.status,0);
+  assert.equal(result.stdout,'');
+  assert.match(result.stderr,/worktree privado/);
+  assert.deepEqual(source.snapshot(),before);
+ } finally { rmSync(source.root,{recursive:true}); }
+});

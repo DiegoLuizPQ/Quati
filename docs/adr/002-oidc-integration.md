@@ -15,3 +15,7 @@ Authorization codes e identificadores dos access tokens emitidos são associados
 Decisões de redução de escopo: prompt=login/max_age/ACR, request objects, refresh e federação upstream ficam bloqueados até testes de propagação de autenticação reforçada. Administração web OP desabilitada; registro por CLI. Secrets confidenciais seguem armazenamento nativo do OP e precisam de controles adicionais de banco/infraestrutura. Essas limitações são gates, não funcionalidades simuladas.
 
 PoC executada com dois clientes locais e mesmo sub, incluindo navegador real, JWT validado por biblioteca, callback/PKCE inválidos, replay, userinfo e sessão revogada. Não equivale à suíte OpenID Foundation nem à integração em Nexora/Mutum.
+
+## Revisão de 27/10/2026
+
+O estudo de refresh com o motor real não liberou o grant: foram reproduzidas lacunas de concorrência, replay/família e vínculo central. A restrição anterior permanece. Consulte [nova decisão e critérios](003-refresh-mutum-gates.md). Nenhuma renovação transparente foi entregue na 0.1.36.
