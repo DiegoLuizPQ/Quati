@@ -45,16 +45,29 @@ final class OidcContinuityLedger
     {
         return $this->db->fetchAssociative('SELECT * FROM oidc_continuity_refresh WHERE verifier = ?', [hash('sha256', $raw)]) ?: null;
     }
-    public function consume(string $raw, string $client): array
+    public function locate(string $raw): ?string
     {
-        // Lock by indexed hash without a preceding snapshot read (important for InnoDB RR).
+        // Routing only, in autocommit: retain no refresh lock or RR snapshot for consumption.
+        if ($this->db->isTransactionActive()) {
+            throw new \LogicException('continuity_route_requires_autocommit');
+        }
+        $id = $this->db->fetchOne('SELECT family_id FROM oidc_continuity_refresh WHERE verifier = ?', [hash('sha256', $raw)]);
+        return is_string($id) ? $id : null;
+    }
+    public function consume(string $raw, string $client, string $familyId): array
+    {
+        if (!$this->db->isTransactionActive()) {
+            throw new \LogicException('continuity_consume_requires_transaction');
+        }
         $hash = hash('sha256', $raw);
-        $this->db->executeStatement('UPDATE oidc_continuity_families SET lock_version = lock_version + 1 WHERE id IN (SELECT family_id FROM oidc_continuity_refresh WHERE verifier = ?)', [$hash]);
-        $token = $this->token($raw);
-        if (!$token) {
+        $currentRead = $this->db->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\SQLitePlatform ? '' : ' FOR UPDATE';
+        // Exact PK write locks ONLY the family first. Never read-lock refresh before it.
+        $this->db->executeStatement('UPDATE oidc_continuity_families SET lock_version = lock_version + 1 WHERE id = ?', [$familyId]);
+        $f = $this->db->fetchAssociative('SELECT * FROM oidc_continuity_families WHERE id = ?'.$currentRead, [$familyId]);
+        $token = $this->db->fetchAssociative('SELECT * FROM oidc_continuity_refresh WHERE verifier = ?'.$currentRead, [$hash]);
+        if (!$token || $token['family_id'] !== $familyId) {
             throw new \RuntimeException('invalid_grant');
         }
-        $f = $this->family($token['family_id']);
         if (!$f || $f['client_id'] !== $client || !$this->live($f)) {
             throw new \RuntimeException('invalid_grant');
         }

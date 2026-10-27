@@ -28,13 +28,15 @@ test('isolated copy excludes real environment, keys, data, photos, sessions and 
   let sandbox;
   try {
     sandbox = createSandbox(source.root);
-    const env = isolatedEnvironment(sandbox, {PATH: process.env.PATH, DATABASE_URL: 'mysql://production', MAILER_DSN: 'smtp://production', QUATI_ROOT: source.root, APP_ENV: 'prod', QUATI_OIDC_CONTINUITY:'1', LD_PRELOAD:'/unsafe/library.so'});
+    const env = isolatedEnvironment(sandbox, {PATH: process.env.PATH, DATABASE_URL: 'mysql://production', MAILER_DSN: 'smtp://production', QUATI_ROOT: source.root, APP_ENV: 'prod', QUATI_OIDC_CONTINUITY:'1', LD_PRELOAD:'/unsafe/library.so', QUATI_E2E_MYSQL_FILE:'/production/fixture.json', QUATI_E2E_MYSQL_GUARD:'forbidden'});
     assert.equal(assertSandbox(sandbox.root, env), sandbox.root);
     assert.equal(env.DATABASE_URL, undefined);
     assert.equal(env.MAILER_DSN, undefined);
     assert.equal(env.QUATI_OIDC_CONTINUITY, undefined);
     assert.equal(env.LD_PRELOAD, undefined);
     assert.equal(env.QUATI_ROOT, undefined);
+    assert.equal(env.QUATI_E2E_MYSQL_FILE, undefined);
+    assert.equal(env.QUATI_E2E_MYSQL_GUARD, undefined);
     assert.equal(readFileSync(join(sandbox.root, '.env'), 'utf8'), 'APP_ENV=dev\nAPP_DEBUG=0\n');
     for (const path of ['.env.local', '.env.local.php', 'public/.env.local', 'config/services.local.yaml', 'oidc/config/credentials.local.php', 'oidc/var', 'var']) assert.equal(existsSync(join(sandbox.root, path)), false, path);
     assert.equal(statSync(sandbox.workspace).mode & 0o777, 0o700);

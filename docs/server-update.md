@@ -260,3 +260,7 @@ homologação no computador e celular.
 ## Continuidade 0.1.37
 
 Não atualizar o site ativo para habilitar refresh. Executar a [homologação em worktree privada](continuity-homologation.md). O plano de migration, configuração, cliente e rollback está no [contrato](oidc-continuity-mutum.md); depende de aprovação específica.
+
+## InnoDB · 0.1.39
+
+Correção de ordem de locks, sem migration ou nova permissão/credencial. Não ativar nem trocar o site automaticamente. Usar docs/continuity-homologation.md com --with-innodb em worktree privada: o servidor MySQL é descartável, não o serviço existente. Ver causa, diagnóstico e limites em docs/innodb-continuity-deadlock.md.

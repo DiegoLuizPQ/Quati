@@ -64,7 +64,7 @@ test('editores com nomes e e-mails longos cabem em celular, tablet e reflow de 2
   await narrow.screenshot({path:'var/e2e-results/account-classic-scrollbar-menu.png'});
  }finally{await classic.close();}
 });
-test('drawer: foco modal, Tab, ESC, clique externo, ações, avatar e mudança de breakpoint',async({page})=>{
+test('drawer: foco modal, Tab, ESC, clique externo e ações',async({page})=>{
  await page.setViewportSize({width:375,height:667});await login(page);await page.waitForLoadState('load');
  const opener=page.getByRole('button',{name:'Abrir navegação',exact:true}),drawer=page.getByRole('dialog',{name:'Menu',exact:true}),close=drawer.getByRole('button',{name:'Fechar navegação'});
  await expect(page.locator('.account-product-mobile,.account-mobile-home,.account-mobile-menu')).toHaveCount(0);
@@ -80,13 +80,22 @@ test('drawer: foco modal, Tab, ESC, clique externo, ações, avatar e mudança d
  await opener.click();await page.mouse.click(370,300);await expect(drawer).not.toBeVisible();await expect(opener).toBeFocused();
  await opener.click();await close.click();await expect(opener).toBeFocused();
  await page.goto('/conta?secao=perfil');await opener.click();await drawer.getByRole('link',{name:'Início',exact:true}).click();await expect(page).toHaveURL(/\/conta$/);await expect(drawer).not.toBeVisible();
+});
+// Independent behaviors keep the original 60 s budget; no assertions or viewport coverage removed.
+test('drawer: dimensões e temas em todos os breakpoints',async({page})=>{
+ await page.setViewportSize({width:375,height:667});await login(page);await page.waitForLoadState('load');
+ const opener=page.getByRole('button',{name:'Abrir navegação',exact:true}),drawer=page.getByRole('dialog',{name:'Menu',exact:true});
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[600,900],[768,1024],[800,900],[640,400],[600,280]]){
   await page.setViewportSize({width,height});await opener.click();await bounds(page,drawer);await expect(drawer.getByRole('link',{name:'Gerenciar empresas'})).toBeVisible();
   if(width===375)for(const theme of ['light','dark']){await page.locator('html').evaluate((el,t)=>el.dataset.theme=t,theme);await page.screenshot({path:`var/e2e-results/account-drawer-375-${theme}.png`,animations:'disabled'});}
   await drawer.getByRole('link',{name:'Gerenciar empresas'}).scrollIntoViewIfNeeded();await bounds(page,drawer.getByRole('link',{name:'Gerenciar empresas'}));
   await page.keyboard.press('Escape');await fits(page);
  }
- await page.setViewportSize({width:390,height:844});await opener.click();await page.setViewportSize({width:801,height:900});await expect(drawer).not.toBeVisible();await expect(page.locator('.account-topbar>.brand')).toBeFocused();
+});
+test('drawer: mudança de breakpoint, avatar, tema e movimento reduzido',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await login(page);await page.waitForLoadState('load');
+ const opener=page.getByRole('button',{name:'Abrir navegação',exact:true}),drawer=page.getByRole('dialog',{name:'Menu',exact:true}),avatar=page.getByLabel('Abrir menu da conta');
+ await opener.click();await page.setViewportSize({width:801,height:900});await expect(drawer).not.toBeVisible();await expect(page.locator('.account-topbar>.brand')).toBeFocused();
  await page.setViewportSize({width:375,height:667});await avatar.click();await bounds(page,page.getByRole('navigation',{name:'Menu da conta',exact:true}));await page.keyboard.press('Escape');await expect(avatar).toBeFocused();
  const theme=page.getByRole('button',{name:'Alternar tema claro e escuro'}),before=await page.locator('html').getAttribute('data-theme');await theme.click();expect(await page.locator('html').getAttribute('data-theme')).not.toBe(before);
  await page.emulateMedia({reducedMotion:'reduce'});await opener.click();expect(await drawer.evaluate(n=>getComputedStyle(n).animationName)).toBe('none');await page.keyboard.press('Escape');

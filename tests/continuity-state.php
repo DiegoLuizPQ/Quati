@@ -4,8 +4,9 @@ declare(strict_types=1);
 require __DIR__.'/require-e2e.php';
 require dirname(__DIR__).'/oidc/vendor/autoload.php';
 $d = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
-$db = new PDO('sqlite:'.trim(file_get_contents(__DIR__.'/../var/e2e/session-db-path.txt')));
-$op = new PDO('sqlite:'.trim(file_get_contents(__DIR__.'/../var/e2e/op-db-path.txt')));
+require __DIR__.'/innodb-fixture.php';
+$db = continuityTestPdo('central');
+$op = continuityTestPdo('native');
 if (($d['action'] ?? '') === 'central-restore') {
     $db->exec('ALTER TABLE continuity_refresh_unavailable RENAME TO oidc_continuity_refresh');
     $d['action'] = 'inspect';

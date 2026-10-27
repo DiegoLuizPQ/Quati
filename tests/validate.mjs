@@ -17,7 +17,7 @@ const stages=[
   ['php',['bin/console','lint:container']],
   ['php',['bin/console','lint:twig','frontend/templates']]]],
  ['2-phpunit','PHPUnit', [['php',['vendor/bin/phpunit','--no-progress','--colors=never']]]],
- ['3-isolation','Isolamento e apresentação', [['node',['--test','tests/isolation.test.mjs','tests/output.test.mjs']]]],
+ ['3-isolation','Isolamento e apresentação', [['node',['--test','tests/isolation.test.mjs','tests/output.test.mjs','tests/innodb.test.mjs']]]],
  ['4-browser-a','Playwright · lote A', [['node',['tests/run-e2e.mjs','--quati-prod','account-menu-v1','brand','central-profile','mail','oidc','sso-official','sso-transition','account-responsive']]]],
  ['5-browser-b','Playwright · lote B', [['node',['tests/run-e2e.mjs','--quati-prod','portal']]]],
 ];

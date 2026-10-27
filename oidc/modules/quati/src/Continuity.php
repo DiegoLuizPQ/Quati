@@ -175,9 +175,15 @@ final class Continuity
         $nativeOpen = false;
         try {
             $this->authenticate($request);
+            $body = $request->getParsedBody();
+            $raw = is_array($body) ? ($body['refresh_token'] ?? null) : null;
+            if (!is_string($raw) || strlen($raw) > 16384 || !($familyId = $this->ledger->locate($raw))) {
+                throw new \RuntimeException('invalid_grant');
+            }
             $db->beginTransaction();
             $grant = new ContinuityGrant($this->refresh, $this->c->get(AccessTokenEntityFactory::class), $this->issuer);
             $grant->ledger = $this->ledger;
+            $grant->familyId = $familyId;
             $grant->allowedScopes = $this->ctx['trusted']->configuration()['mutum-web']['scopes'];
             $grant->beginNative = function () use (&$nativeOpen): void {
                 $this->beginNative();

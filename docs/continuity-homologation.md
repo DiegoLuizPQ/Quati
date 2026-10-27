@@ -25,6 +25,11 @@ RELEASES='/home/goootech/.local/share/quati-releases'
 NODE_DIR='/home/goootech/.local/share/quati-tools/node-v22.23.3/bin'
 COMPOSER_PHAR='/home/goootech/.local/share/quati-tools/composer-2.10.3.phar'
 LIB='/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1'
+MYSQLD=$(command -v mysqld || command -v mariadbd || true)
+if [ -z "$MYSQLD" ]; then
+    echo "ERRO: mysqld/mariadbd não encontrado; nenhuma instalação automática será feita." >&2
+    exit 1
+fi
 trap 'echo "ERRO: homologação interrompida. Instalação ativa não foi trocada; consulte os logs privados da etapa." >&2' ERR
 [[ "$EXPECTED" =~ ^[a-f0-9]{40}$ ]]
 cd "$LIVE"
@@ -93,14 +98,37 @@ else
     exit 1
 fi
 # Sem migrations reais: o runner usa configuração filtrada e bancos descartáveis.
-QUATI_TEST_FAKETIME_LIBRARY="$LIB" node tests/run-continuity-study.mjs
+QUATI_TEST_MYSQLD="$MYSQLD" QUATI_TEST_FAKETIME_LIBRARY="$LIB" node tests/run-continuity-study.mjs --with-innodb
 test "$(git rev-parse HEAD)" = "$EXPECTED"
 test -z "$(git status --porcelain)"
 test "$(git -C "$LIVE" rev-parse HEAD)" = "$LIVE_BEFORE"
 test -z "$(git -C "$LIVE" status --porcelain)"
-echo "SUCESSO: homologação privada 0.1.38 em $STAGE"
+echo "SUCESSO: homologação privada 0.1.39 em $STAGE"
 echo "Site ativo preservado no commit $LIVE_BEFORE. Nenhum refresh ativado em produção."
 BASH
 ```
 
 Importante no Bash: `setup` testa explicitamente cada retorno no script entregue; não depender apenas de errexit dentro de uma função executada em condição. Nenhum descarte automático de artefatos é realizado no servidor. Logs detalhados de browser contêm apenas dados sintéticos, mas devem continuar privados e sujeitos a retenção.
+
+## InnoDB na 0.1.39
+
+O bloco acima agora exige mysqld (ou mariadbd com mariadb-install-db) já instalado e permitido pelo ambiente. O runner inicia seu próprio processo com `--no-defaults`, porta aleatória somente em 127.0.0.1 e datadir privado em /tmp. Verifica @@datadir antes de criar bancos sintéticos, define senha aleatória própria e não aceita DATABASE_URL/DSN de fora. Não acessa o serviço existente nem modifica configurações, usuários, chaves ou bancos reais. Se o binário ou a política do host impedir esse uso, interromper e revisar a dependência; não desabilitar AppArmor ou alterar serviços para contornar.
+
+`--with-innodb` acrescenta: 17 cenários temporais no motor real, 19 regressões de clientes e 100 corridas independentes entre workers. A prova longa de concorrência usa relógio real; libfaketime fica somente nas provas temporais. Cada bateria inicia outro servidor e remove somente seu próprio datadir após encerrar o processo. Conserva evidências sanitizadas em diretório privado informado no terminal; nenhum comprovante é criado se uma etapa falhar. A captura consulta o contador InnoDB e a presença de grafo, reprovando diagnóstico indisponível ou qualquer deadlock, mesmo se os testes retornarem 200/400.
+
+Para repetir somente a corrida em uma cópia privada preparada: `node tests/run-e2e.mjs --quati-prod --quati-continuity-compatibility --quati-innodb continuity --grep 'independent PHP workers' --repeat-each=100`. Isso não é retry automático: são 100 casos novos, cada um com login/Code+PKCE, sessão, família e token próprios. Uma falha reprova a bateria. Os stdout/stderr detalhados continuam privados.
+
+
+## Retomada 0.1.39 sem repetir o stress
+
+A recuperação local preservou as 100 corridas já concluídas e os resumos InnoDB. Não é necessário repeti-las para alterações posteriores limitadas à documentação e à divisão de um teste de drawer. A implementação de produção manteve os mesmos bytes daquela prova.
+
+Para validar novamente os prazos e regressões no host sem repetir o stress de 100 casos, substituir somente a linha com `--with-innodb` do bloco acima por estas três linhas, mantendo todos os outros guardas:
+
+```bash
+QUATI_TEST_FAKETIME_LIBRARY="$LIB" node tests/run-continuity-study.mjs
+QUATI_TEST_MYSQLD="$MYSQLD" QUATI_TEST_FAKETIME_LIBRARY="$LIB" node tests/run-e2e.mjs --quati-prod --quati-continuity --quati-innodb continuity
+QUATI_TEST_MYSQLD="$MYSQLD" node tests/run-e2e.mjs --quati-prod --quati-continuity-compatibility --quati-innodb sso-official central-profile
+```
+
+Essa modalidade não cria um comprovante de stress no host: o marcador do runner continua `innodb:false`; as duas baterias MySQL têm seus próprios relatórios e capturas. Não editar esse marcador para simular a execução completa. Antes de ativar, a homologação conjunta Quati/Mutum ainda deve validar o runtime/engine de destino com os pins atualizados e as corridas exigidas. A modalidade completa `--with-innodb` continua disponível para esse gate, sem ativação automática.

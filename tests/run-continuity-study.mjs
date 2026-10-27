@@ -17,13 +17,20 @@ if(php.status!==0||php.stdout.trim()!=='8.3 UTC')throw new Error('PHP 8.3 UTC re
 const library=process.env.QUATI_TEST_FAKETIME_LIBRARY||'/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1';
 if(!existsSync(library))throw new Error('libfaketime required; no automatic package/service changes');
 env.QUATI_TEST_FAKETIME_LIBRARY=library;
+if(process.argv.includes('--with-innodb')&&process.env.QUATI_TEST_MYSQLD)env.QUATI_TEST_MYSQLD=process.env.QUATI_TEST_MYSQLD;
 const directory=join(root,'var/continuity-study');mkdirSync(directory,{recursive:true,mode:0o700});
 const key=()=>randomBytes(32).toString('base64');
 Object.assign(env,{APP_ENV:'prod',APP_DEBUG:'0',SSO_ENABLED:'0',QUATI_OIDC_CONTINUITY:'0',APP_SECRET:randomBytes(32).toString('hex'),APP_ORIGIN:'https://study.example.test',DATABASE_URL:'sqlite:///'+join(directory,'lint.sqlite'),DATA_KEYS:JSON.stringify({v1:key()}),DATA_ACTIVE_KEY:'v1',MFA_KEYS:JSON.stringify({v1:key()}),MFA_ACTIVE_KEY:'v1',EMAIL_INDEX_KEY:key(),MAILER_DSN:'null://null',MAIL_FROM:'study@example.test',CHECK_BREACHED_PASSWORDS:'0'});
-for(const args of [['tests/validate.mjs'],['tests/run-e2e.mjs','--quati-prod','--quati-continuity','continuity'],['tests/run-e2e.mjs','--quati-prod','--quati-continuity-compatibility','sso-official','central-profile']]){
+const commands=[['tests/validate.mjs'],['tests/run-e2e.mjs','--quati-prod','--quati-continuity','continuity'],['tests/run-e2e.mjs','--quati-prod','--quati-continuity-compatibility','sso-official','central-profile']];
+if(process.argv.includes('--with-innodb'))commands.push(
+ ['tests/run-e2e.mjs','--quati-prod','--quati-continuity','--quati-innodb','continuity'],
+ ['tests/run-e2e.mjs','--quati-prod','--quati-continuity-compatibility','--quati-innodb','sso-official','central-profile'],
+ ['tests/run-e2e.mjs','--quati-prod','--quati-continuity-compatibility','--quati-innodb','continuity','--grep','independent PHP workers','--repeat-each=100']
+);
+for(const args of commands){
  const result=spawnSync(process.execPath,args,{cwd:root,env,stdio:'inherit'});
  if(result.status!==0)process.exit(result.status||1);
 }
 if(git('status','--porcelain').stdout.trim())refuse();
-writeFileSync(join(directory,'approved.json'),JSON.stringify({version:'0.1.38',php:php.stdout.trim(),node:process.version,base:git('rev-parse','HEAD').stdout.trim(),production_activated:false}),{mode:0o600});
+writeFileSync(join(directory,'approved.json'),JSON.stringify({version:'0.1.39',php:php.stdout.trim(),node:process.version,base:git('rev-parse','HEAD').stdout.trim(),production_activated:false,innodb:process.argv.includes('--with-innodb')}),{mode:0o600});
 console.log('APROVADO: regressão padrão e continuidade isolada. Produção preservada; Mutum não modificado.');

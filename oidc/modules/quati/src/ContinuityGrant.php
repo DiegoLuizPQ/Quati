@@ -13,6 +13,7 @@ final class ContinuityGrant extends \SimpleSAML\Module\oidc\Server\Grants\Refres
     public ?array $family = null;
     public OidcContinuityLedger $ledger;
     public array $allowedScopes = [];
+    public string $familyId;
     public \Closure $beginNative;
     protected function validateOldRefreshToken(ServerRequestInterface $request, $clientId): array
     {
@@ -21,7 +22,7 @@ final class ContinuityGrant extends \SimpleSAML\Module\oidc\Server\Grants\Refres
         if (!is_string($raw) || strlen($raw) > 16384) {
             throw new \RuntimeException('invalid_grant');
         }
-        $this->family = $this->ledger->consume($raw, (string)$clientId);
+        $this->family = $this->ledger->consume($raw, (string)$clientId, $this->familyId);
         ($this->beginNative)();
         $data = parent::validateOldRefreshToken($request, $clientId);
         if (array_diff($data['scopes'], $this->allowedScopes) || $data['user_id'] !== $this->family['user_id'] || array_diff($data['scopes'], $this->clientRepository->getClientEntity($clientId)->getScopes()) || array_diff($data['scopes'], json_decode($this->family['scopes'], true, 16, JSON_THROW_ON_ERROR))) {

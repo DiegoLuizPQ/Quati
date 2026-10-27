@@ -24,7 +24,7 @@ async function issue(page,{email='profile-owner@example.test',scope=privateScope
  const tokens=await r.json();const verify=spawnSync('php',['tests/verify-id-token.php'],{input:JSON.stringify({id_token:tokens.id_token,nonce,audience:client}),encoding:'utf8'});expect(verify.status,verify.stderr).toBe(0);return tokens;
 }
 const auth=token=>({Authorization:'Bearer '+token});
-function fault(action,token){const r=spawnSync('php',['tests/profile-fault.php'],{input:JSON.stringify({action,token}),encoding:'utf8'});expect(r.status,r.stderr).toBe(0);return JSON.parse(r.stdout);}
+function fault(action,token,extra={}){const r=spawnSync('php',['tests/profile-fault.php'],{input:JSON.stringify({action,token,...extra}),encoding:'utf8'});expect(r.status,r.stderr).toBe(0);return JSON.parse(r.stdout);}
 const jwt=t=>JSON.parse(Buffer.from(t.split('.')[1],'base64url'));
 async function photo(page,color){
  const image=spawnSync('php',['-r','$i=imagecreatetruecolor(80,80);imagefill($i,0,0,'+color+');imagepng($i);'],{encoding:null});expect(image.status).toBe(0);
@@ -36,7 +36,8 @@ test('perfil oficial com escopos privados preserva SSO e não vaza CPF em tokens
  for(const token of [tokens.access_token,tokens.id_token]){const claims=jwt(token);expect(claims.cpf).toBeUndefined();expect(claims.picture).toBeUndefined();expect(JSON.stringify(claims)).not.toContain(owner.cpf);}
  const info=await page.request.get(base+'/oidc/module.php/oidc/userinfo',{headers:auth(tokens.access_token)});expect(info.status()).toBe(200);expect((await info.json()).sub).toBe(owner.id);expect(await info.text()).not.toContain(owner.cpf);
   expect((await info.json()).picture).toBeUndefined();
-  expect(readFileSync(readFileSync('var/e2e/op-db-path.txt','utf8')).includes(Buffer.from(owner.cpf))).toBe(false);
+  if(process.env.QUATI_E2E_MYSQL_FILE)expect(fault('stored-cpf',tokens.access_token,{cpf:owner.cpf}).contains_cpf).toBe(false);
+  else expect(readFileSync(readFileSync('var/e2e/op-db-path.txt','utf8')).includes(Buffer.from(owner.cpf))).toBe(false);
  expect(urls.join('\n')).not.toContain(owner.cpf);expect(urls.join('\n')).not.toContain(tokens.access_token);expect(JSON.stringify(await page.context().cookies())).not.toContain(owner.cpf);
  for(const file of readdirSync('var/private/security').filter(f=>f.endsWith('.jsonl')))expect(readFileSync('var/private/security/'+file,'utf8')).not.toContain(owner.cpf);
 });

@@ -40,7 +40,7 @@ Não foi necessário substituir o OP. Uma migração para outro provedor não fo
 
 ### Consumo, replay e dois bancos
 
-O primeiro acesso transacional relevante é uma escrita na linha da família, antes da leitura do token. Ela serializa processos SQLite e bloqueia a linha InnoDB. A verificação central bloqueia também usuário/sessão no MySQL. O consumo é uma atualização condicional `consumed_at IS NULL` na mesma transação.
+Na 0.1.39, uma consulta por PRIMARY(verifier), fora de transação, localiza somente family_id. Esse indicativo não autoriza o token. Dentro da transação, uma escrita por PRIMARY(id) bloqueia primeiro a família, sem subselect; família e token são relidos com SELECT FOR UPDATE no InnoDB, verificando novamente sua associação. SQLite mantém a serialização por escrita. A verificação central bloqueia também usuário/sessão no MySQL. O consumo é uma atualização condicional `consumed_at IS NULL` na mesma transação. Não há retry de refresh ou de transação; ver o grafo e a prova em docs/innodb-continuity-deadlock.md.
 
 Com o cliente já autenticado e o hash de um token efetivamente emitido encontrado, reutilização de token consumido revoga a família e todos os vínculos de access tokens dessa família. Essa revogação é confirmada mesmo quando a resposta é `invalid_grant`. Alterar bytes ou apresentar segredo incorreto não revoga a família de outra pessoa. Não existe janela de tolerância para renovação duplicada.
 
@@ -154,7 +154,7 @@ A suíte dedicada usa o OP e as bibliotecas instaladas, dois bancos SQLite desca
 
 Cenários: access 300s; rotação; dois workers; replay/descendentes; logout/revogação central; versão de senha; bloqueio; isolamento de identidade entre logins; MFA antes da emissão inicial; logout real por POST/CSRF; cliente indevido; redução e tentativa de ampliação de escopo; desafio único; bancos indisponíveis; falha do último commit; timeout; trabalho aos 5/15/30/59 minutos; retorno aos 59; recusa aos 60; limite absoluto de 12h; revogação para rollback. Regressão com flag desligada mantém login, MFA, consentimento externo, SSO automático, CPF/foto e UI.
 
-Limites explícitos: banco servidor MySQL/MariaDB e o Mutum real ainda precisam de homologação conjunta. Os testes usam clientes/RPs sintéticos, não o banco ou o site de produção do Mutum. A suíte não é conformance OAuth/OpenID nem pentest independente. São gates antes de ativar, não motivo para habilitar refresh nativo inseguro.
+Limites explícitos: a 0.1.39 foi provada com MySQL 8.0.46/InnoDB descartável, incluindo 100 corridas novas entre PHP independentes. MariaDB e a integração conjunta no ambiente do Mutum ainda precisam de homologação com os novos pins. Os testes usam clientes/RPs sintéticos, não o banco ou o site de produção do Mutum. A suíte não é conformance OAuth/OpenID nem pentest independente. São gates antes de ativar, não motivo para habilitar refresh nativo inseguro.
 
 O runner `tests/run-continuity-study.mjs` exige worktree privada/inativa `continuity-study-<SHA>`, sem `.env` e Git limpo. Ele cria configuração sintética para lint e chama as suítes isoladas. PHP 8.3 UTC, Node 22, Chromium e libfaketime são pré-requisitos; o runner não instala serviços nem muda PHP-FPM. Ver `docs/continuity-homologation.md`.
 

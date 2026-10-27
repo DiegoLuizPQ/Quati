@@ -1,3 +1,4 @@
+import {readMySqlFixture} from './mysql-environment.mjs';
 import {assertSandbox} from './isolation.mjs';
 import {spawn,spawnSync} from 'node:child_process';
 import {randomBytes,generateKeyPairSync} from 'node:crypto';
@@ -12,6 +13,7 @@ if(process.env.QUATI_E2E_CONTINUITY==='1')writeFileSync('config/oidc-trusted-cli
 const run=randomBytes(12).toString('hex');
 const appEnv=process.env.QUATI_E2E_APP_ENV==='prod'?'prod':'dev';
 const env={...process.env,APP_ENV:appEnv,QUATI_OIDC_CONTINUITY:process.env.QUATI_E2E_CONTINUITY==='1'?'1':'0',APP_DEBUG:'0',SSO_ENABLED:'1',SSP_SECRET_SALT:randomBytes(32).toString('hex'),SSP_ADMIN_PASSWORD_HASH:'disabled-admin',OIDC_DATABASE_DSN:'sqlite:'+resolve('var/e2e/op-'+run+'.sqlite'),OIDC_DATABASE_USER:'',OIDC_DATABASE_PASSWORD:'',SIMPLESAMLPHP_CONFIG_DIR:resolve('oidc/config'),QUATI_ROOT:resolve('.'),APP_ORIGIN:'https://localhost:18443',APP_SECRET:randomBytes(32).toString('hex'),DATABASE_URL:'sqlite:///'+resolve('var/e2e/db-'+run+'.sqlite'),DATA_KEYS:JSON.stringify({v1:randomBytes(32).toString('base64')}),DATA_ACTIVE_KEY:'v1',MFA_KEYS:JSON.stringify({v1:randomBytes(32).toString('base64')}),MFA_ACTIVE_KEY:'v1',EMAIL_INDEX_KEY:randomBytes(32).toString('base64'),MAILER_DSN:'null://null',MAIL_FROM:'account@example.test',CHECK_BREACHED_PASSWORDS:'0'};
+if(process.env.QUATI_E2E_MYSQL_FILE){const mysql=readMySqlFixture();Object.assign(env,{DATABASE_URL:`mysql://root:${mysql.password}@127.0.0.1:${mysql.port}/quati_test_portal?charset=utf8mb4`,OIDC_DATABASE_DSN:`mysql:host=127.0.0.1;port=${mysql.port};dbname=quati_test_oidc;charset=utf8mb4`,OIDC_DATABASE_USER:'root',OIDC_DATABASE_PASSWORD:mysql.password});}
 if(process.env.QUATI_E2E_CONTINUITY==='1'&&process.env.QUATI_E2E_CLOCK_LIBRARY){
  const epoch=Math.floor(Date.now()/1000);writeFileSync('var/e2e/clock-base.txt',String(epoch));
  writeFileSync('var/e2e/clock.txt',new Date(epoch*1000).toISOString().slice(0,19).replace('T',' '));
