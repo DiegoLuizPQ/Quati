@@ -25,5 +25,5 @@ for(const args of [['tests/validate.mjs'],['tests/run-e2e.mjs','--quati-prod','-
  if(result.status!==0)process.exit(result.status||1);
 }
 if(git('status','--porcelain').stdout.trim())refuse();
-writeFileSync(join(directory,'approved.json'),JSON.stringify({version:'0.1.37',php:php.stdout.trim(),node:process.version,base:git('rev-parse','HEAD').stdout.trim(),production_activated:false}),{mode:0o600});
+writeFileSync(join(directory,'approved.json'),JSON.stringify({version:'0.1.38',php:php.stdout.trim(),node:process.version,base:git('rev-parse','HEAD').stdout.trim(),production_activated:false}),{mode:0o600});
 console.log('APROVADO: regressão padrão e continuidade isolada. Produção preservada; Mutum não modificado.');

@@ -375,3 +375,25 @@ contra bancos ou contas de produção nem acesso direto ao Mutum instalado.
 - Provas: TTL de 300s, rotação/escopo, replay/família, revogação/credenciais/bloqueio, isolamento de identidade, falhas de banco/commit/timeout, atividade 5/15/30/59, retorno após 59, expiração aos 60, limite absoluto de 12h e revogação pré-rollback.
 - Build e sintaxe PHP aprovados; estilo verificado somente nos arquivos PHP alterados, preservando arquivos preexistentes fora do escopo.
 - Não é validação do Mutum real, InnoDB, conformance nem pentest. A ativação fica bloqueada até revisão e homologação conjunta. Ver contrato e runner em `docs/oidc-continuity-mutum.md` e `docs/continuity-homologation.md`.
+
+## Correção de homologação · 0.1.38
+
+Corrida na observação do estado verde de 700 ms reproduzida com resposta real atrasada, já presente na main. Corrigido somente o controle do relógio no E2E; modal, autenticação, MFA, CSRF, OIDC e timeouts preservados. Ver docs/reauth-modal-regression.md.
+
+Homologação completa executada pelo runner em worktree privada sem .env e com bancos/chaves sintéticos: **208 execuções aprovadas**, sem falhas, skips, retries ou instabilidade:
+
+| Suíte | Resultado |
+|---|---|
+| Lint, container e Twig | Aprovados |
+| PHPUnit | 97 testes / 1.024 asserções |
+| Isolamento e apresentação | 11 aprovados |
+| Chromium lote A | 44 aprovados |
+| Chromium lote B | 20 aprovados, incluindo cenário original e nova regressão |
+| Continuidade OIDC real | 17 aprovados |
+| Compatibilidade de clientes com flag ligada | 19 aprovados |
+
+A prova focada original + nova regressão também passou (2 cenários). Build Node 22.23.3, sintaxe PHP 8.3.6, sintaxe JavaScript, bash -n e git diff --check aprovados. A reprodução negativa do observador antigo falhou como esperado, com navegação e ação concluídas; não integra a contagem de aprovações.
+
+Default verificado: continuidade false, refresh público recusado e inatividade central padrão 1.800 s. A política de 3.600 s continua somente no opt-in previamente documentado, com cap absoluto de 12h. As provas de rotação, concorrência, replay/família, revogação, credenciais, bloqueio, MFA, retorno aos 59/recusa aos 60 minutos e falhas parciais continuam aprovadas.
+
+Esses resultados são da homologação local isolada com OP real e SQLite descartável, não do servidor de produção nem de MySQL/InnoDB ou Mutum real. Reexecutar o bloco privado no servidor com o SHA publicado. Não ativar continuidade nem fazer merge até aprovação.

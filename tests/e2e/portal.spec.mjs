@@ -278,6 +278,8 @@ test('dados pessoais: linhas uniformes, destaque e edição exclusiva com retorn
 });
 
 test('confirmação em modal: cancelar, verificar, sucesso verde, rede e download',async({page,browser})=>{
+ // Hold the existing 700 ms presentation timer only while observing the success state.
+ await page.clock.install();
  await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();
  const dialog=page.getByRole('dialog',{name:'Confirme sua identidade',exact:true});let attempts=0,actions=0;
  page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname==='/conta/autenticar')attempts++;if(r.method()==='POST'&&new URL(r.url()).pathname==='/conta/email')actions++;});
@@ -288,12 +290,51 @@ test('confirmação em modal: cancelar, verificar, sucesso verde, rede e downloa
   const before=attempts,mutations=actions;await next.click();if(width===1440){await dialog.getByLabel('Senha atual',{exact:true}).fill('incorrect');await dialog.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('Senha incorreta');await expect(dialog.getByLabel('Senha atual',{exact:true})).toHaveValue('');expect(attempts).toBe(before+1);expect(actions).toBe(mutations);await expect(page.getByLabel('Novo e-mail',{exact:true})).toHaveValue('modal@example.test');}
   let release,arrived;const gate=new Promise(resolve=>{release=resolve;}),received=new Promise(resolve=>{arrived=resolve;});await page.route('**/conta/autenticar',async route=>{arrived();await gate;await route.continue();});
   await dialog.getByLabel('Senha atual',{exact:true}).fill('minha frase longa e segura 2026');await dialog.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(dialog.getByRole('status')).toContainText(/Verificando/);await expect(dialog).toHaveAttribute('aria-busy','true');await page.keyboard.press('Escape');await expect(dialog).toBeVisible();await expect(dialog.getByRole('button',{name:'Fechar confirmação de identidade'})).toBeDisabled();
-  await received;await page.screenshot({path:`var/e2e-results/reauth-loading-${width}.png`,animations:'disabled'});release();await expect(dialog.getByRole('status')).toContainText('Identidade confirmada');await expect(dialog).toHaveClass(/is-verified/);await expect(dialog.locator('.reauth-check')).toBeVisible();await page.screenshot({path:`var/e2e-results/reauth-success-${width}.png`,animations:'disabled'});await expect(page).toHaveURL(/\/conta\?secao=perfil$/);await expect(page.getByRole('status')).toContainText('Se o endereço estiver disponível');expect(actions).toBe(mutations+1);await page.unroute('**/conta/autenticar');
+  await received;await page.screenshot({path:`var/e2e-results/reauth-loading-${width}.png`,animations:'disabled'});
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now())+1000);
+  release();
+  try{
+   await expect(dialog.getByRole('status')).toContainText('Identidade confirmada');await expect(dialog).toHaveClass(/is-verified/);await expect(dialog.locator('.reauth-check')).toBeVisible();await page.screenshot({path:`var/e2e-results/reauth-success-${width}.png`,animations:'disabled'});
+  }finally{await page.clock.resume();}
+  await expect(page).toHaveURL(/\/conta\?secao=perfil$/);await expect(page.getByRole('status')).toContainText('Se o endereço estiver disponível');expect(actions).toBe(mutations+1);await page.unroute('**/conta/autenticar');
  }
  await page.goto('/conta/perfil/email');await page.getByLabel('Novo e-mail',{exact:true}).fill('network@example.test');await page.getByRole('button',{name:'Enviar confirmação',exact:true}).click();await page.route('**/conta/autenticar',r=>r.abort());await confirmIdentity(page);await expect(dialog.getByRole('alert')).toContainText('Não foi possível conectar');await expect(dialog).not.toHaveAttribute('aria-busy','true');await expect(dialog.getByLabel('Senha atual',{exact:true})).toHaveValue('');await page.unroute('**/conta/autenticar');await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();
  await page.goto('/conta?secao=privacidade');await page.locator('summary').filter({hasText:'Baixar meus dados'}).click();await page.getByRole('button',{name:'Baixar arquivo JSON',exact:true}).click();const downloading=page.waitForEvent('download');await confirmIdentity(page);const file=await downloading;expect(file.suggestedFilename()).toBe('quati-meus-dados.json');await expect(dialog).not.toBeVisible();
  // Native fallback keeps proof in the actual form when scripting is unavailable.
  const plain=await browser.newContext({javaScriptEnabled:false,ignoreHTTPSErrors:true});await plain.addCookies(await page.context().cookies());const fallback=await plain.newPage();await fallback.goto('https://localhost:18443/conta/perfil/email');await expect(fallback.getByLabel('Senha atual',{exact:true})).toBeVisible();await plain.close();
+});
+
+test('confirmação verde é observável com resposta nativa lenta e segue com uma única ação',async({page})=>{
+ await page.clock.install();
+ await page.setViewportSize({width:320,height:740});
+ await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();
+ await page.goto('/conta/perfil/email');await page.getByLabel('Novo e-mail',{exact:true}).fill('slow-proof@example.test');await page.getByRole('button',{name:'Enviar confirmação',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Confirme sua identidade',exact:true});
+ let release,arrived,actions=0,nativeStatus;
+ const gate=new Promise(resolve=>{release=resolve;}),received=new Promise(resolve=>{arrived=resolve;});
+ page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname==='/conta/email')actions++;});
+ await page.route('**/conta/autenticar',async route=>{
+  arrived();await gate;
+  const until=Date.now()+950;
+  const response=await route.fetch();nativeStatus=response.status();
+  // Fault injection: deliver the genuine response inside the gap between assertion polls.
+  // This is simulated network latency, not a larger assertion/test timeout.
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,until-Date.now())));
+  await route.fulfill({response});
+ });
+ await confirmIdentity(page);await received;
+ await expect(dialog).toHaveAttribute('aria-busy','true');
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now())+1000);
+ release();
+ try{
+  await expect(dialog.getByRole('status')).toContainText('Identidade confirmada');
+  expect(nativeStatus).toBe(200);await expect(dialog).toHaveClass(/is-verified/);await expect(dialog.locator('.reauth-check')).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Fechar confirmação de identidade'})).toBeDisabled();
+  expect(actions).toBe(0);
+ }finally{await page.clock.resume();}
+ await expect(page).toHaveURL(/\/conta\?secao=perfil$/);expect(actions).toBe(1);
+ await expect(page.locator('.pending-email-alert')).toContainText('Confirme seu novo e-mail');
+ await page.unroute('**/conta/autenticar');
 });
 
 test('troca de e-mail mantém aviso até confirmação, inclusive após recarregar e navegar',async({page,browser})=>{

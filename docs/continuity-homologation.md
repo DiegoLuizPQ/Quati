@@ -98,7 +98,7 @@ test "$(git rev-parse HEAD)" = "$EXPECTED"
 test -z "$(git status --porcelain)"
 test "$(git -C "$LIVE" rev-parse HEAD)" = "$LIVE_BEFORE"
 test -z "$(git -C "$LIVE" status --porcelain)"
-echo "SUCESSO: homologação privada 0.1.37 em $STAGE"
+echo "SUCESSO: homologação privada 0.1.38 em $STAGE"
 echo "Site ativo preservado no commit $LIVE_BEFORE. Nenhum refresh ativado em produção."
 BASH
 ```
