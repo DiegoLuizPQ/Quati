@@ -366,3 +366,12 @@ estilo; assets reconstruídos, diff e scanner de segredos aprovados. PHP 8.3.6,
 Node 22.23.4 e SQLite descartável. Prévias desktop, mobile e drawer claro/escuro
 conferidas. Provedor OIDC real e RP local em outro host no sandbox; sem teste
 contra bancos ou contas de produção nem acesso direto ao Mutum instalado.
+
+## Continuidade OIDC · 0.1.37 (desligada por padrão)
+
+- Base: 97 testes PHP / 1.024 asserções, container/Twig e 63 Chromium aprovados com a funcionalidade desligada.
+- Isolamento/apresentação: 11 aprovados, incluindo recusa dos helpers e do runner na instalação real.
+- Continuidade: 17 Chromium aprovados com motor OIDC real, bancos SQLite descartáveis, concorrência entre dois PHP e relógio dos processos controlado por libfaketime. Total principal: **188 testes**. Mais 19 cenários existentes reexecutados com a flag ligada e relógio normal: **207 execuções aprovadas** (97 PHP, 11 Node e 99 Chromium), sem duplicar essa reexecução na contagem principal.
+- Provas: TTL de 300s, rotação/escopo, replay/família, revogação/credenciais/bloqueio, isolamento de identidade, falhas de banco/commit/timeout, atividade 5/15/30/59, retorno após 59, expiração aos 60, limite absoluto de 12h e revogação pré-rollback.
+- Build e sintaxe PHP aprovados; estilo verificado somente nos arquivos PHP alterados, preservando arquivos preexistentes fora do escopo.
+- Não é validação do Mutum real, InnoDB, conformance nem pentest. A ativação fica bloqueada até revisão e homologação conjunta. Ver contrato e runner em `docs/oidc-continuity-mutum.md` e `docs/continuity-homologation.md`.

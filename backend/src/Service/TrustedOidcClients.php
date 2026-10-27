@@ -9,7 +9,7 @@ final class TrustedOidcClients
     public function __construct(private array $clients)
     {
         foreach ($clients as $id => $rule) {
-            if (!is_string($id) || !preg_match('/^[a-z0-9_-]{3,64}$/D', $id) || !is_array($rule) || empty($rule['redirect_uris']) || !is_array($rule['redirect_uris']) || empty($rule['scopes']) || !is_array($rule['scopes']) || !in_array('openid', $rule['scopes'], true) || array_diff($rule['scopes'], array_merge(['openid', 'email', 'profile'], OidcPersonalData::SCOPES))) {
+            if (!is_string($id) || !preg_match('/^[a-z0-9_-]{3,64}$/D', $id) || !is_array($rule) || empty($rule['redirect_uris']) || !is_array($rule['redirect_uris']) || empty($rule['scopes']) || !is_array($rule['scopes']) || !in_array('openid', $rule['scopes'], true) || array_diff($rule['scopes'], array_merge(['openid', 'email', 'profile'], OidcPersonalData::SCOPES, OidcContinuityPolicy::scopes()))) {
                 throw new \RuntimeException('Política OIDC inválida.');
             }
             foreach ($rule['redirect_uris'] as $uri) {
@@ -33,7 +33,10 @@ final class TrustedOidcClients
     }
     public function assertScopes(string $id, array $scopes): void
     {
-        $private = array_intersect($scopes, OidcPersonalData::SCOPES);
+        $private = array_intersect($scopes, array_merge(OidcPersonalData::SCOPES, OidcContinuityPolicy::scopes()));
+        if (in_array(OidcContinuityPolicy::SCOPE, $scopes, true) && $id !== 'mutum-web') {
+            throw new \InvalidArgumentException('Permissões não autorizadas.');
+        }
         if ($private && array_diff($private, $this->clients[$id]['scopes'] ?? [])) {
             throw new \InvalidArgumentException('Permissões não autorizadas.');
         }

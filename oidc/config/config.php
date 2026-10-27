@@ -21,7 +21,7 @@ $config = array_replace($config, [
  'technicalcontact_name' => 'Goootech','technicalcontact_email' => 'conta@goootech.net',
  'cachedir' => $root.'/oidc/var/cache','loggingdir' => $root.'/oidc/var/log','datadir' => $root.'/oidc/var/data','certdir' => $root.'/oidc/var/cert/',
  'logging.level' => \SimpleSAML\Logger::WARNING,'logging.handler' => 'file',
- 'session.cookie.name' => '__Host-quati_op','session.cookie.secure' => true,'session.cookie.samesite' => 'Lax','session.cookie.path' => '/','session.cookie.domain' => '','session.duration' => 1800,
+ 'session.cookie.name' => '__Host-quati_op','session.cookie.secure' => true,'session.cookie.samesite' => 'Lax','session.cookie.path' => '/','session.cookie.domain' => '','session.duration' => \App\Service\OidcContinuityPolicy::idle(),
  'session.phpsession.cookiename' => '__Host-quati_op_php','session.phpsession.savepath' => $root.'/oidc/var/sessions',
  'trusted.url.domains' => [parse_url($origin, PHP_URL_HOST)],'trusted.url.regex' => false,
  'database.dsn' => $env('OIDC_DATABASE_DSN'),'database.username' => $env('OIDC_DATABASE_USER'),'database.password' => $env('OIDC_DATABASE_PASSWORD'),

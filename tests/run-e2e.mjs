@@ -18,9 +18,16 @@ export async function runIsolatedSuite(source, args = [], stdio = 'inherit') {
   process.on('SIGTERM', terminate);
   try {
     say('Playwright: ambiente privado e isolado.');
+    let clockLibrary = '';
+    if (args.includes('--quati-continuity')) {
+      const sourceLibrary = process.env.QUATI_TEST_FAKETIME_LIBRARY || '/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1';
+      if (!existsSync(sourceLibrary) || readFileSync(sourceLibrary).subarray(0, 4).toString('hex') !== '7f454c46') throw new Error('libfaketime required for real-engine clock tests');
+      const destination = join(sandbox.root, 'var/test-libs'); mkdirSync(destination, {recursive: true, mode: 0o700});
+      clockLibrary = join(destination, 'libfaketime.so.1'); cpSync(sourceLibrary, clockLibrary);
+    }
     status = await new Promise((resolve, reject) => {
-      runner = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args.filter(arg => arg !== '--quati-prod')], {
-        cwd: sandbox.root, env: {...isolatedEnvironment(sandbox), QUATI_E2E_APP_ENV: args.includes('--quati-prod') ? 'prod' : 'dev'}, stdio: ['ignore', log, log]
+      runner = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args.filter(arg => arg !== '--quati-prod' && arg !== '--quati-continuity' && arg !== '--quati-continuity-compatibility')], {
+        cwd: sandbox.root, env: {...isolatedEnvironment(sandbox), QUATI_E2E_APP_ENV: args.includes('--quati-prod') ? 'prod' : 'dev', QUATI_E2E_CONTINUITY: args.includes('--quati-continuity') || args.includes('--quati-continuity-compatibility') ? '1' : '0', QUATI_E2E_CLOCK_LIBRARY: clockLibrary}, stdio: ['ignore', log, log]
       });
       runner.once('error', reject);
       runner.once('close', code => resolve(code ?? 1));

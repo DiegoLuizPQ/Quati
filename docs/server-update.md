@@ -256,3 +256,7 @@ Conferir SHA remoto antes de selecionar e SHA local depois do fast-forward.
 Ver [navegação responsiva](responsive-navigation.md) para causa medida, componente,
 breakpoints e limites dos testes de zoom. Não fazer merge na main antes da
 homologação no computador e celular.
+
+## Continuidade 0.1.37
+
+Não atualizar o site ativo para habilitar refresh. Executar a [homologação em worktree privada](continuity-homologation.md). O plano de migration, configuração, cliente e rollback está no [contrato](oidc-continuity-mutum.md); depende de aprovação específica.

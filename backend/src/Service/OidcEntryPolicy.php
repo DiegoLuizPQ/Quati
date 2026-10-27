@@ -10,6 +10,10 @@ final class OidcEntryPolicy
     public static function allowed(string $path, string $method, array $query, array $body, ?TrustedOidcClients $trusted = null): bool
     {
         $routes = ['/oidc/.well-known/openid-configuration' => ['GET'],'/oidc/authorization' => ['GET'],'/oidc/token' => ['POST'],'/oidc/userinfo' => ['GET','POST'],'/oidc/jwks' => ['GET'],'/oidc/end-session' => ['GET','POST'],'/quati/profile' => ['GET'],'/quati/avatar' => ['GET'],'/quati/resume' => ['POST'],'/core/postredirect' => ['GET','POST']];
+        if (OidcContinuityPolicy::enabled()) {
+            $routes['/quati/activity-challenge'] = ['POST'];
+            $routes['/quati/activity'] = ['POST'];
+        }
         if (!isset($routes[$path]) || !in_array($method, $routes[$path], true)) {
             return false;
         }
@@ -33,13 +37,18 @@ final class OidcEntryPolicy
                 return false;
             }
             $scopes = preg_split('/\s+/', trim($query['scope'] ?? ''));
-            if (!in_array('openid', $scopes, true) || array_diff($scopes, array_merge(['openid','email','profile'], OidcPersonalData::SCOPES))) {
+            if (!in_array('openid', $scopes, true) || array_diff($scopes, array_merge(['openid','email','profile'], OidcPersonalData::SCOPES, OidcContinuityPolicy::scopes()))) {
                 return false;
             }
-            if (array_intersect($scopes, OidcPersonalData::SCOPES)) {
-                if ($trusted === null) { return false; }
-                try { $trusted->assertScopes($query['client_id'] ?? '', $scopes); }
-                catch (\InvalidArgumentException) { return false; }
+            if (array_intersect($scopes, array_merge(OidcPersonalData::SCOPES, OidcContinuityPolicy::scopes()))) {
+                if ($trusted === null) {
+                    return false;
+                }
+                try {
+                    $trusted->assertScopes($query['client_id'] ?? '', $scopes);
+                } catch (\InvalidArgumentException) {
+                    return false;
+                }
             }
             if (isset($query['prompt']) && !in_array($query['prompt'], ['none','consent'], true)) {
                 return false;
@@ -49,7 +58,7 @@ final class OidcEntryPolicy
                 return false;
             }
         }
-        if ($path === '/oidc/token' && ($body['grant_type'] ?? '') !== 'authorization_code') {
+        if ($path === '/oidc/token' && !in_array($body['grant_type'] ?? '', OidcContinuityPolicy::enabled() ? ['authorization_code','refresh_token'] : ['authorization_code'], true)) {
             return false;
         }
         return true;
@@ -57,9 +66,9 @@ final class OidcEntryPolicy
     public static function discovery(array $metadata): array
     {
         $metadata['response_types_supported'] = ['code'];
-        $metadata['grant_types_supported'] = ['authorization_code'];
+        $metadata['grant_types_supported'] = OidcContinuityPolicy::enabled() ? ['authorization_code','refresh_token'] : ['authorization_code'];
         $metadata['code_challenge_methods_supported'] = ['S256'];
-        $metadata['scopes_supported'] = array_merge(['openid','email','profile'], OidcPersonalData::SCOPES);
+        $metadata['scopes_supported'] = array_merge(['openid','email','profile'], OidcPersonalData::SCOPES, OidcContinuityPolicy::scopes());
         if (isset($metadata['issuer'])) {
             $metadata['goootech_profile_endpoint'] = rtrim($metadata['issuer'], '/').'/oidc/module.php/quati/profile';
             $metadata['goootech_avatar_endpoint'] = rtrim($metadata['issuer'], '/').'/oidc/module.php/quati/avatar';
