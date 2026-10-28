@@ -366,3 +366,84 @@ estilo; assets reconstruídos, diff e scanner de segredos aprovados. PHP 8.3.6,
 Node 22.23.4 e SQLite descartável. Prévias desktop, mobile e drawer claro/escuro
 conferidas. Provedor OIDC real e RP local em outro host no sandbox; sem teste
 contra bancos ou contas de produção nem acesso direto ao Mutum instalado.
+
+## Continuidade OIDC · 0.1.37 (desligada por padrão)
+
+- Base: 97 testes PHP / 1.024 asserções, container/Twig e 63 Chromium aprovados com a funcionalidade desligada.
+- Isolamento/apresentação: 11 aprovados, incluindo recusa dos helpers e do runner na instalação real.
+- Continuidade: 17 Chromium aprovados com motor OIDC real, bancos SQLite descartáveis, concorrência entre dois PHP e relógio dos processos controlado por libfaketime. Total principal: **188 testes**. Mais 19 cenários existentes reexecutados com a flag ligada e relógio normal: **207 execuções aprovadas** (97 PHP, 11 Node e 99 Chromium), sem duplicar essa reexecução na contagem principal.
+- Provas: TTL de 300s, rotação/escopo, replay/família, revogação/credenciais/bloqueio, isolamento de identidade, falhas de banco/commit/timeout, atividade 5/15/30/59, retorno após 59, expiração aos 60, limite absoluto de 12h e revogação pré-rollback.
+- Build e sintaxe PHP aprovados; estilo verificado somente nos arquivos PHP alterados, preservando arquivos preexistentes fora do escopo.
+- Não é validação do Mutum real, InnoDB, conformance nem pentest. A ativação fica bloqueada até revisão e homologação conjunta. Ver contrato e runner em `docs/oidc-continuity-mutum.md` e `docs/continuity-homologation.md`.
+
+## Correção de homologação · 0.1.38
+
+Corrida na observação do estado verde de 700 ms reproduzida com resposta real atrasada, já presente na main. Corrigido somente o controle do relógio no E2E; modal, autenticação, MFA, CSRF, OIDC e timeouts preservados. Ver docs/reauth-modal-regression.md.
+
+Homologação completa executada pelo runner em worktree privada sem .env e com bancos/chaves sintéticos: **208 execuções aprovadas**, sem falhas, skips, retries ou instabilidade:
+
+| Suíte | Resultado |
+|---|---|
+| Lint, container e Twig | Aprovados |
+| PHPUnit | 97 testes / 1.024 asserções |
+| Isolamento e apresentação | 11 aprovados |
+| Chromium lote A | 44 aprovados |
+| Chromium lote B | 20 aprovados, incluindo cenário original e nova regressão |
+| Continuidade OIDC real | 17 aprovados |
+| Compatibilidade de clientes com flag ligada | 19 aprovados |
+
+A prova focada original + nova regressão também passou (2 cenários). Build Node 22.23.3, sintaxe PHP 8.3.6, sintaxe JavaScript, bash -n e git diff --check aprovados. A reprodução negativa do observador antigo falhou como esperado, com navegação e ação concluídas; não integra a contagem de aprovações.
+
+Default verificado: continuidade false, refresh público recusado e inatividade central padrão 1.800 s. A política de 3.600 s continua somente no opt-in previamente documentado, com cap absoluto de 12h. As provas de rotação, concorrência, replay/família, revogação, credenciais, bloqueio, MFA, retorno aos 59/recusa aos 60 minutos e falhas parciais continuam aprovadas.
+
+Esses resultados são da homologação local isolada com OP real e SQLite descartável, não do servidor de produção nem de MySQL/InnoDB ou Mutum real. Reexecutar o bloco privado no servidor com o SHA publicado. Não ativar continuidade nem fazer merge até aprovação.
+
+
+## Correção InnoDB · 0.1.39
+
+Reprodução negativa na 0.1.38, antes de alterar o código de produção: 20 corridas reais, 16 aprovadas e 4 respostas [200,503], com grafo InnoDB demonstrando inversão família/refresh. Esses ensaios não contam como aprovações. Ver docs/innodb-continuity-deadlock.md.
+
+Provas InnoDB da correção, **MySQL 8.0.46**, REPEATABLE-READ, provider real, bancos descartáveis e PHP 8.3.6:
+
+| Bateria | Resultado |
+|---|---|
+| 100 corridas independentes entre PHP, relógio real | 100/100; [200,400] em todas; zero duplicações, deadlocks, falhas, skips ou instáveis |
+| Prazos, revogação e falhas parciais | 17/17; zero deadlocks |
+| Clientes existentes, SSO, MFA, perfil privado e foto | 19/19; zero deadlocks |
+
+As capturas das três baterias confirmam contador zero e ausência de LATEST DETECTED DEADLOCK. O gate também reprova captura indisponível; ausência de variável/contador não vira zero. Cada corrida cria login/Code+PKCE, sessão, família e token novos, e verifica recusa de refresh descendente e userinfo do vencedor após replay. Não houve retry de transação, alteração de isolamento ou tradução de 503 em 400.
+
+Os 17 casos abrangem access de 300 s, 5/15/30/59 minutos, retorno aos 59 e recusa aos 60, 12 h absolutas, logout real POST/CSRF, credenciais, bloqueio, cliente/escopo, replay/família, bancos indisponíveis, timeout após commit e commit nativo sem publicação central. O Mutum não foi modificado: atualizar seus pins e executar homologação conjunta ainda é obrigatório.
+
+O ensaio exploratório com relógio PHP congelado teve 99/100 e um timeout no POST inicial de authorization_code, antes da corrida; não é contado como aprovação. A primeira regressão MySQL de perfil revelou uma asserção SQLite que abria um arquivo inexistente: foi portada para verificar todas as tabelas nativas sem imprimir CPF nem remover a asserção; a bateria inteira de 19 passou depois.
+
+Default conferido: continuidade false, escopos adicionais vazios, política central de 1.800 s. A política opt-in de 3.600 s e cap de 12 h permanecem; nenhuma ativação, migration real ou mudança de segredos/1Password. A correção não exige DDL. Rollout e rollback aprováveis continuam documentados no contrato.
+
+
+### Recuperação da execução interrompida
+
+Preservados os commits locais b17cf5b e f0f8544 e todos os relatórios, sem descartar alterações. Os três arquivos de produção do ledger/adapter/grant mantiveram os mesmos bytes usados na prova InnoDB de 100 casos: `git diff b17cf5b -- backend oidc` vazio.
+
+A última execução geral havia concluído lint, 97 PHP / 1.024 asserções, 13 testes Node e 22 cenários Chromium do lote A quando o processo foi interrompido. Não havia resumo final dessa bateria; os 22 resultados individuais constam no runner.log. A retomada executou somente os demais: 23 cenários dos arquivos mail/oidc/sso-official/sso-transition e o último cenário de central-profile em uma bateria focada (1/1), completando os 46 casos atuais do lote A. O lote B foi executado integralmente: 20/20, incluindo modal, latência, rede, download, CPF, foto, CSRF e sessões.
+
+Os três comportamentos do drawer foram preservados em cenários independentes, sem aumentar o limite de 60 s nem remover asserções, tamanhos ou estados de foco; 3/3 passaram na prova focada e novamente entre os 22 casos já concluídos. As execuções anteriores interrompidas ou reprovadas não foram convertidas em comprovante de aprovação.
+
+
+A retomada concluiu também SQLite com o provider real: continuidade 17/17 e compatibilidade 19/19, sem falhas, skips ou instáveis. As 100 corridas InnoDB **não foram repetidas**: código de produção idêntico ao da prova, relatórios/contadores conferidos. Não houve alteração de timeout ou retry automático de refresh.
+
+| Cobertura consolidada 0.1.39 | Aprovados |
+|---|---:|
+| PHP 8.3.6 / PHPUnit | 97 (1.024 asserções) |
+| Isolamento/apresentação/guardas MySQL | 13 |
+| Chromium A (22 recuperados + 23 restantes + 1 focado) | 46 |
+| Chromium B | 20 |
+| Continuidade SQLite | 17 |
+| Compatibilidade SQLite com flag ligada | 19 |
+| Continuidade InnoDB | 17 |
+| Compatibilidade InnoDB | 19 |
+| Concorrência InnoDB, famílias independentes | 100 |
+| **Total em baterias isoladas** | **348** |
+
+Não é um comprovante de uma única execução contínua do runner: a execução foi interrompida, e aproveitamos somente resultados individuais já concluídos e relatórios válidos, reexecutando os pendentes. Nenhum approved.json foi montado manualmente. As provas negativas/exploratórias documentadas não integram a soma. A modalidade completa do runner em um novo host é que produz seu próprio comprovante após todas as etapas.
+
+Build Node 22.23.3, sintaxe PHP/JavaScript dos arquivos alterados, estilo PHP dos arquivos alterados, bash -n do procedimento e git diff --check aprovados. Nenhuma mudança no Mutum, main, .env, chaves ou banco real. A ativação continua bloqueada até homologação conjunta com os novos pins no runtime de destino.

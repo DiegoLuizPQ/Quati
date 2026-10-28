@@ -2,7 +2,7 @@
 
 Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
 
-**Versão 0.1.35 · homologação.** [Sidebar sem rolagem horizontal e navegação móvel acessível](docs/responsive-navigation.md). Transição SSO com loading central e recuperação manual contextual; [validação com saída resumida](docs/testing-output.md). [Goootech — Menu de Conta v1](docs/design-system/account-menu-v1.md), alinhado ao dropdown aprovado do Mutum e preservando a integração privada. [Contrato de perfil privado Quati → Mutum](docs/integration-mutum-profile.md): CPF/foto por escopos específicos e endpoints backend, sem expor dados em tokens. O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+**Versão 0.1.39 · homologação.** [Sidebar sem rolagem horizontal e navegação móvel acessível](docs/responsive-navigation.md). Transição SSO com loading central e recuperação manual contextual; [validação com saída resumida](docs/testing-output.md). [Goootech — Menu de Conta v1](docs/design-system/account-menu-v1.md), alinhado ao dropdown aprovado do Mutum e preservando a integração privada. [Contrato de perfil privado Quati → Mutum](docs/integration-mutum-profile.md): CPF/foto por escopos específicos e endpoints backend, sem expor dados em tokens. O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
 
 ## O que esta versão entrega
 
@@ -113,3 +113,11 @@ Testes de navegador isolados: [docs/security/test-isolation.md](docs/security/te
 ## E-mails transacionais
 
 HTML e texto puro com identidade Goootech/Quati, ações de uso único, validade exata e outbox cifrada compatível com mensagens anteriores. Arquitetura, prévias sintéticas, operação e limites em [docs/transactional-email.md](docs/transactional-email.md).
+
+## Continuidade OIDC (opt-in, homologação)
+
+A versão 0.1.37 acrescenta uma extensão sobre o motor OIDC para rotação e revogação de famílias, com política central/federada de 60 minutos e limite absoluto de 12 horas. Desligada por padrão; não ativa refresh em produção. [Arquitetura e contrato Mutum](docs/oidc-continuity-mutum.md) · [Homologação privada](docs/continuity-homologation.md). O Mutum precisa de implementação própria; não foi alterado nesta entrega.
+
+A versão 0.1.38 corrige a observação do estado transitório de confirmação no E2E, sem alterar o modal em produção. [Diagnóstico e regressão](docs/reauth-modal-regression.md). Continuidade permanece desligada por padrão.
+
+A 0.1.39 corrige a ordem de locks da rotação InnoDB, preservando replay, revogação e publicação com falha fechada. A homologação MySQL inicia seu próprio servidor descartável, nunca aceita DSN de produção e não ativa continuidade. Ver [diagnóstico InnoDB](docs/innodb-continuity-deadlock.md).

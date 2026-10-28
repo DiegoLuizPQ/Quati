@@ -32,11 +32,27 @@ if (in_array($path, ['/quati/profile', '/quati/avatar'], true)) {
     exit;
 }
 $bindings = new App\Service\OidcSessionBindings($ctx['db']);
-if ($path === '/oidc/token' && !$bindings->valid(is_string($_POST['code'] ?? null) ? $_POST['code'] : '', 'code')) {
-    http_response_code(400);
-    header('Content-Type: application/json');
-    echo '{"error":"invalid_grant"}';
+$codeBinding = null;
+if (\App\Service\OidcContinuityPolicy::enabled() && ($path === '/oidc/token' && ($_POST['grant_type'] ?? '') === 'refresh_token' || in_array($path, ['/quati/activity-challenge','/quati/activity'], true))) {
+    try {
+        $service = new \SimpleSAML\Module\quati\Continuity($ctx);
+        $request = \Laminas\Diactoros\ServerRequestFactory::fromGlobals();
+        $response = $path === '/oidc/token' ? $service->renew($request) : $service->activity($path === '/quati/activity-challenge' ? 'challenge' : 'activity', $request);
+    } catch (Throwable $e) {
+        error_log(json_encode(['service' => 'quati', 'stage' => 'continuity_dispatch', 'error_class' => get_class($e)], JSON_THROW_ON_ERROR));
+        $response = new \Symfony\Component\HttpFoundation\JsonResponse(['error' => 'temporarily_unavailable'], 503, ['Cache-Control' => 'no-store']);
+    }
+    $response->send();
     exit;
+}
+if ($path === '/oidc/token') {
+    $codeBinding = $bindings->valid(is_string($_POST['code'] ?? null) ? $_POST['code'] : '', 'code');
+    if (!$codeBinding) {
+        http_response_code(400);
+        header('Content-Type: application/json');
+        echo '{"error":"invalid_grant"}';
+        exit;
+    }
 }
 $verifiedAccess = null;
 if ($path === '/oidc/userinfo') {
@@ -92,6 +108,16 @@ if ($path === '/oidc/token' && $response->getStatusCode() === 200) {
     // Read the token we just obtained from the upstream issuer using its maintained JWT library.
     $parsed = (new Lcobucci\JWT\Token\Parser(new Lcobucci\JWT\Encoding\JoseEncoder()))->parse($tokens['access_token']);
     $bindings->bindAccess((string)$_POST['code'], (string)$parsed->claims()->get('jti'), $parsed->claims()->get('exp')->getTimestamp());
+    if (\App\Service\OidcContinuityPolicy::enabled() && in_array(\App\Service\OidcContinuityPolicy::SCOPE, (array)$parsed->claims()->get('scopes', []), true)) {
+        try {
+            $tokens = (new \SimpleSAML\Module\quati\Continuity($ctx))->initial($tokens, $codeBinding);
+            $response->setContent(json_encode($tokens, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        } catch (Throwable $e) {
+            error_log(json_encode(['service' => 'quati', 'stage' => 'continuity_initial', 'error_class' => get_class($e)], JSON_THROW_ON_ERROR));
+            $response = new \Symfony\Component\HttpFoundation\JsonResponse(['error' => 'temporarily_unavailable'], 503, ['Cache-Control' => 'no-store']);
+        }
+    }
+
 }
 // Add authorized profile claims only at the response boundary. Upstream OP persistence never receives plaintext PII.
 if ($verifiedAccess && $response->getStatusCode() === 200) {

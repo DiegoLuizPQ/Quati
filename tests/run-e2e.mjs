@@ -1,3 +1,4 @@
+import {startInnoDb} from './innodb.mjs';
 import {spawn} from 'node:child_process';
 import {cpSync, existsSync, mkdirSync, openSync, closeSync, readFileSync, mkdtempSync, writeFileSync, writeSync} from 'node:fs';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -11,6 +12,7 @@ export async function runIsolatedSuite(source, args = [], stdio = 'inherit') {
   const logPath = join(sandbox.workspace, 'runner.log');
   const log = openSync(logPath, 'wx', 0o600);
   let runner;
+  let mysql;
   let status = 1;
   const interrupt = () => runner?.kill('SIGINT');
   const terminate = () => runner?.kill('SIGTERM');
@@ -18,9 +20,17 @@ export async function runIsolatedSuite(source, args = [], stdio = 'inherit') {
   process.on('SIGTERM', terminate);
   try {
     say('Playwright: ambiente privado e isolado.');
+    if(args.includes('--quati-innodb')) mysql=await startInnoDb(sandbox.root,isolatedEnvironment(sandbox));
+    let clockLibrary = '';
+    if (args.includes('--quati-continuity')) {
+      const sourceLibrary = process.env.QUATI_TEST_FAKETIME_LIBRARY || '/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1';
+      if (!existsSync(sourceLibrary) || readFileSync(sourceLibrary).subarray(0, 4).toString('hex') !== '7f454c46') throw new Error('libfaketime required for real-engine clock tests');
+      const destination = join(sandbox.root, 'var/test-libs'); mkdirSync(destination, {recursive: true, mode: 0o700});
+      clockLibrary = join(destination, 'libfaketime.so.1'); cpSync(sourceLibrary, clockLibrary);
+    }
     status = await new Promise((resolve, reject) => {
-      runner = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args.filter(arg => arg !== '--quati-prod')], {
-        cwd: sandbox.root, env: {...isolatedEnvironment(sandbox), QUATI_E2E_APP_ENV: args.includes('--quati-prod') ? 'prod' : 'dev'}, stdio: ['ignore', log, log]
+      runner = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args.filter(arg => arg !== '--quati-prod' && arg !== '--quati-continuity' && arg !== '--quati-continuity-compatibility' && arg !== '--quati-innodb')], {
+        cwd: sandbox.root, env: {...isolatedEnvironment(sandbox), ...(mysql?.env||{}), QUATI_E2E_APP_ENV: args.includes('--quati-prod') ? 'prod' : 'dev', QUATI_E2E_CONTINUITY: args.includes('--quati-continuity') || args.includes('--quati-continuity-compatibility') ? '1' : '0', QUATI_E2E_CLOCK_LIBRARY: clockLibrary}, stdio: ['ignore', log, log]
       });
       runner.once('error', reject);
       runner.once('close', code => resolve(code ?? 1));
@@ -30,6 +40,11 @@ export async function runIsolatedSuite(source, args = [], stdio = 'inherit') {
     throw error;
   } finally {
     closeSync(log);
+    if(mysql){
+      try{const summary=mysql.capture();say(`InnoDB: ${summary.deadlocks} deadlocks. Evidência privada: ${mysql.directory}`);if(summary.deadlocks!==0||summary.latest_deadlock_present)status=1;}
+      catch{status=1;say('InnoDB: diagnóstico indisponível; suíte reprovada.');}
+      finally{try{await mysql.stop();}catch{status=1;say('InnoDB: encerramento do processo descartável falhou.');}}
+    }
     try {
       const reports = join(sandbox.root, 'var/e2e-results');
       if (existsSync(reports)) {

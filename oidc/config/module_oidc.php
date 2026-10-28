@@ -25,3 +25,8 @@ $config = [
  ModuleConfig::OPTION_ADMIN_UI_PERMISSIONS => ['attribute' => 'eduPersonEntitlement','client' => []],
  ModuleConfig::OPTION_FEDERATION_ENABLED => false,
 ];
+
+if (\App\Service\OidcContinuityPolicy::enabled()) {
+    $config[ModuleConfig::OPTION_AUTH_CUSTOM_SCOPES]['goootech:session'] = ['description' => 'Continuidade de sessão Goootech', 'claims' => []];
+    $config[ModuleConfig::OPTION_PROTOCOL_CACHE_ADAPTER] = null;
+}

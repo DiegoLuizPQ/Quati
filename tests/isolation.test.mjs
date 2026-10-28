@@ -28,11 +28,15 @@ test('isolated copy excludes real environment, keys, data, photos, sessions and 
   let sandbox;
   try {
     sandbox = createSandbox(source.root);
-    const env = isolatedEnvironment(sandbox, {PATH: process.env.PATH, DATABASE_URL: 'mysql://production', MAILER_DSN: 'smtp://production', QUATI_ROOT: source.root, APP_ENV: 'prod'});
+    const env = isolatedEnvironment(sandbox, {PATH: process.env.PATH, DATABASE_URL: 'mysql://production', MAILER_DSN: 'smtp://production', QUATI_ROOT: source.root, APP_ENV: 'prod', QUATI_OIDC_CONTINUITY:'1', LD_PRELOAD:'/unsafe/library.so', QUATI_E2E_MYSQL_FILE:'/production/fixture.json', QUATI_E2E_MYSQL_GUARD:'forbidden'});
     assert.equal(assertSandbox(sandbox.root, env), sandbox.root);
     assert.equal(env.DATABASE_URL, undefined);
     assert.equal(env.MAILER_DSN, undefined);
+    assert.equal(env.QUATI_OIDC_CONTINUITY, undefined);
+    assert.equal(env.LD_PRELOAD, undefined);
     assert.equal(env.QUATI_ROOT, undefined);
+    assert.equal(env.QUATI_E2E_MYSQL_FILE, undefined);
+    assert.equal(env.QUATI_E2E_MYSQL_GUARD, undefined);
     assert.equal(readFileSync(join(sandbox.root, '.env'), 'utf8'), 'APP_ENV=dev\nAPP_DEBUG=0\n');
     for (const path of ['.env.local', '.env.local.php', 'public/.env.local', 'config/services.local.yaml', 'oidc/config/credentials.local.php', 'oidc/var', 'var']) assert.equal(existsSync(join(sandbox.root, path)), false, path);
     assert.equal(statSync(sandbox.workspace).mode & 0o777, 0o700);
@@ -120,4 +124,19 @@ test('failed runner removes its synthetic keys and databases and preserves the i
     if (result) rmSync(result.workspace, {recursive: true, force: true});
     rmSync(source.root, {recursive: true});
   }
+});
+
+test('continuity helpers refuse direct execution before reading synthetic secrets or databases',()=>{
+ for(const path of ['tests/continuity-fixture.php','tests/continuity-state.php','tests/continuity-worker.php']){
+  const r=spawnSync('php',[join(project,path)],{cwd:project,env:{PATH:process.env.PATH,LD_LIBRARY_PATH:process.env.LD_LIBRARY_PATH||'',PHPRC:process.env.PHPRC||''},encoding:'utf8'});
+  assert.notEqual(r.status,0);assert.match(r.stderr,/Execução recusada/);
+ }
+});
+
+test('continuity study runner refuses an installation before creating configuration or running validation',()=>{
+ const source=fixture(),before=source.snapshot();
+ try{
+  const result=spawnSync(process.execPath,[join(project,'tests/run-continuity-study.mjs')],{cwd:source.root,env:{PATH:process.env.PATH,APP_ENV:'prod',QUATI_OIDC_CONTINUITY:'1'},encoding:'utf8',timeout:10000});
+  assert.notEqual(result.status,0);assert.match(result.stderr,/RECUSADO/);assert.deepEqual(source.snapshot(),before);
+ }finally{rmSync(source.root,{recursive:true});}
 });

@@ -53,3 +53,7 @@ QUI-001 entregue na 0.1.17, nesta mesma branch por solicitação do proprietári
 | QSEC-008 | Isolamento E2E implementado na 0.1.16 | Regressões Node/PHP e suíte de navegador na cópia privada. |
 
 Sequência após QSEC-008: armazenamento/backups/restauração; coleta externa e alertas; logout e integração dos produtos; passkeys/recuperação; auditoria final. Capacidade ampliada pelo proprietário: raiz ext4 de 29 GiB, 21 GiB livres e 29% de uso, conforme saída enviada em 20/10/2026. Backups e restauração seguem pendentes. QUI-001 foi implementado nesta branch a pedido do proprietário. Não realizar merge com main sem autorização.
+
+## Continuidade de sessões OIDC · 0.1.37
+
+Implementação opt-in na branch `feature/quati-renovacao-oidc-sessoes`, baseada na main 0.1.35. Extensão sobre o motor real, rotação atômica por família, replay e vínculo central; política 60 minutos / 12 horas comprovada em sandbox. Não habilitada em produção e Mutum não alterado. Próximos gates: revisão da extensão, MySQL/InnoDB descartável, contrato implementado e homologação conjunta do Mutum, depois aprovação específica de migration/flag/cliente e piloto. [Contrato e limites](oidc-continuity-mutum.md).
