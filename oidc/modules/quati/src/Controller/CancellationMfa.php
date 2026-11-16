@@ -49,7 +49,8 @@ final class CancellationMfa
         } catch (\JsonException) {
             return OidcPersonalData::error('invalid_request',400);
         }
-        if (!is_array($input) || array_keys($input)!==['purpose','code']
+        if (!is_array($input) || count($input)!==2
+            || array_diff(array_keys($input),['purpose','code'])!==[]
             || ($input['purpose']??null)!=='mutum_license_cancellation'
             || !is_string($input['code'])
             || preg_match('/^[0-9]{6}$/D',$input['code'])!==1) {
