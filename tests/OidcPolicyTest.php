@@ -37,6 +37,13 @@ final class OidcPolicyTest extends TestCase
         self::assertFalse(OidcEntryPolicy::allowed('/oidc/admin/clients', 'GET', [], []));
         self::assertTrue(OidcEntryPolicy::allowed('/oidc/token', 'POST', [], ['grant_type' => 'authorization_code']));
     }
+    public function testCancellationAuthenticatorIsNeverExposedViaGet(): void
+    {
+        self::assertFalse(OidcEntryPolicy::allowed('/quati/cancellation-mfa','GET',[],[]));
+        self::assertTrue(OidcEntryPolicy::allowed('/quati/cancellation-mfa','POST',[],[]));
+        self::assertFalse(OidcEntryPolicy::allowed('/quati/cancellation-mfa','PUT',[],[]));
+        self::assertFalse(OidcEntryPolicy::allowed('/quati/cancellation-mfa','POST',['code'=>'123456'],[]));
+    }
     public function testDiscoveryDescribesTheActuallyExposedProfile(): void
     {
         $d = OidcEntryPolicy::discovery(['issuer' => 'https://auth.example','response_types_supported' => ['code','token']]);
