@@ -17,6 +17,9 @@ final class OidcEntryPolicy
         if (!isset($routes[$path]) || !in_array($method, $routes[$path], true)) {
             return false;
         }
+        if ($path === '/quati/cancellation-mfa' && ($query !== [] || $body !== [])) {
+            return false;
+        }
         if ($path === '/oidc/authorization') {
             // A resumed native processing-chain state is checked by the upstream OP, not reconstructed here.
             if (isset($query['AuthProcId'])) {
