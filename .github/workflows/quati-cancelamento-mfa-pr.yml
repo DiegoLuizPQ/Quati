@@ -26,6 +26,16 @@ jobs:
           coverage: none
       - name: Install locked dependencies
         run: composer install --prefer-dist --no-progress --no-interaction --no-scripts
+      - name: Install isolated OIDC runtime dependencies
+        run: composer install --working-dir=oidc --prefer-dist --no-progress --no-interaction --no-scripts
+      - name: Verify TOTP is loadable by OIDC runtime
+        run: |
+          php -r '
+            require "oidc/vendor/autoload.php";
+            require "vendor/autoload.php";
+            if (!class_exists("OTPHP\\TOTP")) { fwrite(STDERR, "TOTP not loadable\n"); exit(1); }
+            echo "TOTP_RUNTIME=OK\n";
+          '
       - name: Syntax
         run: |
           php -l backend/src/Service/OidcEntryPolicy.php
