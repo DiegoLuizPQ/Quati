@@ -86,12 +86,12 @@ final class CancellationMfa
             if (!class_exists(TOTP::class)) {
                 $portalAutoload=$ctx['root'].'/vendor/autoload.php';
                 if (!is_file($portalAutoload)) {
-                    throw new \\RuntimeException('totp_runtime_unavailable');
+                    throw new \RuntimeException('totp_runtime_unavailable');
                 }
                 require_once $portalAutoload;
             }
             if (!class_exists(TOTP::class)) {
-                throw new \\RuntimeException('totp_runtime_unavailable');
+                throw new \RuntimeException('totp_runtime_unavailable');
             }
             $secret=$ctx['crypto']->decrypt($row['totp_cipher'],'totp:'.$id,true);
             $totp=TOTP::createFromSecret($secret);
