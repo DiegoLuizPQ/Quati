@@ -79,6 +79,20 @@ final class CancellationMfa
             if (!$row || !$row['totp_cipher']) {
                 return new JsonResponse(['error'=>'authenticator_required'],403,$headers);
             }
+            // O motor OIDC tem Composer isolado: OTPHP esta nas dependencias
+            // do portal Quati, e nao no oidc/composer.lock. Carregar o autoloader
+            // principal somente apos autenticar token e validar o pedido.
+            // Nao copiar segredo TOTP nem adicionar bibliotecas nao travadas.
+            if (!class_exists(TOTP::class)) {
+                $portalAutoload=$ctx['root'].'/vendor/autoload.php';
+                if (!is_file($portalAutoload)) {
+                    throw new \\RuntimeException('totp_runtime_unavailable');
+                }
+                require_once $portalAutoload;
+            }
+            if (!class_exists(TOTP::class)) {
+                throw new \\RuntimeException('totp_runtime_unavailable');
+            }
             $secret=$ctx['crypto']->decrypt($row['totp_cipher'],'totp:'.$id,true);
             $totp=TOTP::createFromSecret($secret);
             foreach ([0,-30,30] as $offset) {
