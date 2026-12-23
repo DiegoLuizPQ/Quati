@@ -31,9 +31,19 @@ final class TrustedOidcClientsTest extends TestCase
         $policy = TrustedOidcClients::fromFile(dirname(__DIR__).'/config/oidc-trusted-clients.php');
         $client = array_replace($this->client(), [
             'id' => 'casaplanejada-web',
-            'scopes' => ['openid', 'email', 'profile', 'goootech:avatar'],
+            'scopes' => array_merge(['openid', 'email', 'profile', 'goootech:avatar'], \App\Service\OidcContinuityPolicy::scopes()),
             'callback' => 'https://casaplanejada.goootech.net/oidc/callback.php',
         ]);
+        $session = ['openid', 'goootech:session'];
+        $policy->assertScopes($client['id'], $client['scopes']);
+        foreach (['external', ...(\App\Service\OidcContinuityPolicy::enabled() ? [] : [$client['id']])] as $denied) {
+            try {
+                $policy->assertScopes($denied, $session);
+                self::fail('Continuidade indevida.');
+            } catch (\InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
         self::assertSame(['redirect_uris' => [$client['callback']], 'scopes' => $client['scopes']],
             $policy->configuration()[$client['id']]);
         self::assertTrue($policy->automatic($client));
@@ -47,7 +57,7 @@ final class TrustedOidcClientsTest extends TestCase
             ['callback' => 'https://casaplanejada.goootech.net/oidc/callback'],
             ['confidential' => false],
             ['scopes' => ['openid', 'goootech:cpf']],
-            ['scopes' => ['openid', 'goootech:session']],
+            ['scopes' => ['openid', 'offline_access']],
         ] as $change) {
             try {
                 $policy->automatic(array_replace($client, $change));

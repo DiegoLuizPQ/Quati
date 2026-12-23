@@ -6,7 +6,7 @@ declare(strict_types=1);
 return [
     'casaplanejada-web' => [
         'redirect_uris' => ['https://casaplanejada.goootech.net/oidc/callback.php'],
-        'scopes' => ['openid', 'email', 'profile', 'goootech:avatar'],
+        'scopes' => array_merge(['openid', 'email', 'profile', 'goootech:avatar'], \App\Service\OidcContinuityPolicy::scopes()),
     ],
     'mutum-web' => [
         'redirect_uris' => ['https://mutum.goootech.net/oidc/callback'],
