@@ -24,7 +24,7 @@ for(const section of ['inicio','perfil','seguranca','dispositivos','atividade','
    metrics.push({width,height,theme,...await fits(page)});
    const opener=page.getByRole('button',{name:'Abrir navegação',exact:true});
    if(width<=800){await expect(opener).toBeVisible();await expect(page.locator('.account-sidebar')).not.toBeVisible();await bounds(page,opener);}
-   else {await expect(opener).not.toBeVisible();await expect(page.locator('.account-sidebar')).toBeVisible();await expect(page.locator('.account-nav a')).toHaveCount(2);}
+   else {await expect(opener).not.toBeVisible();await expect(page.locator('.account-sidebar')).toBeVisible();await expect(page.locator('.account-nav a')).toHaveCount(3);await expect(page.locator('.account-nav a').nth(2)).toHaveAttribute('href','https://casaplanejada.goootech.net/entrar.php');}
    await bounds(page,page.locator('.account-header-actions .theme-toggle'));await bounds(page,page.getByLabel('Abrir menu da conta'));
    if(section==='perfil'&&[375,1280].includes(width))await page.screenshot({path:`var/e2e-results/account-responsive-${width}-${theme}.png`,fullPage:true,animations:'disabled'});
   }
@@ -88,6 +88,7 @@ test('drawer: dimensões e temas em todos os breakpoints',async({page})=>{
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[600,900],[768,1024],[800,900],[640,400],[600,280]]){
   await page.setViewportSize({width,height});await opener.click();await bounds(page,drawer);await expect(drawer.getByRole('link',{name:'Gerenciar empresas'})).toBeVisible();
   if(width===375)for(const theme of ['light','dark']){await page.locator('html').evaluate((el,t)=>el.dataset.theme=t,theme);await page.screenshot({path:`var/e2e-results/account-drawer-375-${theme}.png`,animations:'disabled'});}
+  await expect(drawer.getByRole('link',{name:'CasaPlanejada'})).toHaveAttribute('href','https://casaplanejada.goootech.net/entrar.php');
   await drawer.getByRole('link',{name:'Gerenciar empresas'}).scrollIntoViewIfNeeded();await bounds(page,drawer.getByRole('link',{name:'Gerenciar empresas'}));
   await page.keyboard.press('Escape');await fits(page);
  }
@@ -114,5 +115,5 @@ test('toque e Gerenciar empresas completam o SSO com provedor real isolado',asyn
 });
 test('sem JavaScript há navegação móvel agrupada, sem botão inoperante ou links soltos',async({browser})=>{
  const context=await browser.newContext({javaScriptEnabled:false,ignoreHTTPSErrors:true,viewport:{width:320,height:568}});
- try{const page=await context.newPage();await login(page);await expect(page.getByRole('button',{name:'Abrir navegação'})).toHaveCount(0);const nav=page.getByRole('navigation',{name:'Navegação do celular'});await expect(nav).toBeVisible();await expect(nav.getByRole('link')).toHaveCount(2);await expect(nav.getByRole('link',{name:'Gerenciar empresas'})).toHaveAttribute('href','https://mutum.goootech.net/entrar');await fits(page);}finally{await context.close();}
+ try{const page=await context.newPage();await login(page);await expect(page.getByRole('button',{name:'Abrir navegação'})).toHaveCount(0);const nav=page.getByRole('navigation',{name:'Navegação do celular'});await expect(nav).toBeVisible();await expect(nav.getByRole('link')).toHaveCount(3);await expect(nav.getByRole('link',{name:'CasaPlanejada'})).toHaveAttribute('href','https://casaplanejada.goootech.net/entrar.php');await expect(nav.getByRole('link',{name:'Gerenciar empresas'})).toHaveAttribute('href','https://mutum.goootech.net/entrar');await fits(page);}finally{await context.close();}
 });

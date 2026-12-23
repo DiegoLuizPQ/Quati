@@ -29,7 +29,8 @@ existente do dropdown v1 e do agrupamento de campos permanece local e inalterado
 
 - `frontend/templates/_account-navigation.html.twig`: destinos compartilhados por
   sidebar, drawer e alternativa sem JavaScript. `/conta` e endereço fixo
-  `https://mutum.goootech.net/entrar`, sem dados ou tickets na URL.
+  `https://mutum.goootech.net/entrar`. Na versão 0.1.42, logo abaixo de Gerenciar empresas,
+  CasaPlanejada abre `https://casaplanejada.goootech.net/entrar.php` na mesma aba, sem parâmetros nem tickets.
 - `frontend/templates/account.html.twig`: botão com `aria-controls`,
   `aria-expanded` e `aria-haspopup=dialog`; diálogo nativo com nome Menu, fechar
   e navegação própria. Nenhum link adicional solto acima do conteúdo.
