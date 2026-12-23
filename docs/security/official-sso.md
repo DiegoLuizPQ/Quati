@@ -46,3 +46,16 @@ Ambos são diagnósticos de somente leitura. `check-oidc-trust` retorna status n
 Testar no Mutum real: primeiro login, sessão Quati ativa, sair apenas do Mutum e entrar novamente, e MFA quando habilitado. O resultado esperado é `/app`, sem cliques em consentimento/retorno. Este repositório não altera o Mutum; o RP usado nos testes é sintético e a homologação real continua necessária.
 
 Os testes Chromium usam um perfil normal persistente em diretório privado temporário e um contexto anônimo novo, ambos isolados da instalação e de perfis reais. O RP sintético troca o código com autenticação Basic, valida assinatura/issuer/audience/nonce e userinfo, cria sessão própria, oferece logout local com CSRF e só então abre `/app`.
+
+## CasaPlanejada · 0.1.40
+
+O cliente confidencial `casaplanejada-web` usa apenas `openid email profile` e o retorno exato
+`https://casaplanejada.goootech.net/oidc/callback.php`. Não recebe CPF, avatar ou renovação do Mutum.
+O login automático dispensa a tela comum de consentimento. O Quati continua a exigir autenticação,
+MFA quando aplicável e confirmação explícita se o cliente enviar `prompt=consent`.
+
+Antes de ativar esta versão, execute o instalador do CasaPlanejada como proprietário dos dois projetos.
+Ele usa `bin/register-oidc-client` com segredo exclusivo gerado no servidor e recusa divergências.
+Depois de ativar, confira `php bin/check-oidc-trust` e teste a entrada com e sem sessão Quati.
+Para suspender a confiança, volte ao commit anterior. O cadastro permanece no provedor e a confirmação
+volta a ser explícita. Para bloquear o login por completo, desabilite o cliente no provedor.
