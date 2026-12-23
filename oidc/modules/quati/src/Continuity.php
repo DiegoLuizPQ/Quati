@@ -98,7 +98,7 @@ final class Continuity
         [$id,$secret] = array_map('urldecode', explode(':', $decoded, 2));
         $client = $this->clients->findById($id);
         $rule = $this->ctx['trusted']->configuration()[$id] ?? [];
-        if ($id !== 'mutum-web' || !$client || !$client->isEnabled() || !$client->isConfidential() || $client->getAuthSourceId() !== 'quati-portal' || $client->isExpired() || !in_array(OidcContinuityPolicy::SCOPE, $rule['scopes'] ?? [], true) || array_diff($rule['redirect_uris'] ?? [], $client->getRedirectUris()) || !in_array(OidcContinuityPolicy::SCOPE, $client->getScopes(), true) || !$this->clients->validateClient($id, $secret, 'refresh_token')) {
+        if (!in_array($id, ['mutum-web', 'casaplanejada-web'], true) || !$client || !$client->isEnabled() || !$client->isConfidential() || $client->getAuthSourceId() !== 'quati-portal' || $client->isExpired() || !in_array(OidcContinuityPolicy::SCOPE, $rule['scopes'] ?? [], true) || array_diff($rule['redirect_uris'] ?? [], $client->getRedirectUris()) || !in_array(OidcContinuityPolicy::SCOPE, $client->getScopes(), true) || !$this->clients->validateClient($id, $secret, 'refresh_token')) {
             throw new \RuntimeException('invalid_client');
         }
         return $id;
@@ -174,17 +174,17 @@ final class Continuity
         $db = $this->ctx['db'];
         $nativeOpen = false;
         try {
-            $this->authenticate($request);
+            $id = $this->authenticate($request);
             $body = $request->getParsedBody();
             $raw = is_array($body) ? ($body['refresh_token'] ?? null) : null;
-            if (!is_string($raw) || strlen($raw) > 16384 || !($familyId = $this->ledger->locate($raw))) {
+            if (!is_array($body) || ($body['client_id'] ?? $id) !== $id || !is_string($raw) || strlen($raw) > 16384 || !($familyId = $this->ledger->locate($raw))) {
                 throw new \RuntimeException('invalid_grant');
             }
             $db->beginTransaction();
             $grant = new ContinuityGrant($this->refresh, $this->c->get(AccessTokenEntityFactory::class), $this->issuer);
             $grant->ledger = $this->ledger;
             $grant->familyId = $familyId;
-            $grant->allowedScopes = $this->ctx['trusted']->configuration()['mutum-web']['scopes'];
+            $grant->allowedScopes = $this->ctx['trusted']->configuration()[$id]['scopes'];
             $grant->beginNative = function () use (&$nativeOpen): void {
                 $this->beginNative();
                 $nativeOpen = true;
@@ -196,7 +196,7 @@ final class Continuity
             $response = $server->respondToAccessTokenRequest($request, new Response());
             $tokens = json_decode((string)$response->getBody(), true, 32, JSON_THROW_ON_ERROR);
             $f = $grant->family;
-            if (!$f || !$this->ledger->live($f)) {
+            if (!$f || $f['client_id'] !== $id || !$this->ledger->live($f)) {
                 throw new \RuntimeException('invalid_grant');
             }
             [$jti,$expiry] = $this->parse($tokens['access_token']);
