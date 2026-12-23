@@ -47,10 +47,10 @@ Testar no Mutum real: primeiro login, sessão Quati ativa, sair apenas do Mutum 
 
 Os testes Chromium usam um perfil normal persistente em diretório privado temporário e um contexto anônimo novo, ambos isolados da instalação e de perfis reais. O RP sintético troca o código com autenticação Basic, valida assinatura/issuer/audience/nonce e userinfo, cria sessão própria, oferece logout local com CSRF e só então abre `/app`.
 
-## CasaPlanejada · 0.1.40
+## CasaPlanejada · 0.1.41
 
-O cliente confidencial `casaplanejada-web` usa apenas `openid email profile` e o retorno exato
-`https://casaplanejada.goootech.net/oidc/callback.php`. Não recebe CPF, avatar ou renovação do Mutum.
+O cliente confidencial `casaplanejada-web` usa `openid email profile goootech:avatar` e o retorno exato
+`https://casaplanejada.goootech.net/oidc/callback.php`. O servidor solicita apenas a foto do próprio usuário pela rota privada. CPF e renovação continuam indisponíveis.
 O login automático dispensa a tela comum de consentimento. O Quati continua a exigir autenticação,
 MFA quando aplicável e confirmação explícita se o cliente enviar `prompt=consent`.
 

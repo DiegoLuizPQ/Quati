@@ -26,11 +26,12 @@ final class TrustedOidcClientsTest extends TestCase
         }
         self::assertFalse((new TrustedOidcClients([]))->automatic($client));
     }
-    public function testCasaPlanejadaIsConfidentialAndLimitedToItsOwnBasicProfile(): void
+    public function testCasaPlanejadaOnlySharesOwnAvatarAndBasicProfile(): void
     {
         $policy = TrustedOidcClients::fromFile(dirname(__DIR__).'/config/oidc-trusted-clients.php');
         $client = array_replace($this->client(), [
             'id' => 'casaplanejada-web',
+            'scopes' => ['openid', 'email', 'profile', 'goootech:avatar'],
             'callback' => 'https://casaplanejada.goootech.net/oidc/callback.php',
         ]);
         self::assertSame(['redirect_uris' => [$client['callback']], 'scopes' => $client['scopes']],
@@ -38,12 +39,14 @@ final class TrustedOidcClientsTest extends TestCase
         self::assertTrue($policy->automatic($client));
         self::assertFalse($policy->automatic(array_replace($client, ['prompt' => 'consent'])));
         self::assertFalse($policy->automatic(array_replace($client, ['id' => 'casaplanejada-test'])));
+        self::assertTrue($policy->automatic(['scopes' => ['openid', 'email', 'profile']] + $client));
+        self::assertTrue($policy->personalData($client['id'], true, [$client['callback']], $client['scopes'], 'goootech:avatar'));
+        self::assertFalse($policy->personalData($client['id'], true, [$client['callback']], ['openid', 'goootech:cpf'], 'goootech:cpf'));
         foreach ([
             ['callback' => $this->client()['callback']],
             ['callback' => 'https://casaplanejada.goootech.net/oidc/callback'],
             ['confidential' => false],
             ['scopes' => ['openid', 'goootech:cpf']],
-            ['scopes' => ['openid', 'goootech:avatar']],
             ['scopes' => ['openid', 'goootech:session']],
         ] as $change) {
             try {
