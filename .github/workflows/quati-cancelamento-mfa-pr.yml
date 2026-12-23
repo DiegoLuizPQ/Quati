@@ -1,0 +1,46 @@
+name: "Quati | MFA para cancelamento"
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/src/Service/OidcEntryPolicy.php"
+      - "oidc/modules/quati/src/Controller/CancellationMfa.php"
+      - "public/oidc/module.php"
+      - "tests/OidcPolicyTest.php"
+      - ".github/workflows/quati-cancelamento-mfa-pr.yml"
+permissions:
+  contents: read
+jobs:
+  oidc-mfa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: "pdo_sqlite,sodium,mbstring,openssl,xml,dom"
+          tools: "composer:v2"
+          coverage: none
+      - name: Install locked dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction --no-scripts
+      - name: Install isolated OIDC runtime dependencies
+        run: composer install --working-dir=oidc --prefer-dist --no-progress --no-interaction --no-scripts
+      - name: Verify TOTP is loadable by OIDC runtime
+        run: |
+          php -r '
+            require "oidc/vendor/autoload.php";
+            require "vendor/autoload.php";
+            if (!class_exists("OTPHP\\TOTP")) { fwrite(STDERR, "TOTP not loadable\n"); exit(1); }
+            echo "TOTP_RUNTIME=OK\n";
+          '
+      - name: Syntax
+        run: |
+          php -l backend/src/Service/OidcEntryPolicy.php
+          php -l oidc/modules/quati/src/Controller/CancellationMfa.php
+          php -l public/oidc/module.php
+          php -l tests/OidcPolicyTest.php
+      - name: Test OIDC entrypoint policy
+        run: php vendor/bin/phpunit --no-configuration --colors=never tests/OidcPolicyTest.php

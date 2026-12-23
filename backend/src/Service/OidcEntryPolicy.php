@@ -9,12 +9,15 @@ final class OidcEntryPolicy
 {
     public static function allowed(string $path, string $method, array $query, array $body, ?TrustedOidcClients $trusted = null): bool
     {
-        $routes = ['/oidc/.well-known/openid-configuration' => ['GET'],'/oidc/authorization' => ['GET'],'/oidc/token' => ['POST'],'/oidc/userinfo' => ['GET','POST'],'/oidc/jwks' => ['GET'],'/oidc/end-session' => ['GET','POST'],'/quati/profile' => ['GET'],'/quati/avatar' => ['GET'],'/quati/resume' => ['POST'],'/core/postredirect' => ['GET','POST']];
+        $routes = ['/oidc/.well-known/openid-configuration' => ['GET'],'/oidc/authorization' => ['GET'],'/oidc/token' => ['POST'],'/oidc/userinfo' => ['GET','POST'],'/oidc/jwks' => ['GET'],'/oidc/end-session' => ['GET','POST'],'/quati/profile' => ['GET'],'/quati/avatar' => ['GET'],'/quati/cancellation-mfa' => ['POST'],'/quati/resume' => ['POST'],'/core/postredirect' => ['GET','POST']];
         if (OidcContinuityPolicy::enabled()) {
             $routes['/quati/activity-challenge'] = ['POST'];
             $routes['/quati/activity'] = ['POST'];
         }
         if (!isset($routes[$path]) || !in_array($method, $routes[$path], true)) {
+            return false;
+        }
+        if ($path === '/quati/cancellation-mfa' && ($query !== [] || $body !== [])) {
             return false;
         }
         if ($path === '/oidc/authorization') {

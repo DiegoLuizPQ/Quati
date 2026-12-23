@@ -27,6 +27,10 @@ putenv('SIMPLESAMLPHP_CONFIG_DIR='.$root.'/oidc/config');
 $base = $root.'/oidc/vendor/simplesamlphp/simplesamlphp/public';
 require $base.'/_include.php';
 $ctx = require $root.'/oidc/vendor/simplesamlphp/simplesamlphp/modules/quati/bootstrap.php';
+if ($path === '/quati/cancellation-mfa') {
+    SimpleSAML\Module\quati\Controller\CancellationMfa::response($ctx)->send();
+    exit;
+}
 if (in_array($path, ['/quati/profile', '/quati/avatar'], true)) {
     SimpleSAML\Module\quati\Controller\PersonalData::response(basename($path), $ctx)->send();
     exit;
