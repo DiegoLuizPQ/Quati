@@ -71,10 +71,28 @@ final class IdentityTest extends WebTestCase
     public function testGoogleRegistrationCannotLeaveAnAccountWithoutMfa(): void
     {
         $service = static::getContainer()->get(\App\Service\GoogleAccounts::class);
-        $identity = ['email' => 'example@gmail.com', 'sub' => 'google-test-id', 'authoritative' => true];
+        $identity = ['email' => 'example@hotmail.com', 'sub' => 'google-test-id'];
         $flow = $service->resolve($identity);
         self::assertSame('new', $flow['mode']);
-        $input = ['name' => 'Ana', 'cpf' => CpfFixture::forEmail($identity['email']),
+        self::assertArrayNotHasKey('secret', $flow);
+        $cpf = CpfFixture::forEmail($identity['email']);
+        try {
+            $service->register($flow, ['cpf' => $cpf]);
+            self::fail('Pulou a etapa de CPF');
+        } catch (\DomainException) {
+            self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        }
+        foreach (['', '11111111111'] as $invalid) {
+            try {
+                $service->withCpf($flow, $invalid);
+                self::fail('Aceitou CPF inválido');
+            } catch (\InvalidArgumentException) {
+                self::assertArrayNotHasKey('cpf_cipher', $flow);
+            }
+        }
+        $flow = $service->withCpf($flow, $cpf);
+        self::assertNotSame($cpf, $flow['cpf_cipher']);
+        $input = ['name' => 'Ana',
             'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD];
         try {
             $service->register($flow, $input + ['otp' => 'invalid']);
@@ -102,7 +120,7 @@ final class IdentityTest extends WebTestCase
     public function testGoogleExistingAccountRequiresBothProofsAndCanUnlink(): void
     {
         $service = static::getContainer()->get(\App\Service\GoogleAccounts::class);
-        $identity = ['email' => 'claudio@example.com', 'sub' => 'external-id', 'authoritative' => false];
+        $identity = ['email' => 'claudio@example.com', 'sub' => 'external-id'];
         $row = $this->user();
         try {
             $service->resolve($identity);
@@ -132,6 +150,37 @@ final class IdentityTest extends WebTestCase
         self::assertFalse($service->linked($row['id']));
         $this->expectException(\DomainException::class);
         $service->link($flow, self::PASSWORD, $codes[1]);
+    }
+
+    public function testGoogleEmailChangeRequiresExplicitNewLink(): void
+    {
+        $service = static::getContainer()->get(\App\Service\GoogleAccounts::class);
+        $row = $this->user();
+        $old = ['email' => 'claudio@example.com', 'sub' => 'subject-old'];
+        $new = ['email' => 'novo@hotmail.com', 'sub' => 'subject-new'];
+        $mfa = static::getContainer()->get(MfaService::class);
+        $seed = $mfa->newSecret();
+        $codes = $mfa->enroll($row['id'], $seed, TOTP::createFromSecret($seed)->now());
+        $service->link($service->resolve($old), self::PASSWORD, $codes[0]);
+        $login = $service->resolve($old);
+        self::assertSame('login', $login['mode']);
+        try {
+            $service->resolve(['email' => $new['email']] + $old);
+            self::fail('Aceitou endereço divergente para o mesmo identificador');
+        } catch (\DomainException) {
+            self::assertTrue($service->linked($row['id']));
+        }
+        $this->accounts->requestEmailChange($row['id'], $new['email']);
+        self::assertTrue($this->accounts->consumeToken($this->latestToken('email'), 'email'));
+        self::assertFalse($service->linked($row['id']));
+        self::assertSame('new', $service->resolve($old)['mode']);
+        $pending = $service->resolve($new);
+        self::assertSame('link', $pending['mode']);
+        self::assertGreaterThan($login['version'], $pending['version']);
+        $service->link($pending, self::PASSWORD, $codes[1]);
+        self::assertSame('login', $service->resolve($new)['mode']);
+        self::assertSame($row['id'], $service->resolve($new)['id']);
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
     }
 
     public function testGoogleInvalidStateConsumesRequestAndPreservesSso(): void

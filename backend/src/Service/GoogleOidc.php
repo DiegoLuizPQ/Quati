@@ -81,8 +81,7 @@ final class GoogleOidc
             || ($claims->email_verified ?? null) !== true || !is_string($claims->email ?? null)) {
             throw new \UnexpectedValueException();
         }
-        return ['sub' => $claims->sub, 'email' => $claims->email,
-            'authoritative' => str_ends_with(strtolower($claims->email), '@gmail.com')
-                || (is_string($claims->hd ?? null) && trim($claims->hd) !== '')];
+        // O mesmo requisito de email_verified vale para todos os domínios.
+        return ['sub' => $claims->sub, 'email' => $claims->email];
     }
 }

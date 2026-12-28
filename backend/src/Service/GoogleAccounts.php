@@ -20,8 +20,8 @@ final class GoogleAccounts
             'SELECT id, email_lookup, google_lookup, status, verified_at, security_version, totp_cipher
              FROM users WHERE google_lookup = ? OR email_lookup = ?', [$subject, $byEmail]);
         $pending = ['email' => $email, 'subject' => $subject, 'expires' => time() + 300];
-        if (!$rows && $identity['authoritative']) {
-            return $pending + ['mode' => 'new', 'secret' => $this->mfa->newSecret()];
+        if (!$rows) {
+            return $pending + ['mode' => 'new'];
         }
         if (count($rows) !== 1 || !hash_equals($rows[0]['email_lookup'], $byEmail)
             || $rows[0]['status'] !== 'active' || !$rows[0]['verified_at'] || !$rows[0]['totp_cipher']) {
@@ -35,13 +35,24 @@ final class GoogleAccounts
             'id' => $row['id'], 'version' => (int)$row['security_version']];
     }
 
+    public function withCpf(#[\SensitiveParameter] array $flow, #[\SensitiveParameter] string $value): array
+    {
+        if ($flow['mode'] !== 'new' || $flow['expires'] <= time() || isset($flow['cpf_cipher'])) {
+            throw new \DomainException();
+        }
+        $cpf = Cpf::normalize($value);
+        $flow['cpf_cipher'] = $this->crypto->encrypt($cpf, 'google-cpf:'.$flow['subject']);
+        $flow['secret'] = $this->mfa->newSecret();
+        return $flow;
+    }
+
     // No active user, password-only login or SSO session until the OTP has been confirmed.
     public function register(#[\SensitiveParameter] array $flow, #[\SensitiveParameter] array $input): array
     {
-        if ($flow['mode'] !== 'new' || $flow['expires'] <= time()) {
+        if ($flow['mode'] !== 'new' || $flow['expires'] <= time() || !isset($flow['cpf_cipher'], $flow['secret'])) {
             throw new \DomainException();
         }
-        $cpf = Cpf::normalize((string)($input['cpf'] ?? ''));
+        $cpf = Cpf::normalize($this->crypto->decrypt($flow['cpf_cipher'], 'google-cpf:'.$flow['subject']));
         $name = trim((string)($input['name'] ?? ''));
         if (mb_strlen($name) > 80) {
             throw new \InvalidArgumentException('Use até 80 caracteres no nome.');

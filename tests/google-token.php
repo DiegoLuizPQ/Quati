@@ -17,13 +17,13 @@ $jwks = ['keys' => [['kty'=>'RSA','alg'=>'RS256','use'=>'sig','kid'=>'test',
 $claims = ['sub'=>'012345','email'=>'demo@gmail.com','email_verified'=>true,'iss'=>'https://accounts.google.com',
     'aud'=>$id,'exp'=>time()+300,'iat'=>time(),'nonce'=>'local'];
 $token = static fn (array $changes) => JWT::encode($changes + $claims, $key, 'RS256', 'test');
-foreach ([[[],true], [['email'=>'a@example.test'],false], [['email'=>'a@example.test','hd'=>'example.test'],true]] as [$change,$expected]) {
+foreach ([[], ['email'=>'demo@hotmail.com'], ['email'=>'a@example.test','hd'=>'example.test']] as $change) {
     $result = $provider->identity($token($change), $jwks, 'local');
-    if ($result['sub'] !== '012345' || $result['authoritative'] !== $expected) {
+    if ($result['sub'] !== '012345' || $result['email'] !== ($change['email'] ?? $claims['email'])) {
         throw new RuntimeException('Identidade divergente.');
     }
 }
-foreach ([['sub'=>''],['email_verified'=>false],['email_verified'=>'true'],['iss'=>'other'],['aud'=>'other'],
+foreach ([['sub'=>''],['email_verified'=>false,'email'=>'demo@hotmail.com'],['email_verified'=>'true'],['iss'=>'other'],['aud'=>'other'],
     ['azp'=>'other'],['nonce'=>'other'],['exp'=>time()-100],['exp'=>null],['iat'=>time()-720],['iat'=>null]] as $changes) {
     try {
         $provider->identity($token($changes), $jwks, 'local');

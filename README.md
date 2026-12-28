@@ -102,7 +102,7 @@ Os testes não dependem do GitHub Actions. [Evidências e limites](docs/validati
 
 ## Limites desta entrega
 
-Passkeys/WebAuthn, Google/Microsoft, administração web privilegiada, convites de serviço, gestão automática de exclusão e integrações comerciais Mutum ainda não foram entregues. Não existem botões que simulem essas funções. `prompt=login`, `max_age`, ACR e refresh são rejeitados pelo perfil experimental até implementar e testar a propagação de step-up e o ciclo completo de revogação correspondente. Logout central não encerra magicamente uma sessão local de produto: o consumidor precisa aplicar sua política de expiração/consulta.
+Passkeys/WebAuthn, Microsoft, administração web privilegiada, convites de serviço, gestão automática de exclusão e integrações comerciais Mutum ainda não foram entregues. Não existem botões que simulem essas funções. `prompt=login`, `max_age`, ACR e refresh são rejeitados pelo perfil experimental até implementar e testar a propagação de step-up e o ciclo completo de revogação correspondente. Logout central não encerra magicamente uma sessão local de produto: o consumidor precisa aplicar sua política de expiração/consulta.
 
 O teste local não substitui conformance oficial, testes reais nos consumidores, SMTP contratado, MySQL 8.4 na infraestrutura final, restauração de backup, revisão legal, acessibilidade completa e pentest independente. Veja o checklist de liberação antes de utilizar dados de clientes reais.
 

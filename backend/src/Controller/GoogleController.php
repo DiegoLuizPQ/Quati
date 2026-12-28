@@ -43,7 +43,7 @@ final class GoogleController extends AbstractController
             $identity = $this->google->finish($session, $request->query->all());
             $flow = $this->accounts->resolve($identity);
         } catch (\DomainException) {
-            $this->addFlash('error', 'Use o acesso por e-mail, confirme seu endereço e ative o autenticador em Segurança. Depois, tente vincular o Google novamente.');
+            $this->addFlash('error', 'Entre com a senha do Quati e confira o autenticador em Segurança. Para vincular, use uma conta Google com o mesmo e-mail do Quati.');
             return $this->redirect('/entrar');
         } catch (\Throwable) {
             $this->events->record('google.callback_failed');
@@ -73,12 +73,19 @@ final class GoogleController extends AbstractController
             return $this->redirect('/entrar');
         }
         $new = $flow['mode'] === 'new';
+        $askCpf = $new && !isset($flow['cpf_cipher']);
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('google-'.$flow['form'], $request->request->get('_csrf_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $this->limiter->check('google-confirm', $request->getClientIp() ?? 'unknown', $flow['email'], 5);
             try {
+                if ($askCpf) {
+                    $flow = $this->accounts->withCpf($flow, (string)$request->request->get('cpf', ''));
+                    $flow['form'] = bin2hex(random_bytes(16));
+                    $session->set('google_pending', $flow);
+                    return $this->redirect('/google/confirmar');
+                }
                 if ($new) {
                     $codes = $this->accounts->register($flow, $request->request->all());
                     $session->remove('google_pending');
@@ -99,8 +106,8 @@ final class GoogleController extends AbstractController
             return $this->redirect('/google/confirmar');
         }
         return $this->render('auth/google.html.twig', [
-            'new' => $new, 'email' => $flow['email'], 'form' => $flow['form'], 'secret' => $flow['secret'] ?? '',
-            'provisioning' => $new ? $this->mfa->provisioning($flow['secret'], $flow['email']) : '',
+            'new' => $new, 'askCpf' => $askCpf, 'email' => $flow['email'], 'form' => $flow['form'], 'secret' => $flow['secret'] ?? '',
+            'provisioning' => $new && !$askCpf ? $this->mfa->provisioning($flow['secret'], $flow['email']) : '',
         ]);
     }
 }
