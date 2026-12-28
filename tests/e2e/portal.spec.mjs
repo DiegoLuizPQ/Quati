@@ -92,7 +92,8 @@ test('conta limpa: orçamento de texto, navegação e layout em desktop e celula
   await page.setViewportSize({width,height:900});
   for(const [section,budget] of Object.entries(sections)){
    await page.goto(section==='inicio'?'/conta':'/conta?secao='+section);
-   await expect(page.locator('.account-nav a')).toHaveCount(2);await expect(page.locator('.account-nav a[href="/conta?secao=perfil"]')).toHaveCount(0);const view=page.locator('[data-account-view]');await expect(view).toHaveAttribute('data-account-view',section);
+   await expect(page.locator('.account-nav a span')).toHaveText(['Início','Gerenciar empresas','CasaPlanejada']);
+   await expect(page.locator('.account-nav a[href="/conta?secao=perfil"]')).toHaveCount(0);const view=page.locator('[data-account-view]');await expect(view).toHaveAttribute('data-account-view',section);
    const visible=await view.innerText();const words=visible.trim().split(/\s+/u).filter(Boolean).length;
    expect(words,`Texto visível em ${section}, ${width}px`).toBeLessThanOrEqual(budget);
    const pageWords=(await page.locator('body').innerText()).trim().split(/\s+/u).filter(Boolean).length;
@@ -155,7 +156,7 @@ test('foto do perfil: prévia, corte, cancelamento, envio privado e remoção se
 test('menu da foto: dados pessoais e saída com teclado e celular',async({page})=>{
  await page.goto('/entrar');await page.getByLabel('E-mail',{exact:true}).fill('claudio@example.test');await page.getByRole('button',{name:'Avançar',exact:true}).click();await page.getByLabel('Senha',{exact:true}).fill('minha frase longa e segura 2026');await page.getByRole('button',{name:'Entrar na minha conta'}).click();await expect(page).toHaveURL(/\/conta$/);
  const trigger=page.getByLabel('Abrir menu da conta');const menu=page.getByRole('navigation',{name:'Menu da conta',exact:true});
- await expect(page.getByRole('button',{name:'Sair',exact:true})).not.toBeVisible();await expect(page.locator('.account-nav a')).toHaveCount(2);
+ await expect(page.getByRole('button',{name:'Sair',exact:true})).not.toBeVisible();await expect(page.locator('.account-nav a')).toHaveCount(3);
  for(const width of [1440,390,320]){
   await page.setViewportSize({width,height:900});await trigger.focus();await page.keyboard.press('Enter');await expect(menu).toBeVisible();await expect(menu.locator('.menu-avatar')).toBeVisible();await expect(menu.locator('.account-menu-identity strong')).toContainText('Cláudio');await expect(menu.locator('.account-menu-email')).toHaveText('claudio@example.test');await expect(menu.getByRole('link',{name:'Dados pessoais',exact:true})).toBeVisible();await expect(menu.getByRole('button',{name:'Sair',exact:true})).toBeVisible();
   const bounds=await menu.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(width);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

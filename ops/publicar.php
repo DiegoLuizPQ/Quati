@@ -7,6 +7,7 @@ export HOME=/home/goootech GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
 export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes'
 repo=Quati
 branch=feature/google-com-2fa
+previous_target=0f253e353a6547797c877d5b20712af64961c278
 candidate=968bc6b19dcf17e77d1bd451b050f17ed29b734c
 base=0834cf679cb9de3f42c3a5b64d2be5be7aea1cb4
 root=$HOME/web/quati.goootech.net/public_html
@@ -33,7 +34,10 @@ old=$(git rev-parse HEAD)
 previous=$(git branch --show-current)
 echo "INÍCIO | $repo | $old | ${previous:-destacado}"
 [[ $old == "$base" || $old == "$target" ]] || fail "HEAD diferente da base prevista."
-[[ $(git rev-parse "$target^") == "$candidate" && $(git rev-parse "$candidate^") == "$base" && $(git rev-parse "refs/remotes/origin/$branch") == "$target" ]] || fail "Destino divergente."
+[[ $(git rev-parse "$target^") == "$previous_target" &&
+   $(git rev-parse "$previous_target^") == "$candidate" &&
+   $(git rev-parse "$candidate^") == "$base" &&
+   $(git rev-parse "refs/remotes/origin/$branch") == "$target" ]] || fail "Destino divergente."
 git diff --check "$base" "$target"
 stage=$(mktemp -d "$HOME/.publish-$repo.XXXXXXXX")
 active=0

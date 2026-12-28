@@ -1114,7 +1114,10 @@ final class IdentityTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('h1', $title);
             self::assertSelectorExists('[data-account-view="'.$section.'"]');
-            self::assertSelectorCount(2, '.account-nav a');
+            self::assertSelectorCount(3, '.account-nav a');
+            self::assertSelectorTextContains('.account-nav a[href="/conta"]', 'Início');
+            self::assertSelectorTextContains('.account-nav a[href="https://mutum.goootech.net/entrar"]', 'Gerenciar empresas');
+            self::assertSelectorTextContains('.account-nav a[href="https://casaplanejada.goootech.net/entrar.php"]', 'CasaPlanejada');
             self::assertSelectorTextContains('.account-menu-identity strong', 'Cláudio');
             self::assertSelectorTextContains('.account-menu-email', 'claudio@example.com');
             self::assertSelectorTextContains('.account-menu-cpf', 'CPF ***.***.***-');
