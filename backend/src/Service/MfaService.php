@@ -76,7 +76,9 @@ final class MfaService
     public function disable(string $id): void
     {
         $this->db->transactional(function () use ($id) {
-            $this->db->update('users', ['totp_cipher' => null,'totp_last_step' => -1], ['id' => $id]);
+            if ($this->db->executeStatement('UPDATE users SET totp_cipher = NULL, totp_last_step = -1 WHERE id = ? AND google_lookup IS NULL', [$id]) !== 1) {
+                throw new \InvalidArgumentException('Remova o vínculo com o Google antes de desativar o autenticador.');
+            }
             $this->db->delete('recovery_codes', ['user_id' => $id]);
             $this->accounts->credentialsChanged($id);
             $this->accounts->notify($this->db->fetchAssociative('SELECT * FROM users WHERE id = ?', [$id]), 'A verificação em duas etapas foi desativada no Quati.');

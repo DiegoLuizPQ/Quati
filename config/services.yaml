@@ -1,4 +1,7 @@
 parameters:
+  env(GOOGLE_ENABLED): '0'
+  env(GOOGLE_CLIENT_ID): ''
+  env(GOOGLE_CLIENT_SECRET): ''
   app.version: !php/const App\Release::VERSION
   app.origin: '%env(APP_ORIGIN)%'
 services:
@@ -16,6 +19,12 @@ services:
       $mfaKeys: '%env(json:MFA_KEYS)%'
       $mfaActive: '%env(MFA_ACTIVE_KEY)%'
       $indexKey: '%env(EMAIL_INDEX_KEY)%'
+  App\Service\GoogleOidc:
+    arguments:
+      $origin: '%app.origin%'
+      $clientId: '%env(GOOGLE_CLIENT_ID)%'
+      $clientSecret: '%env(GOOGLE_CLIENT_SECRET)%'
+      $enabled: '%env(bool:GOOGLE_ENABLED)%'
   App\Service\AvatarService:
     arguments: { $directory: '%kernel.project_dir%/var/private/avatars' }
   quati.session_handler:

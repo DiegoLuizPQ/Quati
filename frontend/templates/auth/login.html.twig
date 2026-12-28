@@ -9,7 +9,7 @@
 {% if mfa %}
 <p class="auth-subtitle">Informe o código do seu aplicativo autenticador.</p>
 <label for="otp">Código do autenticador ou de recuperação</label><input id="otp" name="otp" autocomplete="one-time-code" maxlength="32" required autofocus>
-<label class="check"><input type="checkbox" name="trust" value="1"> Confiar neste navegador por 30 dias</label><p class="hint">Use somente em um aparelho pessoal.</p>
+{% if not googleMfa %}<label class="check"><input type="checkbox" name="trust" value="1"> Confiar neste navegador por 30 dias</label><p class="hint">Use somente em um aparelho pessoal.</p>{% endif %}
 <div class="auth-actions"><a href="/entrar?trocar=1">Voltar</a><button class="button primary" type="submit">Confirmar</button></div>
 {% elseif email %}
 <input type="hidden" name="email" value="{{ email }}" autocomplete="username">
@@ -21,4 +21,5 @@
 <div class="auth-actions"><a href="/cadastro">Criar conta</a><button class="button primary" type="submit">Avançar</button></div>
 {% endif %}
 </form>
+{% if google and not email and not mfa %}{% include 'auth/google-button.html.twig' %}{% endif %}
 {% endblock %}

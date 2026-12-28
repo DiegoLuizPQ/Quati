@@ -1,0 +1,26 @@
+{% extends 'auth/layout.html.twig' %}
+{% block title %}Continuar com Google · Quati{% endblock %}
+{% block form %}
+<h1>{{ new ? 'Complete seu cadastro' : 'Vincular ao Google?' }}</h1>
+<p class="identity-chip">{{ email }}</p>
+<form method="post" class="stack" action="/google/confirmar">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('google-' ~ form) }}">
+<input type="hidden" name="username" autocomplete="username" value="{{ email }}">
+{% if new %}
+<p>O Google já confirmou seu e-mail. Defina uma senha do Quati para proteger alterações na conta e configure o segundo fator.</p>
+<label>Nome (opcional)<input name="name" autocomplete="name" maxlength="80"></label>
+<label>CPF<input name="cpf" autocomplete="off" inputmode="numeric" maxlength="14" required></label>
+<label>Senha do Quati (8 a 128 caracteres)<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<label>Repita a senha do Quati<input name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<p>Leia o QR code com seu aplicativo autenticador. A conta só será criada após confirmar o código.</p>
+<canvas data-qr="{{ provisioning }}" aria-label="QR code do autenticador"></canvas>
+<details class="manual-key"><summary>Ver chave manual</summary><code class="secret">{{ secret }}</code></details>
+<label>Código do autenticador<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+{% else %}
+<p>Para permitir o acesso pelo Google, confirme a senha e o segundo fator da sua conta Quati. Isso encerrará as sessões atuais.</p>
+<label>Senha atual do Quati<input name="password" type="password" autocomplete="current-password" maxlength="1024" required></label>
+<label>Código do autenticador ou de recuperação<input name="otp" autocomplete="one-time-code" maxlength="32" required></label>
+{% endif %}
+<div class="auth-actions"><a href="/entrar?trocar=1">Cancelar</a><button class="button primary" type="submit">{{ new ? 'Criar conta e ativar 2FA' : 'Vincular Google' }}</button></div>
+</form>
+{% endblock %}

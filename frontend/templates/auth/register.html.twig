@@ -23,4 +23,5 @@
 <label for="password_confirmation">Confirme sua senha</label><div class="password-field"><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" data-password="password_confirmation" aria-label="Mostrar confirmação da senha">Mostrar</button></div>
 <div class="auth-actions"><a href="/cadastro?etapa=cpf">Voltar</a><button class="button primary" type="submit">Criar minha conta</button></div>
 {% endif %}
-</form>{% endblock %}
+</form>
+{% if google and step == 'name' %}{% include 'auth/google-button.html.twig' %}{% endif %}{% endblock %}

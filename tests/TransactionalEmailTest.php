@@ -32,6 +32,7 @@ final class TransactionalEmailTest extends TestCase
         (new \QuatiMigrations\Version20261019000200($this->db, new NullLogger()))->up($schema);
         (new \QuatiMigrations\Version20261019000300($this->db, new NullLogger()))->up($schema);
         (new \QuatiMigrations\Version20261021000100($this->db, new NullLogger()))->up($schema);
+        (new \QuatiMigrations\Version20261228000100($this->db, new NullLogger()))->up($schema);
         foreach ($schema->toSql($this->db->getDatabasePlatform()) as $sql) {
             $this->db->executeStatement($sql);
         }

@@ -162,7 +162,7 @@ final class AccountService
                     $this->notify($u, 'Sua senha do Quati foi alterada. Se não reconhece esta ação, procure o suporte oficial.');
                 } elseif ($purpose === 'email') {
                     $new = $this->crypto->decrypt($row['payload'], 'email-change:'.$u['id']);
-                    $this->db->update('users', ['email_cipher' => $this->crypto->encrypt($new, 'email:'.$u['id']),'email_lookup' => $this->crypto->lookup($new),'verified_at' => time()], ['id' => $u['id']]);
+                    $this->db->update('users', ['google_lookup' => null, 'email_cipher' => $this->crypto->encrypt($new, 'email:'.$u['id']),'email_lookup' => $this->crypto->lookup($new),'verified_at' => time()], ['id' => $u['id']]);
                     $this->credentialsChanged($u['id']);
                     $this->notify($u, 'O e-mail da sua conta Quati foi alterado.');
                 }

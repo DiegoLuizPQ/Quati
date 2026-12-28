@@ -39,6 +39,7 @@ final class IdentityTest extends WebTestCase
             (new \QuatiMigrations\Version20261019000200($this->db, new \Psr\Log\NullLogger()))->up($schema);
             (new \QuatiMigrations\Version20261019000300($this->db, new \Psr\Log\NullLogger()))->up($schema);
             (new \QuatiMigrations\Version20261021000100($this->db, new \Psr\Log\NullLogger()))->up($schema);
+            (new \QuatiMigrations\Version20261228000100($this->db, new \Psr\Log\NullLogger()))->up($schema);
             foreach ($schema->toSql($this->db->getDatabasePlatform()) as $sql) {
                 $this->db->executeStatement($sql);
             }
@@ -53,6 +54,106 @@ final class IdentityTest extends WebTestCase
             $this->db->executeStatement('SET FOREIGN_KEY_CHECKS=1');
         }
     }
+    public function testGoogleDisabledPreservesLocalAccess(): void
+    {
+        foreach (['/entrar', '/cadastro'] as $page) {
+            $this->client->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorNotExists('a[href="/google/iniciar"]');
+        }
+        $this->client->request('GET', '/google/iniciar');
+        self::assertResponseRedirects('/entrar');
+        $this->client->request('GET', '/google/retorno?state=wrong&code=fake');
+        self::assertResponseRedirects('/entrar');
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+    }
+
+    public function testGoogleRegistrationCannotLeaveAnAccountWithoutMfa(): void
+    {
+        $service = static::getContainer()->get(\App\Service\GoogleAccounts::class);
+        $identity = ['email' => 'example@gmail.com', 'sub' => 'google-test-id', 'authoritative' => true];
+        $flow = $service->resolve($identity);
+        self::assertSame('new', $flow['mode']);
+        $input = ['name' => 'Ana', 'cpf' => CpfFixture::forEmail($identity['email']),
+            'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD];
+        try {
+            $service->register($flow, $input + ['otp' => 'invalid']);
+            self::fail('Aceitou TOTP inválido');
+        } catch (\InvalidArgumentException) {
+            self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        }
+        $codes = $service->register($flow, $input + ['otp' => TOTP::createFromSecret($flow['secret'])->now()]);
+        self::assertCount(10, $codes);
+        $login = $service->resolve($identity);
+        self::assertSame('login', $login['mode']);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM action_tokens'));
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions'));
+        self::assertNotSame($identity['sub'], $this->db->fetchOne('SELECT google_lookup FROM users'));
+        try {
+            static::getContainer()->get(MfaService::class)->disable($login['id']);
+            self::fail('Desativou MFA com Google vinculado');
+        } catch (\InvalidArgumentException) {
+            self::assertSame('login', $service->resolve($identity)['mode']);
+        }
+        $this->expectException(\DomainException::class);
+        $service->resolve(['sub'=>'outro'] + $identity);
+    }
+
+    public function testGoogleExistingAccountRequiresBothProofsAndCanUnlink(): void
+    {
+        $service = static::getContainer()->get(\App\Service\GoogleAccounts::class);
+        $identity = ['email' => 'claudio@example.com', 'sub' => 'external-id', 'authoritative' => false];
+        $row = $this->user();
+        try {
+            $service->resolve($identity);
+            self::fail('Permitiu vincular sem MFA');
+        } catch (\DomainException) {
+            self::assertFalse($service->linked($row['id']));
+        }
+        $mfa = static::getContainer()->get(MfaService::class);
+        $seed = $mfa->newSecret();
+        $codes = $mfa->enroll($row['id'], $seed, TOTP::createFromSecret($seed)->now());
+        $flow = $service->resolve($identity);
+        self::assertSame('link', $flow['mode']);
+        foreach ([['wrong', $codes[0]], [self::PASSWORD, 'invalid']] as [$password, $otp]) {
+            try {
+                $service->link($flow, $password, $otp);
+                self::fail('Vinculou sem prova válida');
+            } catch (\DomainException) {
+                self::assertFalse($service->linked($row['id']));
+            }
+        }
+        $service->link($flow, self::PASSWORD, $codes[0]);
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
+        self::assertFalse($mfa->verify($row['id'], $codes[0]));
+        $login = $service->resolve($identity);
+        self::assertSame($row['id'], $login['id']);
+        $service->unlink($row['id'], $login['version']);
+        self::assertFalse($service->linked($row['id']));
+        $this->expectException(\DomainException::class);
+        $service->link($flow, self::PASSWORD, $codes[1]);
+    }
+
+    public function testGoogleInvalidStateConsumesRequestAndPreservesSso(): void
+    {
+        $sdk = new \App\Service\GoogleOidc('https://auth.quati.test', 'test.apps.googleusercontent.com', 'dummy', true);
+        $session = new \Symfony\Component\HttpFoundation\Session\Session(new \Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage());
+        $session->set('sso_request', 'pending');
+        parse_str(parse_url($sdk->start($session), PHP_URL_QUERY), $query);
+        self::assertSame('S256', $query['code_challenge_method']);
+        self::assertSame('openid email', $query['scope']);
+        self::assertArrayNotHasKey('client_secret', $query);
+        foreach (['wrong', $query['state']] as $state) {
+            try {
+                $sdk->finish($session, ['state'=>$state,'code'=>'invalid']);
+                self::fail('Aceitou retorno sem solicitação correspondente');
+            } catch (\UnexpectedValueException) {
+                self::assertFalse($session->has('google_flow'));
+                self::assertSame('pending', $session->get('sso_request'));
+            }
+        }
+    }
+
     private function user(string $email = 'claudio@example.com'): array
     {
         $this->accounts->register($email, self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail($email));

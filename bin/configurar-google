@@ -1,0 +1,42 @@
+#!/bin/bash
+set +x
+set -Eeuo pipefail
+umask 077
+cd /home/goootech/web/quati.goootech.net/public_html
+[[ $(id -un) == goootech && -t 0 && -f .env && ! -e .env.local.php && ! -L .env.local ]] || { echo "Use o terminal privado do usuário goootech, sem env compilado."; exit 1; }
+exec 9>>.git/goootech-publish.lock
+flock -n 9
+[[ $(git rev-parse HEAD) == "${1:?Informe o commit}" && -z $(git status --porcelain) ]] || exit 1
+if grep -Eq '^[[:space:]]*(export[[:space:]]+)?GOOGLE_(ENABLED|CLIENT_ID|CLIENT_SECRET)=' .env || { [[ -e .env.local ]] && grep -Eq '^[[:space:]]*(export[[:space:]]+)?GOOGLE_(ENABLED|CLIENT_ID|CLIENT_SECRET)=' .env.local; }; then
+    echo "Já existe configuração Google. Preservada, sem sobrescrever."
+    exit 1
+fi
+read -rs -p 'Client ID do aplicativo Web: ' client
+echo
+read -rs -p 'Client secret: ' secret
+echo
+[[ $client =~ ^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$ && $secret =~ ^[a-zA-Z0-9_.-]{12,256}$ ]] || { echo "Formato inválido."; exit 1; }
+folder=$(mktemp -d ./.google-XXXXXXXX)
+changed=0
+finish(){
+    result=$?
+    trap - EXIT
+    if ((result && changed)); then
+        if [[ -e $folder/previous ]]; then mv "$folder/previous" .env.local; else rm -f .env.local; fi
+        echo "Configuração anterior restaurada."
+    fi
+    rm -rf -- "$folder"
+    exit "$result"
+}
+trap finish EXIT
+if [[ -e .env.local ]]; then cp .env.local "$folder/previous"; cp .env.local "$folder/next"; fi
+printf "\nGOOGLE_ENABLED=1\nGOOGLE_CLIENT_ID='%s'\nGOOGLE_CLIENT_SECRET='%s'\n" "$client" "$secret" >>"$folder/next"
+unset client secret
+chmod 600 "$folder/next"
+mv "$folder/next" .env.local
+changed=1
+for route in entrar cadastro; do
+    curl -fsS --max-time 20 "https://quati.goootech.net/$route" -o "$folder/page"
+    grep -Fq '/google/iniciar' "$folder/page"
+done
+echo "OK | Botões Google ativos em login e cadastro. Teste o retorno no navegador."

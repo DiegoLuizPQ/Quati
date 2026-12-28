@@ -15,7 +15,7 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
 {
     private bool $freshMfa = false;
     private bool $challengeRequired = false;
-    public function __construct(private UserProvider $users, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private AbuseLimiter $limiter, private \Symfony\Component\Security\Csrf\CsrfTokenManagerInterface $csrf, private \App\Service\SecurityEvents $events)
+    public function __construct(private UserProvider $users, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private AbuseLimiter $limiter, private \Symfony\Component\Security\Csrf\CsrfTokenManagerInterface $csrf, private \App\Service\SecurityEvents $events, private \App\Service\GoogleOidc $google)
     {
     }
     public function supports(Request $r): bool
@@ -24,6 +24,8 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
     }
     public function authenticate(Request $r): Passport
     {
+        $r->getSession()->remove('google_flow');
+        $r->getSession()->remove('google_pending');
         $this->freshMfa = false;
         $this->challengeRequired = false;
         if (!$this->csrf->isTokenValid(new \Symfony\Component\Security\Csrf\CsrfToken('login', (string)$r->request->get('_csrf_token', '')))) {
@@ -51,9 +53,13 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
             }
         }), new CustomCredentials(function ($password, User $u) use ($r, $isMfa, $challenge) {
             if ($isMfa) {
-                if (!$u->verified || !$u->mfa || $u->version !== $challenge['version']) {
+                if (!$u->verified || !$u->mfa || $u->version !== $challenge['version']
+                    || (($challenge['google'] ?? false) && !$this->google->available())) {
                     $r->getSession()->remove('login_mfa');
                     return false;
+                }
+                if ($challenge['google'] ?? false) {
+                    $r->request->remove('trust');
                 }
                 $this->freshMfa = $this->mfa->verify($u->id, (string)$r->request->get('otp', ''));
                 return $this->freshMfa;

@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\{Request,Response};
 
 final class AuthController extends AbstractController
 {
-    public function __construct(private AccountService $accounts, private AbuseLimiter $limiter)
+    public function __construct(private AccountService $accounts, private AbuseLimiter $limiter, private \App\Service\GoogleOidc $google)
     {
     }
     #[Route('/', methods:['GET'])] public function home(): Response
@@ -26,6 +26,8 @@ final class AuthController extends AbstractController
         $session = $r->getSession();
         if ($r->query->get('trocar') === '1') {
             $session->remove('login_email');
+            $session->remove('google_flow');
+            $session->remove('google_pending');
             $session->remove('login_mfa');
         }
         if ($r->isMethod('POST')) {
@@ -44,7 +46,7 @@ final class AuthController extends AbstractController
             $challenge = null;
             $this->addFlash('error', 'O tempo para confirmar terminou. Digite sua senha novamente.');
         }
-        return $this->render('auth/login.html.twig', ['email' => $session->get('login_email', ''), 'mfa' => is_array($challenge)]);
+        return $this->render('auth/login.html.twig', ['email' => $session->get('login_email', ''), 'mfa' => is_array($challenge), 'google' => $this->google->available(), 'googleMfa' => $challenge['google'] ?? false]);
     }
     #[Route('/cadastro', methods:['GET','POST'])] public function register(Request $r): Response
     {
@@ -104,7 +106,7 @@ final class AuthController extends AbstractController
                 $this->addFlash('error', $e->getMessage());
             }
         }
-        return $this->render('auth/register.html.twig', ['step' => $step, 'data' => $data]);
+        return $this->render('auth/register.html.twig', ['step' => $step, 'data' => $data, 'google' => $this->google->available()]);
     }
     #[Route('/cadastro/confirmacao', methods:['GET'])] public function registrationSent(Request $r): Response
     {

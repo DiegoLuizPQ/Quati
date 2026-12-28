@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\{Request,Response};
 #[Route('/conta')]
 final class AccountController extends AbstractController
 {
-    public function __construct(private Connection $db, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private Crypto $crypto, private AbuseLimiter $limiter, private AvatarService $avatars)
+    public function __construct(private Connection $db, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private Crypto $crypto, private AbuseLimiter $limiter, private AvatarService $avatars, private \App\Service\GoogleAccounts $google)
     {
     }
     private function user(): User
@@ -64,7 +64,7 @@ final class AccountController extends AbstractController
     {
         $u = $this->user();
         $events = $section === 'atividade' ? $this->db->fetchAllAssociative('SELECT action, result, created_at FROM audit_events WHERE user_id = ? ORDER BY created_at DESC LIMIT 15', [$u->id]) : [];
-        return $this->render('account.html.twig', ['maskedCpf' => $this->accounts->maskedCpf($u->id), 'hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'editField' => $editField, 'pendingEmailChange' => $this->accounts->pendingEmailChange($u->id), 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
+        return $this->render('account.html.twig', ['googleLinked' => $section === 'seguranca' && $this->google->linked($u->id), 'maskedCpf' => $this->accounts->maskedCpf($u->id), 'hasAvatar' => $this->avatars->exists($u->id), 'section' => $section, 'editField' => $editField, 'pendingEmailChange' => $this->accounts->pendingEmailChange($u->id), 'sessions' => $this->sessions->listing('auth_sessions', $u->id),'devices' => $this->sessions->listing('trusted_devices', $u->id),'events' => $events,'currentSession' => $r->getSession()->get('quati_session_id'),'pendingSecret' => $r->getSession()->get('pending_totp')]);
     }
     #[Route('/boas-vindas', methods:['GET','POST'])] public function onboarding(Request $r): Response
     {
@@ -194,6 +194,21 @@ final class AccountController extends AbstractController
         }
         return $this->render('auth/mfa.html.twig', ['secret' => $seed,'provisioning' => $this->mfa->provisioning($seed, $u->email)]);
     }
+    #[Route('/google/remover', methods:['POST'])]
+    public function removeGoogle(Request $r): Response
+    {
+        $this->csrf($r);
+        try {
+            $this->proof($r);
+            $this->google->unlink($this->user()->id, $this->user()->version);
+            $r->getSession()->invalidate();
+            return $this->redirect('/entrar');
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+            return $this->redirect('/conta?secao=seguranca');
+        }
+    }
+
     #[Route('/mfa/desativar', methods:['POST'])] public function disableMfa(Request $r): Response
     {
         $this->csrf($r);
@@ -278,7 +293,7 @@ final class AccountController extends AbstractController
     {
         $this->csrf($r);
         $action = (string)$r->request->get('_reauth_action', '');
-        if (!in_array($action, ['/conta/email', '/conta/senha', '/conta/mfa/preparar', '/conta/mfa/desativar', '/conta/mfa/codigos', '/conta/exportar', '/conta/exclusao'], true)) {
+        if (!in_array($action, ['/conta/google/remover', '/conta/email', '/conta/senha', '/conta/mfa/preparar', '/conta/mfa/desativar', '/conta/mfa/codigos', '/conta/exportar', '/conta/exclusao'], true)) {
             return $this->json(['error' => 'Ação não permitida.'], 400);
         }
         $stage = (string)$r->request->get('_reauth_stage', 'complete');
