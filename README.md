@@ -1,123 +1,118 @@
-# Quati
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/assets/brand/symbol-dark.webp">
+    <img src="public/assets/brand/symbol-light.webp" width="96" height="96" alt="Símbolo do Quati">
+  </picture>
+</p>
 
-Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
+<h1 align="center">Quati</h1>
+<p align="center"><strong>Uma conta para os sistemas da Goootech.</strong></p>
+<p align="center">
+  <a href="https://quati.goootech.net/entrar">Abrir o Quati</a> ·
+  <a href="https://quati.goootech.net/cadastro">Criar conta</a> ·
+  <a href="#arquitetura">Arquitetura</a> ·
+  <a href="#execução-local">Execução local</a>
+</p>
 
-**Versão 0.2.2 · homologação.** [Cadastro, vínculo e acesso com Google e 2FA obrigatório](docs/google.md). [SSO do CasaPlanejada](docs/security/official-sso.md) com nome, e-mail confirmado e foto privada. [Sidebar sem rolagem horizontal e navegação móvel acessível](docs/responsive-navigation.md). Transição SSO com loading central e recuperação manual contextual; [validação com saída resumida](docs/testing-output.md). [Goootech — Menu de Conta v1](docs/design-system/account-menu-v1.md), alinhado ao dropdown aprovado do Mutum e preservando a integração privada. [Contrato de perfil privado Quati → Mutum](docs/integration-mutum-profile.md): CPF/foto por escopos específicos e endpoints backend, sem expor dados em tokens. O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+O **Quati** é o serviço de identidade e login único (SSO) da Goootech. Centraliza o cadastro, a autenticação em dois fatores e a gestão de sessões. Os aplicativos usam **OpenID Connect (OIDC)** para reconhecer a pessoa sem receber a senha dela.
 
-## O que esta versão entrega
+Por exemplo, quem já entrou no Quati pode abrir a vitrine da Goootech e ver sua foto no lugar do botão de login. Ao acessar o CasaPlanejada, a pessoa usa a mesma identidade. O CasaPlanejada decide quais projetos ela pode abrir.
 
-- Cadastro mínimo com e-mail, nome opcional e senha; confirmação do endereço por link de uso único.
-- Login pelo Symfony Security, Argon2id, limite de tentativas por IP/conta, respostas neutras e verificação de senhas comprometidas.
-- Recuperação que preserva MFA; troca de e-mail só depois de confirmar o novo endereço; mudanças críticas exigem senha e segundo fator quando ativo.
-- TOTP com QR code local, códigos de reserva de uso único, revogação e notificações cifradas em outbox.
-- Foto de perfil opcional com corte/rotação, armazenamento criptografado e acesso privado.
-- Sessões com 30 minutos de inatividade e 12 horas absolutas; encerramento remoto.
-- A mesma confiança opcional vale por 30 dias fixos no login com senha e com Google. É revogável e vinculada à conta e ao navegador. Ações sensíveis continuam exigindo nova confirmação.
-- Portal responsivo em português, temas claro/escuro, logos, ícones, favicon e cores do Quati.
-- Exportação autenticada de dados, registro de solicitação de exclusão e histórico de segurança.
-- Motor SimpleSAMLphp/OIDC isolado, adaptador de autenticação e perfil externo restrito a Code + PKCE S256. Access tokens de 5 minutos, sem refresh na V1.
-- E-mail/nome cifrados, índice HMAC separado, segredos TOTP com chave própria, trilhas sem credenciais e migrations versionadas.
+## Como os três sistemas se conectam
 
-Quati autentica a pessoa. **Mutum** mantém empresas, contratos, vínculos e licenças. **Nexora e os demais produtos** aplicam permissões internas. Não há tabelas de licenciamento ou compartilhamento de senhas entre esses sistemas.
+| Sistema | Responsabilidade |
+| --- | --- |
+| [Quati](https://quati.goootech.net/entrar) | Autentica a pessoa, valida o acesso solicitado pelo aplicativo e fornece o modelo do menu de conta. |
+| [Goootech](https://goootech.net/) | Apresenta o CasaPlanejada. Para visitantes, exibe **Entrar com Quati**. Para usuários autenticados, exibe o menu de conta. |
+| [CasaPlanejada](https://casaplanejada.goootech.net/) | Usa a identidade confirmada pelo Quati e mantém o controle de acesso aos projetos, terrenos e plantas. |
 
-## Organização
+### Um menu, sessões independentes
 
-```text
-backend/src/          aplicação, serviços, segurança e controllers
-frontend/             templates Twig, CSS e JavaScript
-public/               único document root; assets compilados e entrada OIDC protegida
-config/               configuração versionada, sem credenciais reais
-migrations/           schema próprio do Quati
-oidc/                composer independente, configuração e módulo adaptador do OP
-tests/               integração, negativos de segurança e navegador real
-docs/                arquitetura, privacidade, aceite, OIDC, instalação e operação
-```
+O [componente compartilhado](public/assets/conta-v1/) reúne HTML, CSS e JavaScript. Na publicação, cada aplicativo importa uma versão verificada desses arquivos. Ao renderizar a página, o servidor do aplicativo preenche o nome e o e-mail da sessão local e serve a foto por uma rota autenticada. O modelo público não contém dados de usuários.
 
-## Instalação em homologação
+## Funcionalidades
 
-PHP **8.3+** corrigido, Composer **2.9+**, Node **22+**, MySQL **8.4 LTS** para implantação. Extensões: PDO/MySQL, Sodium, OpenSSL, cURL, intl, mbstring, XML, GMP e BCMath. SQLite é necessário para os testes rápidos. O motor OIDC tem requisitos próprios fixados no seu lockfile.
+- Cadastro e login por e-mail ou Google, com recuperação de acesso por link de uso único.
+- Segundo fator por aplicativo autenticador (TOTP), QR code gerado localmente e códigos de reserva de uso único.
+- Revogação de dispositivos confiáveis e encerramento remoto de sessões.
+- Edição de perfil e foto, histórico de segurança, exportação de dados e solicitação de exclusão.
+
+## Arquitetura
+
+O Quati exerce dois papéis. No login com Google, atua como **cliente** de um provedor externo. Para os aplicativos da Goootech, atua como **provedor de identidade**. O [portal](composer.json) e o [motor OIDC](oidc/composer.json) têm dependências separadas.
+
+| Camada | Tecnologias e decisões |
+| --- | --- |
+| [Portal](backend/src/) | PHP 8.3+, Symfony 7.4, Symfony Security, controladores HTTP e serviços de domínio. |
+| [Identidade federada](oidc/) | SimpleSAMLphp e módulo OpenID Connect. O adaptador do Quati liga a sessão central ao fluxo Authorization Code com PKCE. |
+| [Persistência](migrations/) | Doctrine DBAL e Migrations sobre MySQL/MariaDB. O portal e o provedor OIDC usam bancos separados. |
+| [Interface](frontend/) | Twig, CSS e JavaScript com esbuild. A aplicação serve os recursos localmente, sem CDN. |
+| [E-mail transacional](docs/transactional-email.md) | O portal grava mensagens em uma fila cifrada no banco. O [processo de entrega](backend/src/Command/DeliverMailCommand.php) usa Symfony Mailer. |
+
+### Decisões de segurança
+
+- O **vínculo de uma conta existente** com o Google exige a senha do Quati e o segundo fator. Quem se cadastra pelo Google precisa configurar o autenticador.
+- A **confiança no navegador** vale por 30 dias fixos e funciona tanto com senha quanto com Google. Ações sensíveis continuam exigindo nova confirmação.
+- O Quati protege senhas com **Argon2id** e cifra dados pessoais com **Sodium**. Os segredos do autenticador usam chaves separadas.
+- Cada aplicativo tem permissões e endereços de retorno definidos. A consulta de presença da vitrine só informa se há sessão. O fluxo OIDC confirma a identidade.
+
+## Por onde começar no código
+
+| Pergunta | Implementação | Testes |
+| --- | --- | --- |
+| Como distinguir cadastro, vínculo e login com Google? | [GoogleAccounts](backend/src/Service/GoogleAccounts.php) | [Vínculo e segundo fator](tests/IdentityTest.php#L120) |
+| Como o portal controla a confiança de um navegador? | [SessionService](backend/src/Service/SessionService.php) | [Prazo de confiança](tests/IdentityTest.php#L254) |
+| Como o Quati limita o que cada aplicativo pode solicitar? | [TrustedOidcClients](backend/src/Service/TrustedOidcClients.php) | [Política por cliente](tests/TrustedOidcClientsTest.php#L29) |
+
+A configuração fica em [config/](config/), os comandos em [bin/](bin/) e os arquivos servidos pelo servidor web em [public/](public/). Em [tests/](tests/) ficam os testes PHP e os cenários de navegador com Playwright.
+
+## Execução local
+
+### Validar o portal com PHPUnit
+
+Use PHP 8.3+, Composer 2.9+, as extensões do [composer.json](composer.json), XML e PDO SQLite. Execute os comandos na raiz de um clone limpo, sem apontar a suíte para um banco externo.
 
 ```bash
-git clone https://github.com/DiegoLuizPQ/Quati.git
-cd Quati
-git switch feature/quati-identity-foundation
 composer install --no-interaction --prefer-dist
+composer test
+```
+
+Por padrão, a suíte cria um banco SQLite temporário e usa um transporte de e-mail que descarta as mensagens. Esse teste dispensa Google, SMTP e um servidor OIDC ativo.
+
+<details>
+<summary><strong>Abrir o portal no navegador e configurar o SSO local</strong></summary>
+
+Após instalar as dependências PHP, prepare Node.js 22+, PDO MySQL, um banco de desenvolvimento vazio, um servidor HTTPS com PHP-FPM e um serviço de e-mail de desenvolvimento.
+
+1. Na raiz do clone, compile a interface e gere a configuração da primeira instalação.
+
+   ```bash
+   npm ci --ignore-scripts
+   npm run build
+   php bin/generate-secrets
+   ```
+
+2. Configure no `.env` local a origem HTTPS, o banco, o remetente e o transporte de e-mail. Use valores exclusivos de desenvolvimento. Mantenha o arquivo fora do Git e o SSO desativado até configurar o provedor.
+
+3. Aplique as migrações no banco de desenvolvimento.
+
+   ```bash
+   php bin/migrate migrations:migrate --no-interaction
+   ```
+
+4. Configure **somente [public/](public/)** como raiz web. Abra `/entrar` na origem HTTPS escolhida. Para entregar os e-mails pendentes ao serviço de desenvolvimento, execute `php bin/console quati:mail:deliver`.
+
+Para testar o login entre aplicativos, instale também as dependências do provedor e o adaptador local.
+
+```bash
 composer install --working-dir=oidc --no-interaction --prefer-dist
-npm ci --ignore-scripts
-npm run build
-php bin/generate-secrets
+php bin/install-oidc
 ```
 
-Edite **`.env` fora do Git**: origem HTTPS, URL de um banco vazio do Quati, SMTP real, remetente e banco próprio do OP. O gerador cria chaves aleatórias diferentes e não as imprime. Ele se recusa a sobrescrever um arquivo existente. `SSO_ENABLED=0` é o padrão até configurar e validar o OP. Não há senha administrativa ou conta de cliente predefinida.
+Conclua a configuração do segundo banco, das chaves de desenvolvimento e dos clientes conforme o [guia OIDC](docs/oidc.md). O login com Google tem [configuração própria](docs/google.md).
 
-```bash
-php bin/migrate migrations:migrate --no-interaction
-php bin/console cache:clear --env=prod
-php bin/console cache:warmup --env=prod
-```
-
-Aponte o servidor web para **`public/`**, mantenha HTTPS e configure PHP-FPM. Exemplos e permissões em [docs/install.md](docs/install.md). Para habilitar SSO, siga [docs/oidc.md](docs/oidc.md), gere chaves próprias e registre os callbacks reais. Não exponha o diretório `oidc/vendor` por alias: use exclusivamente a entrada controlada `public/oidc/module.php`.
-
-Execute o worker a cada minuto e a limpeza diariamente, com o usuário da aplicação:
-
-```bash
-php bin/console quati:mail:deliver
-php bin/console quati:cleanup
-```
-
-`null://null` descarta mensagens e existe apenas no harness automatizado. Use SMTP com TLS em homologação real e valide SPF/DKIM/DMARC antes do piloto.
-
-## Testes pelo terminal
-
-```bash
-composer validate --strict
-composer validate --working-dir=oidc --strict
-composer audit
-composer audit --working-dir=oidc
-php bin/console lint:container
-php bin/console lint:twig frontend/templates
-vendor/bin/phpunit
-npm audit --audit-level=high
-npm run build
-npx playwright install chromium
-npm test
-```
-
-`npm test` cria uma infraestrutura **local e sintética** com HTTPS, bancos SQLite descartáveis, dois RPs, chaves temporárias e uma conta de fixture. Nunca deve ser apontado a produção. O harness MySQL separado é `node tests/mysql-harness.mjs`; exige `mysqld` e diretório local descartável. Alternativamente, execute `QUATI_TEST_MYSQL_URL=... vendor/bin/phpunit` exclusivamente em um banco de teste cujo nome comece com `quati_test`: as tabelas desse banco são recriadas.
-
-Os testes não dependem do GitHub Actions. [Evidências e limites](docs/validation.md).
+</details>
 
 ## Documentação
 
-- [Instalação e permissões](docs/install.md)
-- [Perfil OIDC e integração dos produtos](docs/oidc.md)
-- [Endpoints e modelo de dados](docs/api.md)
-- [ADRs](docs/adr/001-architecture.md)
-- [Modelo de ameaças](docs/security/threat-model.md)
-- [Inventário de dados](docs/security/data-inventory.md)
-- [Operação, chaves, backup e rollback](docs/operations.md)
-- [Roadmap e gates](docs/roadmap.md)
-- [Validação](docs/validation.md)
-- [Guia da identidade visual](docs/Quati_Guia_Identidade_Visual.pdf)
-
-## Limites desta entrega
-
-Passkeys/WebAuthn, Microsoft, administração web privilegiada, convites de serviço, gestão automática de exclusão e integrações comerciais Mutum ainda não foram entregues. Não existem botões que simulem essas funções. `prompt=login`, `max_age`, ACR e refresh são rejeitados pelo perfil experimental até implementar e testar a propagação de step-up e o ciclo completo de revogação correspondente. Logout central não encerra magicamente uma sessão local de produto: o consumidor precisa aplicar sua política de expiração/consulta.
-
-O teste local não substitui conformance oficial, testes reais nos consumidores, SMTP contratado, MySQL 8.4 na infraestrutura final, restauração de backup, revisão legal, acessibilidade completa e pentest independente. Veja o checklist de liberação antes de utilizar dados de clientes reais.
-
-Revisão dos apontamentos de segurança e pendências operacionais: [docs/security/review-2026-10.md](docs/security/review-2026-10.md).
-
-Testes de navegador isolados: [docs/security/test-isolation.md](docs/security/test-isolation.md). Executar `npm test`; o launcher cria uma cópia privada sem configurações ou dados reais.
-
-## E-mails transacionais
-
-HTML e texto puro com identidade Goootech/Quati, ações de uso único, validade exata e outbox cifrada compatível com mensagens anteriores. Arquitetura, prévias sintéticas, operação e limites em [docs/transactional-email.md](docs/transactional-email.md).
-
-## Continuidade OIDC (opt-in, homologação)
-
-A versão 0.1.37 acrescenta uma extensão sobre o motor OIDC para rotação e revogação de famílias, com política central/federada de 60 minutos e limite absoluto de 12 horas. Desligada por padrão; não ativa refresh em produção. [Arquitetura e contrato Mutum](docs/oidc-continuity-mutum.md) · [Homologação privada](docs/continuity-homologation.md). O Mutum precisa de implementação própria; não foi alterado nesta entrega.
-
-A versão 0.1.38 corrige a observação do estado transitório de confirmação no E2E, sem alterar o modal em produção. [Diagnóstico e regressão](docs/reauth-modal-regression.md). Continuidade permanece desligada por padrão.
-
-A 0.1.39 corrige a ordem de locks da rotação InnoDB, preservando replay, revogação e publicação com falha fechada. A homologação MySQL inicia seu próprio servidor descartável, nunca aceita DSN de produção e não ativa continuidade. Ver [diagnóstico InnoDB](docs/innodb-continuity-deadlock.md).
+[Instalação e requisitos](docs/install.md) · [Testes isolados de navegador](docs/security/test-isolation.md) · [Decisões de arquitetura](docs/adr/) · [Guia de identidade visual](docs/Quati_Guia_Identidade_Visual.pdf)
