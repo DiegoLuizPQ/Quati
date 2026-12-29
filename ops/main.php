@@ -1,5 +1,5 @@
 <?php http_response_code(404); exit; __halt_compiler();
-# Quati 0.2.3 | Ativar a main já aprovada e encerrar branches.
+# Quati 0.2.3 | Concluir o ciclo do README aprovado.
 # Padrão Muse: um comando SSH sem upload, com continuações curtas. O lançador busca o commit imutável, confere
 # o SHA-256 deste arquivo inteiro e executa o Bash da linha 2 em systemd-run
 # como goootech. Não executar via PHP. Verificar o journal e o retorno.
@@ -9,10 +9,9 @@ export HOME=/home/goootech LC_ALL=C GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS
 export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes'
 root=$HOME/web/quati.goootech.net/public_html
 domain=quati.goootech.net
-base=071b0b92f60bcfa9ac7c83a531a11005ae3b38fe
-approved=e151b974fb292648acc90ff40605c9fa899e5c80
-feature=feature/menu-quati-compartilhado
-local_alias=feature/menu-unificado-vitrine
+base=6984057f238c82c8b9617b92bf88450fe680fc06
+approved=e526fcc5f49d289927dafd5d443f2ef6eafd72c7
+feature=docs/readme-portfolio
 target=$1
 main=refs/heads/main
 tracking=refs/remotes/origin/main
@@ -81,15 +80,18 @@ clean
 old=$(git rev-parse HEAD)
 initial=$(git branch --show-current)
 echo "HEAD_INICIAL=$old | BRANCH_INICIAL=${initial:-detached}"
-case "$initial" in main|"$feature"|"$local_alias"|"") ;; *) fail "Branch inesperada" ;; esac
+case "$initial" in main|"$feature"|"") ;; *) fail "Branch inesperada" ;; esac
 [[ $old == "$approved" || $old == "$target" ]] || fail "HEAD fora da publicacao aprovada"
-dir=$(mktemp -d "$HOME/.muse-quati-023.XXXXXXXX")
+dir=$(mktemp -d "$HOME/.muse-q-docs-main.XXXXXXXX")
 echo "INVENTARIO=$dir"
-trap 'rm -f -- "$dir/body" "$dir/h" "$dir/answer" "$dir/headers"' EXIT
+trap 'rm -f -- "$dir/response" "$dir/body" "$dir/h" "$dir/answer" "$dir/headers"' EXIT
 [[ $(git rev-list --parents -1 "$target") == "$target $approved" ]] || fail "Pai da main"
 [[ $(git rev-list --parents -1 "$approved") == "$approved $base" ]] || fail "Base publicada"
 [[ $(git diff --no-renames --name-status "$approved" "$target") == $'M\tops/main.php' ]] || fail "Mudanca fora do script"
 git diff --check "$approved" "$target"
+[[ $(git ls-tree "$target" ops/main.php) == "100644 blob "* ]] || fail "Modo do script"
+git merge-base --is-ancestor "$approved" "$target" || fail "README fora da main"
+echo "README INTEGRADO | $approved"
 [[ $(git symbolic-ref -q "$main" || :) == "" ]] || fail "Main simbolica"
 heads(){ git for-each-ref --format='%(objectname) %(refname) %(symref)' refs/heads/; }
 remote(){ git ls-remote --heads origin | sort -k2; }
@@ -111,7 +113,7 @@ while read -r oid ref sym; do
     case "$ref" in
         "$main") [[ $oid == "$base" || $oid == "$approved" || $oid == "$target" ]] || fail "Main local divergente"
                  prior=$oid ;;
-        "refs/heads/$feature"|"refs/heads/$local_alias")
+        "refs/heads/$feature")
             [[ $oid == "$approved" ]] || fail "Commit local divergente: $ref $oid"
             echo "delete $ref $oid" >> "$dir/excluir" ;;
         *) fail "Branch local preservada: $ref $oid" ;;
@@ -122,7 +124,7 @@ while read -r oid ref sym; do
     case "$ref" in
         refs/remotes/origin/HEAD) [[ $sym == "$tracking" ]] || fail "origin/HEAD divergente" ;;
         "$tracking") [[ -z $sym && ( $oid == "$base" || $oid == "$approved" || $oid == "$target" ) ]] || fail "origin/main divergente" ;;
-        "refs/remotes/origin/$feature"|"refs/remotes/origin/$local_alias")
+        "refs/remotes/origin/$feature")
             [[ -z $sym && $oid == "$approved" ]] || fail "Rastreamento preservado: $ref $oid" ;;
         *) fail "Rastreamento inesperado: $ref" ;;
     esac
@@ -131,6 +133,10 @@ worktrees antes
 git fetch --no-auto-maintenance --no-tags --no-prune --no-recurse-submodules origin "$main:$tracking"
 [[ $(git rev-parse "$tracking") == "$target" ]] || fail "Fetch divergente"
 verify_runtime(){
+    sha256sum -c - <<'HASHES'
+d0e97c0bb447defdc413d3e6a4403c8d51820fc5eae99e789f7d96ec4739128a  README.md
+b442e693dcd707a534cced668ddcbebdb50cd558a72627924e7298b0a4b1b113  ops/readme.php
+HASHES
     echo "bbcd17f36cb598865e190fab99b9339449a0f83feeab4e56de1c779544e5c99f  ops/publicar.php" | sha256sum -c -
     grep -Fq "const VERSION = '0.2.3';" backend/src/Release.php || fail "Versao"
     cmp oidc/modules/quati/src/Continuity.php oidc/vendor/simplesamlphp/simplesamlphp/modules/quati/src/Continuity.php || fail "Modulo instalado"
@@ -201,7 +207,7 @@ if [[ $initial == main ]]; then
 else
     if [[ -n $prior ]]; then
         git merge-base --is-ancestor "$prior" "$target" || fail "Historico divergente"
-        git update-ref --no-deref -m 'Quati 0.2.3 main' "$main" "$target" "$prior"
+        git update-ref --no-deref -m 'Quati README main' "$main" "$target" "$prior"
     else
         git branch main "$target"
     fi
@@ -223,9 +229,11 @@ grep -v ' refs/heads/main ' "$dir/ativos" > "$dir/outros" || [[ $? == 1 ]]
 grep -v ' refs/heads/main ' "$dir/locais" > "$dir/esperados" || [[ $? == 1 ]]
 cmp "$dir/outros" "$dir/esperados" || fail "Branches locais mudaram"
 check
+git merge-base --is-ancestor "$approved" refs/heads/main || fail "Branch nao integrada"
+[[ $(git ls-remote --exit-code origin "$main") == "$only" ]] || fail "Main remota mudou"
 if ((delete_remote)); then
     ref=refs/heads/$feature
-    git push --atomic --no-follow-tags "--force-with-lease=$ref:$approved" origin ":$ref" || fail "Limpeza remota recusada"
+    git -c remote.origin.mirror=false push --atomic --no-follow-tags "--force-with-lease=$ref:$approved" origin ":$ref" || fail "Limpeza remota recusada"
     echo "REMOVIDA NO GITHUB | $feature | $approved"
 fi
 echo "GITHUB DEPOIS"
@@ -238,13 +246,11 @@ if [[ -s $dir/excluir ]]; then
     sed 's/^delete /REMOVIDA LOCAL | /' "$dir/excluir"
 fi
 git remote set-head origin main
-for branch in "$feature" "$local_alias"; do
-    ref=refs/remotes/origin/$branch
-    if git show-ref --verify --quiet "$ref"; then
-        [[ $(git for-each-ref --format='%(objectname):%(symref)' "$ref") == "$approved:" ]] || fail "Rastreamento divergente"
-        git update-ref --no-deref -d "$ref" "$approved"
-    fi
-done
+ref=refs/remotes/origin/$feature
+if git show-ref --verify --quiet "$ref"; then
+    [[ $(git for-each-ref --format='%(objectname):%(symref)' "$ref") == "$approved:" ]] || fail "Rastreamento divergente"
+    git update-ref --no-deref -d "$ref" "$approved"
+fi
 git for-each-ref --format='%(refname)' refs/remotes/origin/ | sort > "$dir/rastreamento-final"
 printf '%s\n' refs/remotes/origin/HEAD "$tracking" | cmp -s - "$dir/rastreamento-final" || fail "Rastreamento"
 [[ $(git symbolic-ref refs/remotes/origin/HEAD) == "$tracking" ]] || fail "origin/HEAD"
@@ -253,6 +259,7 @@ git show-ref --heads
 [[ $(git for-each-ref --format='%(refname)' refs/heads/) == "$main" ]] || fail "Branches locais restantes"
 git branch -r
 worktrees final
+verify_runtime
 git ls-remote --heads origin | cmp -s - "$dir/final" || fail "Main mudou"
 web
 check
