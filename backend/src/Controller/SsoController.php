@@ -15,6 +15,24 @@ final class SsoController extends AbstractController
     public function __construct(private OidcBridge $bridge, private TrustedOidcClients $trusted)
     {
     }
+    // Apenas um sinal para iniciar OIDC. Nunca concede acesso ou devolve perfil.
+    #[Route('/sso/presenca', methods:['GET'])]
+    public function presence(Request $request): Response
+    {
+        $portal = 'https://goootech.net';
+        if ($request->headers->get('Origin') !== $portal || !$request->isMethod('GET')
+            || $request->query->count() || $request->headers->get('Sec-Fetch-Site') === 'cross-site') {
+            return new Response('', 403, ['Vary' => 'Origin']);
+        }
+        return new Response($this->getUser() ? '1' : '0', 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Access-Control-Allow-Origin' => $portal,
+            'Access-Control-Allow-Credentials' => 'true',
+            'Vary' => 'Origin, Cookie',
+            'Cross-Origin-Resource-Policy' => 'same-site',
+        ]);
+    }
+
     #[Route('/sso/autorizar', methods:['GET','POST'])] public function authorize(Request $r): Response
     {
         $request = (string)($r->request->get('request') ?? $r->query->get('request', ''));

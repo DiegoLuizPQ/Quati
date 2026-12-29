@@ -34,7 +34,7 @@ final class TrustedOidcClients
     public function assertScopes(string $id, array $scopes): void
     {
         $private = array_intersect($scopes, array_merge(OidcPersonalData::SCOPES, OidcContinuityPolicy::scopes()));
-        if (in_array(OidcContinuityPolicy::SCOPE, $scopes, true) && (!OidcContinuityPolicy::enabled() || !in_array($id, ['mutum-web', 'casaplanejada-web'], true))) {
+        if (in_array(OidcContinuityPolicy::SCOPE, $scopes, true) && (!OidcContinuityPolicy::enabled() || !in_array($id, ['mutum-web', 'casaplanejada-web', 'goootech-web'], true))) {
             throw new \InvalidArgumentException('Permissões não autorizadas.');
         }
         if ($private && array_diff($private, $this->clients[$id]['scopes'] ?? [])) {

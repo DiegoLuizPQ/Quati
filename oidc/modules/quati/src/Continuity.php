@@ -98,7 +98,7 @@ final class Continuity
         [$id,$secret] = array_map('urldecode', explode(':', $decoded, 2));
         $client = $this->clients->findById($id);
         $rule = $this->ctx['trusted']->configuration()[$id] ?? [];
-        if (!in_array($id, ['mutum-web', 'casaplanejada-web'], true) || !$client || !$client->isEnabled() || !$client->isConfidential() || $client->getAuthSourceId() !== 'quati-portal' || $client->isExpired() || !in_array(OidcContinuityPolicy::SCOPE, $rule['scopes'] ?? [], true) || array_diff($rule['redirect_uris'] ?? [], $client->getRedirectUris()) || !in_array(OidcContinuityPolicy::SCOPE, $client->getScopes(), true) || !$this->clients->validateClient($id, $secret, 'refresh_token')) {
+        if (!in_array($id, ['mutum-web', 'casaplanejada-web', 'goootech-web'], true) || !$client || !$client->isEnabled() || !$client->isConfidential() || $client->getAuthSourceId() !== 'quati-portal' || $client->isExpired() || !in_array(OidcContinuityPolicy::SCOPE, $rule['scopes'] ?? [], true) || array_diff($rule['redirect_uris'] ?? [], $client->getRedirectUris()) || !in_array(OidcContinuityPolicy::SCOPE, $client->getScopes(), true) || !$this->clients->validateClient($id, $secret, 'refresh_token')) {
             throw new \RuntimeException('invalid_client');
         }
         return $id;

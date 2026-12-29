@@ -362,6 +362,32 @@ final class IdentityTest extends WebTestCase
         self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions WHERE revoked_at IS NULL'));
     }
 
+    public function testPortalPresenceIsOnlyABooleanAndDoesNotExtendSession(): void
+    {
+        $headers = ['HTTP_ORIGIN'=>'https://goootech.net', 'HTTP_SEC_FETCH_SITE'=>'same-site'];
+        $path = '/sso/presenca';
+        $this->client->request('GET', $path, [], [], $headers);
+        self::assertSame('0', $this->client->getResponse()->getContent());
+        $user = $this->user();
+        $this->login();
+        $time = time() - 45;
+        $this->db->update('auth_sessions', ['last_seen'=>$time], ['user_id'=>$user['id']]);
+        foreach (['null', 'https://goootech.net.evil.test', 'https://outro.goootech.net'] as $origin) {
+            $this->client->request('GET', $path, [], [], ['HTTP_ORIGIN'=>$origin]);
+            self::assertResponseStatusCodeSame(403);
+            self::assertFalse($this->client->getResponse()->headers->has('Access-Control-Allow-Origin'));
+        }
+        $this->client->request('GET', $path, [], [], $headers);
+        self::assertSame('1', $this->client->getResponse()->getContent());
+        self::assertResponseHeaderSame('Access-Control-Allow-Origin','https://goootech.net');
+        self::assertResponseHeaderSame('Access-Control-Allow-Credentials','true');
+        self::assertStringContainsString('no-store', (string)$this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertSame($time, (int)$this->db->fetchOne('SELECT last_seen FROM auth_sessions WHERE user_id = ?', [$user['id']]));
+        $this->db->update('auth_sessions', ['revoked_at'=>time()], ['user_id'=>$user['id']]);
+        $this->client->request('GET', $path, [], [], $headers);
+        self::assertResponseRedirects('/entrar');
+    }
+
     private function user(string $email = 'claudio@example.com'): array
     {
         $this->accounts->register($email, self::PASSWORD, 'Cláudio', \App\Tests\CpfFixture::forEmail($email));

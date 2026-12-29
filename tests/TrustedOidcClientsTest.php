@@ -26,6 +26,47 @@ final class TrustedOidcClientsTest extends TestCase
         }
         self::assertFalse((new TrustedOidcClients([]))->automatic($client));
     }
+    public function testGoootechPortalOnlySharesOwnAvatarAndBasicProfile(): void
+    {
+        $policy = TrustedOidcClients::fromFile(dirname(__DIR__).'/config/oidc-trusted-clients.php');
+        $client = array_replace($this->client(), [
+            'id' => 'goootech-web',
+            'scopes' => array_merge(['openid', 'email', 'profile', 'goootech:avatar'], \App\Service\OidcContinuityPolicy::scopes()),
+            'callback' => 'https://goootech.net/oidc/callback.php',
+        ]);
+        $session = ['openid', 'goootech:session'];
+        $policy->assertScopes($client['id'], $client['scopes']);
+        foreach (['external', ...(\App\Service\OidcContinuityPolicy::enabled() ? [] : [$client['id']])] as $denied) {
+            try {
+                $policy->assertScopes($denied, $session);
+                self::fail('Continuidade indevida.');
+            } catch (\InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
+        self::assertSame(['redirect_uris' => [$client['callback']], 'scopes' => $client['scopes']],
+            $policy->configuration()[$client['id']]);
+        self::assertTrue($policy->automatic($client));
+        self::assertFalse($policy->automatic(array_replace($client, ['prompt' => 'consent'])));
+        self::assertFalse($policy->automatic(array_replace($client, ['id' => 'casaplanejada-test'])));
+        self::assertTrue($policy->automatic(['scopes' => ['openid', 'email', 'profile']] + $client));
+        self::assertTrue($policy->personalData($client['id'], true, [$client['callback']], $client['scopes'], 'goootech:avatar'));
+        self::assertFalse($policy->personalData($client['id'], true, [$client['callback']], ['openid', 'goootech:cpf'], 'goootech:cpf'));
+        foreach ([
+            ['callback' => $this->client()['callback']],
+            ['callback' => 'https://goootech.net/oidc/callback'],
+            ['confidential' => false],
+            ['scopes' => ['openid', 'goootech:cpf']],
+            ['scopes' => ['openid', 'offline_access']],
+        ] as $change) {
+            try {
+                $policy->automatic(array_replace($client, $change));
+                self::fail('Metadados indevidos do GoootechPortal aceitos.');
+            } catch (\InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
+    }
     public function testCasaPlanejadaOnlySharesOwnAvatarAndBasicProfile(): void
     {
         $policy = TrustedOidcClients::fromFile(dirname(__DIR__).'/config/oidc-trusted-clients.php');

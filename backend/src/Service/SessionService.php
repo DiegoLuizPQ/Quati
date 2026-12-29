@@ -53,6 +53,10 @@ final class SessionService
         if (!is_string($v)) {
             return false;
         }
+        // Consultar a presença na página institucional não constitui atividade.
+        if ($r->getPathInfo() === '/sso/presenca') {
+            return (bool)$this->db->fetchOne('SELECT id FROM auth_sessions WHERE user_id = ? AND verifier = ? AND revoked_at IS NULL AND expires_at > ? AND last_seen > ?', [$u->id,hash('sha256', $v),time(),time() - OidcContinuityPolicy::idle()]);
+        }
         // Conditional update is also the revocation/inactivity check, not an untrusted browser timestamp.
         return $this->db->executeStatement('UPDATE auth_sessions SET last_seen = ? WHERE user_id = ? AND verifier = ? AND revoked_at IS NULL AND expires_at > ? AND last_seen > ?', [time(),$u->id,hash('sha256', $v),time(),time() - OidcContinuityPolicy::idle()]) === 1 || (bool)$this->db->fetchOne('SELECT id FROM auth_sessions WHERE user_id = ? AND verifier = ? AND revoked_at IS NULL AND expires_at > ? AND last_seen > ?', [$u->id,hash('sha256', $v),time(),time() - OidcContinuityPolicy::idle()]);
     }
