@@ -13,6 +13,19 @@
 .auth-brand>img{width:126px;height:52px;object-fit:contain}
 .auth-card h1{font-size:30px;font-weight:500;line-height:1.25;letter-spacing:-.035em;margin-bottom:18px}
 .auth-subtitle{font-size:15px;line-height:1.6;margin-bottom:28px}
+.auth-card .auth-google{
+  display:flex;width:100%;min-height:52px;padding:12px 16px;gap:12px;
+  background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:28px;
+  font-size:15px;font-weight:500;text-align:center;letter-spacing:.01em;
+}
+.auth-google svg{flex:none;width:20px;height:20px}
+.auth-card .auth-google:hover{background:#f2f6fc;filter:none}
+.auth-card .auth-google:active{background:#e5edfa}
+:root[data-theme=dark] .auth-google{background:#131314;color:#e3e3e3;border-color:#8e918f}
+:root[data-theme=dark] .auth-google:hover{background:#24262b}
+:root[data-theme=dark] .auth-google:active{background:#30333b}
+.auth-divider{display:flex;align-items:center;gap:16px;margin:20px 0;color:var(--muted);font-size:13px}
+.auth-divider::before,.auth-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 .auth-card .stack{gap:12px}
 .auth-card .stack label{font-size:14px}
 .auth-card input:not([type=checkbox]){min-height:54px;background:transparent;font-size:16px}

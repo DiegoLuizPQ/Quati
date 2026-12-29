@@ -1,12 +1,13 @@
 {% extends 'auth/layout.html.twig' %}
 {% block title %}Criar conta · Quati{% endblock %}
 {% block form %}
+{% if google and step == 'name' %}{% include 'auth/google-button.html.twig' %}{% endif %}
 <p class="step-label">Criar conta · Etapa {{ step == 'name' ? '1' : (step == 'email' ? '2' : (step == 'cpf' ? '3' : '4')) }} de 4</p>
 <h1>{{ step == 'name' ? 'Como você se chama?' : (step == 'email' ? 'Qual é seu e-mail?' : (step == 'cpf' ? 'Qual é seu CPF?' : 'Crie sua senha')) }}</h1>
 <form method="post" action="/cadastro" class="stack">
 <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}"><input type="hidden" name="_step" value="{{ step }}">
 {% if step == 'name' %}
-<label for="name">Como quer ser chamado? <span class="hint">opcional</span></label><input id="name" name="name" autocomplete="nickname" maxlength="80" value="{{ data.name|default('') }}" autofocus>
+<label for="name">Como quer ser chamado? <span class="hint">opcional</span></label><input id="name" name="name" autocomplete="nickname" maxlength="80" value="{{ data.name|default('') }}"{% if not google %} autofocus{% endif %}>
 <div class="auth-actions"><a href="/entrar">Já tenho conta</a><button class="button primary" type="submit">Avançar</button></div>
 {% elseif step == 'email' %}
 <label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ data.email|default('') }}" required autofocus>
@@ -24,4 +25,4 @@
 <div class="auth-actions"><a href="/cadastro?etapa=cpf">Voltar</a><button class="button primary" type="submit">Criar minha conta</button></div>
 {% endif %}
 </form>
-{% if google and step == 'name' %}{% include 'auth/google-button.html.twig' %}{% endif %}{% endblock %}
+{% endblock %}

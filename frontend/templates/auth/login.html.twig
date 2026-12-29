@@ -3,6 +3,7 @@
 {% block form %}
 <h1>{{ mfa ? 'Confirme que é você' : (email ? 'Digite sua senha' : 'Entrar') }}</h1>
 {% if email %}<a class="identity-chip" href="/entrar?trocar=1" aria-label="Trocar e-mail">{{ email }}</a>{% else %}<p class="auth-subtitle">Use sua conta Goootech.</p>{% endif %}
+{% if google and not email and not mfa %}{% include 'auth/google-button.html.twig' %}{% endif %}
 <form method="post" action="/entrar" class="stack">
 <input type="hidden" name="_csrf_token" value="{{ csrf_token('login') }}">
 <input type="hidden" name="_step" value="{{ mfa ? 'mfa' : (email ? 'password' : 'email') }}">
@@ -17,9 +18,8 @@
 <a class="auth-help" href="/recuperar">Esqueceu a senha?</a>
 <div class="auth-actions"><a href="/entrar?trocar=1">Voltar</a><button class="button primary" type="submit">Entrar na minha conta</button></div>
 {% else %}
-<label for="email">E-mail</label><input id="email" type="email" name="email" autocomplete="username" maxlength="254" required autofocus>
+<label for="email">E-mail</label><input id="email" type="email" name="email" autocomplete="username" maxlength="254" required{% if not google %} autofocus{% endif %}>
 <div class="auth-actions"><a href="/cadastro">Criar conta</a><button class="button primary" type="submit">Avançar</button></div>
 {% endif %}
 </form>
-{% if google and not email and not mfa %}{% include 'auth/google-button.html.twig' %}{% endif %}
 {% endblock %}
