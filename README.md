@@ -2,7 +2,7 @@
 
 Central de identidade da **Goootech**: uma conta para entrar nos produtos integrados, com um portal próprio para cadastro, segurança e privacidade.
 
-**Versão 0.2.0 · homologação.** [Cadastro, vínculo e acesso com Google e 2FA obrigatório](docs/google.md). [SSO do CasaPlanejada](docs/security/official-sso.md) com nome, e-mail confirmado e foto privada. [Sidebar sem rolagem horizontal e navegação móvel acessível](docs/responsive-navigation.md). Transição SSO com loading central e recuperação manual contextual; [validação com saída resumida](docs/testing-output.md). [Goootech — Menu de Conta v1](docs/design-system/account-menu-v1.md), alinhado ao dropdown aprovado do Mutum e preservando a integração privada. [Contrato de perfil privado Quati → Mutum](docs/integration-mutum-profile.md): CPF/foto por escopos específicos e endpoints backend, sem expor dados em tokens. O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
+**Versão 0.2.2 · homologação.** [Cadastro, vínculo e acesso com Google e 2FA obrigatório](docs/google.md). [SSO do CasaPlanejada](docs/security/official-sso.md) com nome, e-mail confirmado e foto privada. [Sidebar sem rolagem horizontal e navegação móvel acessível](docs/responsive-navigation.md). Transição SSO com loading central e recuperação manual contextual; [validação com saída resumida](docs/testing-output.md). [Goootech — Menu de Conta v1](docs/design-system/account-menu-v1.md), alinhado ao dropdown aprovado do Mutum e preservando a integração privada. [Contrato de perfil privado Quati → Mutum](docs/integration-mutum-profile.md): CPF/foto por escopos específicos e endpoints backend, sem expor dados em tokens. O portal funciona e o fluxo OIDC Code + PKCE foi exercitado com dois aplicativos de teste. A integração real com Nexora/Mutum, conformance OpenID, passkeys e a liberação operacional de produção permanecem como gates explícitos. Este repositório não implanta nem altera seus servidores automaticamente.
 
 ## O que esta versão entrega
 
@@ -12,7 +12,7 @@ Central de identidade da **Goootech**: uma conta para entrar nos produtos integr
 - TOTP com QR code local, códigos de reserva de uso único, revogação e notificações cifradas em outbox.
 - Foto de perfil opcional com corte/rotação, armazenamento criptografado e acesso privado.
 - Sessões com 30 minutos de inatividade e 12 horas absolutas; encerramento remoto.
-- Navegador confiável opcional por 30 dias absolutos, revogável, sem fingerprint e sem dispensar a senha ou a confirmação de ações sensíveis.
+- A mesma confiança opcional vale por 30 dias fixos no login com senha e com Google. É revogável e vinculada à conta e ao navegador. Ações sensíveis continuam exigindo nova confirmação.
 - Portal responsivo em português, temas claro/escuro, logos, ícones, favicon e cores do Quati.
 - Exportação autenticada de dados, registro de solicitação de exclusão e histórico de segurança.
 - Motor SimpleSAMLphp/OIDC isolado, adaptador de autenticação e perfil externo restrito a Code + PKCE S256. Access tokens de 5 minutos, sem refresh na V1.

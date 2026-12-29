@@ -12,7 +12,7 @@ $twig = new Environment(new FilesystemLoader(dirname(__DIR__).'/frontend/templat
 $twig->addFunction(new TwigFunction('csrf_token', static fn (string $name): string => 'test'));
 $defaults = [
     'app' => ['flashes' => []], 'quati_version' => App\Release::VERSION,
-    'email' => '', 'mfa' => false, 'googleMfa' => false,
+    'email' => '', 'mfa' => false,
     'data' => ['email' => 'conta@example.test'], 'step' => 'name',
 ];
 foreach ([
@@ -21,7 +21,7 @@ foreach ([
     ['login', ['google' => false], false],
     ['register', ['google' => false], false],
     ['login', ['email' => 'conta@example.test'], false],
-    ['login', ['mfa' => true, 'googleMfa' => true], false],
+    ['login', ['mfa' => true], false],
     ['register', ['step' => 'email'], false],
     ['register', ['step' => 'cpf'], false],
     ['register', ['step' => 'password'], false],

@@ -13,7 +13,6 @@ use Symfony\Component\Security\Core\Exception\{AuthenticationException,CustomUse
 
 final class LoginAuthenticator extends AbstractLoginFormAuthenticator
 {
-    private bool $freshMfa = false;
     private bool $challengeRequired = false;
     public function __construct(private UserProvider $users, private AccountService $accounts, private SessionService $sessions, private MfaService $mfa, private AbuseLimiter $limiter, private \Symfony\Component\Security\Csrf\CsrfTokenManagerInterface $csrf, private \App\Service\SecurityEvents $events, private \App\Service\GoogleOidc $google)
     {
@@ -26,7 +25,6 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
     {
         $r->getSession()->remove('google_flow');
         $r->getSession()->remove('google_pending');
-        $this->freshMfa = false;
         $this->challengeRequired = false;
         if (!$this->csrf->isTokenValid(new \Symfony\Component\Security\Csrf\CsrfToken('login', (string)$r->request->get('_csrf_token', '')))) {
             throw new CustomUserMessageAuthenticationException('Atualize a página e tente novamente.');
@@ -58,11 +56,12 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
                     $r->getSession()->remove('login_mfa');
                     return false;
                 }
-                if ($challenge['google'] ?? false) {
-                    $r->request->remove('trust');
+                if (!$this->mfa->verify($u->id, (string)$r->request->get('otp', ''))) {
+                    return false;
                 }
-                $this->freshMfa = $this->mfa->verify($u->id, (string)$r->request->get('otp', ''));
-                return $this->freshMfa;
+                // Only this request proved MFA. A trusted login never renews the device.
+                $r->attributes->set('_quati_fresh_mfa', true);
+                return true;
             }
             if (strlen($password) > 1024 || !password_verify($this->accounts->normalizePassword($password), $u->getPassword() ?? '') || !$u->verified) {
                 return false;
@@ -88,6 +87,7 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
     }
     public function onAuthenticationSuccess(Request $r, TokenInterface $token, string $firewallName): ?Response
     {
+        $freshMfa = $r->attributes->get('_quati_fresh_mfa') === true;
         $r->getSession()->remove('login_mfa');
         $r->getSession()->remove('login_email');
         if (!$token->getUser()->hasCpf) {
@@ -95,19 +95,19 @@ final class LoginAuthenticator extends AbstractLoginFormAuthenticator
                 $r->getSession()->set('registration_security_at', time());
             }
             $response = new RedirectResponse('/conta/cpf');
-            $this->sessions->start($r, $token->getUser(), $response, $this->freshMfa);
+            $this->sessions->start($r, $token->getUser(), $response, $freshMfa);
             return $response;
         }
         if ($r->getSession()->get('registration_security') && !$token->getUser()->mfa) {
             $r->getSession()->set('registration_security_at', time());
             $response = new RedirectResponse('/conta/boas-vindas');
-            $this->sessions->start($r, $token->getUser(), $response, $this->freshMfa);
+            $this->sessions->start($r, $token->getUser(), $response, $freshMfa);
             return $response;
         }
         $r->getSession()->remove('registration_security');
         $next = $r->getSession()->remove('sso_request');
         $response = new RedirectResponse(is_string($next) && preg_match('/^[a-f0-9]{64}$/', $next) ? '/sso/autorizar?request='.$next : '/conta');
-        $this->sessions->start($r, $token->getUser(), $response, $this->freshMfa);
+        $this->sessions->start($r, $token->getUser(), $response, $freshMfa);
         return $response;
     }
     public function onAuthenticationFailure(Request $r, AuthenticationException $exception): Response

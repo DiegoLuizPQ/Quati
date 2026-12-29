@@ -1,10 +1,10 @@
-# Google no Quati 0.2.0
+# Google no Quati 0.2.2
 
 O acesso local permanece disponível. A integração fica desligada até receber as três variáveis abaixo. O provedor Google autentica a conta externa. O Quati continua responsável pelo segundo fator e pelas autorizações SSO dos produtos.
 
 ## Implantação
 
-O publicador valida o código em uma cópia privada com SQLite, faz backup do banco do Quati e executa apenas Version20261228000100. A coluna opcional users.google_lookup tem índice único. Contas antigas continuam com NULL. Não executar down em rollback. O banco do provedor OIDC não muda.
+Na atualização da 0.2.1 para a 0.2.2, o publicador executa testes isolados com SQLite e confere as páginas e o CSS por HTTPS. Preserva credenciais, dispositivos, dependências em produção e bancos de dados. A migração Version20261228000100 já faz parte da versão de origem. Em uma instalação já configurada, não refaça os passos de configuração abaixo.
 
 Crie um cliente OAuth de aplicativo da Web no projeto Google Cloud da Goootech. Configure a tela de consentimento, e-mails de suporte, domínio e usuários de teste. Autorize exatamente https://quati.goootech.net/google/retorno como URI de redirecionamento. APP_ORIGIN deve ser https://quati.goootech.net. Só são solicitados openid e email. Não use o segredo OIDC do CasaPlanejada.
 
@@ -15,7 +15,10 @@ No clone publicado, rode como goootech em terminal privado `bash bin/configurar-
 - Sem credenciais, /entrar e /cadastro funcionam normalmente e o botão Google fica oculto.
 - Com email_verified verdadeiro, inclusive para Hotmail e outros provedores externos, não enviar código de confirmação. O Google não entrega CPF nos escopos solicitados. Informar o CPF na primeira etapa, depois nome opcional, senha do Quati e TOTP. Cancelar antes de confirmar o TOTP não deve gerar conta, sessão ou acesso SSO. Após confirmar, guardar os dez códigos e entrar novamente com um código novo.
 - Em domínios externos, a verificação do Google pode ser antiga. Nunca usar só o e-mail para assumir uma conta existente. Para vincular, a conta local deve estar ativa, verificada e com 2FA já configurado. Usar Continuar com Google e confirmar a senha local e um segundo fator. Um e-mail igual não autoriza vínculo automático. Conferir que o ID Quati permaneceu o mesmo.
-- Ao entrar pelo Google, exigir novo código do Quati mesmo em navegador confiável. Conferir retorno ao CasaPlanejada por SSO. Não há refresh token Google. O índice do identificador Google usa o HMAC do Quati com prefixo próprio.
+- Após validar a identidade Google de uma conta já vinculada, conferir o mesmo dispositivo do login com senha. Sem confiança válida, pedir código. A opção “Confiar neste navegador por 30 dias” inicia o prazo somente com o código correto. Marcar em um fluxo também vale para o outro. Sair encerra a sessão e preserva a confiança.
+- O cookie __Host-quati_trusted usa Secure, HttpOnly e SameSite=Lax. O servidor confere a conta, o verificador, a revogação e o vencimento. O acesso atualiza o último uso sem prorrogar os 30 dias. Ao vencer ou revogar, exigir novo código antes de conceder outra autorização. O cookie sozinho não autentica ninguém.
+- A entrada por confiança não registra um código recém-verificado. Ações sensíveis continuam pedindo nova prova. Vincular, desvincular ou trocar credenciais revoga a confiança anterior.
+- Conferir retorno ao CasaPlanejada por SSO. Não há refresh token Google. O índice do identificador Google usa o HMAC do Quati com prefixo próprio.
 - Confirmar recusa de cancelamento, state expirado ou reutilizado, token inválido, assinatura incorreta, identificador diferente com e-mail já vinculado, CPF repetido e MFA incorreto.
 - Em Segurança testar desvinculação com nova prova de senha e segundo fator. Confirmar a troca de e-mail remove o vínculo. O endereço anterior não acessa a conta e o novo exige vinculação explícita, senha local e segundo fator. Se só o endereço no Google mudar, recusar a divergência e orientar o acesso local. Não permitir desativar o 2FA enquanto houver vínculo. Trocas de credenciais revogam sessões e dispositivos confiáveis.
 

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Service\{AccountService,AbuseLimiter};
+use App\Security\{LoginAuthenticator, UserProvider};
+use App\Service\{AccountService, AbuseLimiter, SessionService};
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\{Request,Response};
@@ -18,7 +21,7 @@ final class AuthController extends AbstractController
     {
         return $this->redirect('/conta');
     }
-    #[Route('/entrar', name:'login', methods:['GET','POST'])] public function login(Request $r): Response
+    #[Route('/entrar', name:'login', methods:['GET','POST'])] public function login(Request $r, SessionService $sessions, UserProvider $users, Security $security): Response
     {
         if ($this->getUser()) {
             return $this->redirect('/conta');
@@ -46,7 +49,26 @@ final class AuthController extends AbstractController
             $challenge = null;
             $this->addFlash('error', 'O tempo para confirmar terminou. Digite sua senha novamente.');
         }
-        return $this->render('auth/login.html.twig', ['email' => $session->get('login_email', ''), 'mfa' => is_array($challenge), 'google' => $this->google->available(), 'googleMfa' => $challenge['google'] ?? false]);
+        // Only a verified callback for an already linked account sets this server-side challenge.
+        // Registration and linking go through google_pending and never enter this branch.
+        if ($r->isMethod('GET') && ($challenge['google'] ?? false) === true
+            && $this->google->available() && $sessions->trusted($r, $challenge['id'])) {
+            try {
+                $user = $users->loadUserByIdentifier($challenge['id']);
+            } catch (UserNotFoundException) {
+                $user = null;
+            }
+            if (!$user || !$user->verified || !$user->mfa || $user->id !== $challenge['id']
+                || $user->version !== $challenge['version']) {
+                $session->remove('login_mfa');
+                $session->remove('login_email');
+                $this->addFlash('error', 'O acesso mudou. Entre novamente.');
+                return $this->redirect('/entrar');
+            }
+            // Same Symfony session, CPF checks and pending SSO destination as a password login.
+            return $security->login($user, LoginAuthenticator::class, 'main') ?? $this->redirect('/conta');
+        }
+        return $this->render('auth/login.html.twig', ['email' => $session->get('login_email', ''), 'mfa' => is_array($challenge), 'google' => $this->google->available()]);
     }
     #[Route('/cadastro', methods:['GET','POST'])] public function register(Request $r): Response
     {

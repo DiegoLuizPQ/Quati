@@ -131,6 +131,10 @@ final class IdentityTest extends WebTestCase
         $mfa = static::getContainer()->get(MfaService::class);
         $seed = $mfa->newSecret();
         $codes = $mfa->enroll($row['id'], $seed, TOTP::createFromSecret($seed)->now());
+        $this->login(otp: $codes[2], trust: true);
+        self::assertResponseRedirects('/conta');
+        $this->signOutKeepingBrowser();
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM trusted_devices WHERE revoked_at IS NULL'));
         $flow = $service->resolve($identity);
         self::assertSame('link', $flow['mode']);
         foreach ([['wrong', $codes[0]], [self::PASSWORD, 'invalid']] as [$password, $otp]) {
@@ -142,6 +146,7 @@ final class IdentityTest extends WebTestCase
             }
         }
         $service->link($flow, self::PASSWORD, $codes[0]);
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM trusted_devices WHERE revoked_at IS NULL'));
         self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM users'));
         self::assertFalse($mfa->verify($row['id'], $codes[0]));
         $login = $service->resolve($identity);
@@ -201,6 +206,160 @@ final class IdentityTest extends WebTestCase
                 self::assertSame('pending', $session->get('sso_request'));
             }
         }
+    }
+
+    private function linkedGoogleAccount(string $email = 'claudio@example.com'): array
+    {
+        $user = $this->user($email);
+        $mfa = static::getContainer()->get(MfaService::class);
+        $seed = $mfa->newSecret();
+        $codes = $mfa->enroll($user['id'], $seed, TOTP::createFromSecret($seed)->now());
+        $google = static::getContainer()->get(\App\Service\GoogleAccounts::class);
+        $identity = ['email' => $email, 'sub' => 'test-'.$user['id']];
+        $google->link($google->resolve($identity), self::PASSWORD, $codes[0]);
+        return [$google->resolve($identity), $codes];
+    }
+
+    private function enableGoogleForTest(): void
+    {
+        static::getContainer()->set(\App\Service\GoogleOidc::class, new \App\Service\GoogleOidc(
+            'https://auth.quati.test', 'test.apps.googleusercontent.com', 'dummy', true
+        ));
+    }
+
+    // Reproduce the server-side proof saved by GoogleController after OIDC verification.
+    private function googleChallenge(array $flow, ?string $sso = null, int $age = 0): void
+    {
+        self::assertSame('login', $flow['mode']);
+        $this->client->request('GET', '/entrar?trocar=1');
+        $session = $this->client->getRequest()->getSession();
+        $session->set('login_email', $flow['email']);
+        $session->set('login_mfa', [
+            'id' => $flow['id'], 'version' => $flow['version'], 'at' => time() - $age, 'google' => true,
+        ]);
+        if ($sso !== null) {
+            $session->set('sso_request', $sso);
+        }
+        $session->save();
+        $this->client->request('GET', '/entrar');
+    }
+
+    private function signOutKeepingBrowser(): void
+    {
+        $this->client->request('GET', '/conta');
+        $this->client->submitForm('Sair');
+        self::assertResponseRedirects('/entrar');
+    }
+
+    public function testGoogleTrustIsSharedWithPasswordWithoutSlidingExpiration(): void
+    {
+        $this->enableGoogleForTest();
+        [$flow, $codes] = $this->linkedGoogleAccount();
+        $this->googleChallenge($flow);
+        self::assertSelectorExists('input[name="trust"][value="1"]:not([checked])');
+        $this->client->submitForm('Confirmar', ['otp' => 'incorrect', 'trust' => '1']);
+        self::assertResponseRedirects('/entrar');
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM trusted_devices'));
+        $this->client->followRedirect();
+        $this->client->submitForm('Confirmar', ['otp' => $codes[1], 'trust' => '1']);
+        self::assertResponseRedirects('/conta');
+        $cookie = $this->client->getCookieJar()->get(SessionService::TRUST_COOKIE);
+        self::assertNotNull($cookie);
+        self::assertTrue($cookie->isSecure());
+        self::assertTrue($cookie->isHttpOnly());
+        self::assertSame('lax', strtolower($cookie->getSameSite()));
+        self::assertSame('/', $cookie->getPath());
+        $device = $this->db->fetchAssociative('SELECT * FROM trusted_devices');
+        self::assertSame($flow['id'], $device['user_id']);
+        self::assertSame(hash('sha256', $cookie->getValue()), $device['verifier']);
+        self::assertSame(30 * 86400, $device['expires_at'] - $device['created_at']);
+        self::assertSame((int)$device['expires_at'], (int)$cookie->getExpiresTime());
+        $this->signOutKeepingBrowser();
+        $expires = time() + 7200;
+        $this->db->update('trusted_devices', ['expires_at' => $expires], ['id' => $device['id']]);
+        $this->login();
+        self::assertResponseRedirects('/conta');
+        $this->signOutKeepingBrowser();
+        $this->googleChallenge($flow);
+        self::assertResponseRedirects('/conta');
+        $session = $this->client->getRequest()->getSession();
+        self::assertFalse($session->has('login_mfa'));
+        self::assertSame(0, $session->get('quati_mfa_at'));
+        self::assertSame(1, (int)$this->db->fetchOne('SELECT COUNT(*) FROM trusted_devices'));
+        self::assertSame($expires, (int)$this->db->fetchOne('SELECT expires_at FROM trusted_devices'));
+        self::assertSame($cookie->getValue(), $this->client->getCookieJar()->get(SessionService::TRUST_COOKIE)->getValue());
+        $crawler = $this->client->request('GET', '/conta/perfil/email');
+        $csrf = $crawler->filter('form[action="/conta/email"] input[name="_csrf_token"]')->attr('value');
+        $this->client->request('POST', '/conta/autenticar', [
+            '_csrf_token' => $csrf, '_reauth_action' => '/conta/google/remover',
+            '_reauth_stage' => 'password', 'current_password' => self::PASSWORD,
+        ]);
+        self::assertResponseIsSuccessful();
+        $result = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame('otp', $result['step']);
+        self::assertArrayNotHasKey('ticket', $result);
+        $this->signOutKeepingBrowser();
+        $this->db->update('trusted_devices', ['expires_at' => time() - 1], ['id' => $device['id']]);
+        $this->googleChallenge($flow);
+        self::assertSelectorExists('input[name="otp"]');
+        $this->client->submitForm('Confirmar', ['otp' => $codes[2]]);
+        self::assertResponseRedirects('/conta');
+        $this->signOutKeepingBrowser();
+        $this->googleChallenge($flow);
+        self::assertSelectorExists('input[name="otp"]');
+    }
+
+    public function testPasswordTrustHonoredByGoogleOnlyForCurrentAccountAndActiveDevice(): void
+    {
+        $this->enableGoogleForTest();
+        [$flow, $codes] = $this->linkedGoogleAccount();
+        [$other] = $this->linkedGoogleAccount('outra@example.com');
+        $this->login(otp: $codes[1], trust: true);
+        self::assertResponseRedirects('/conta');
+        $this->signOutKeepingBrowser();
+        $this->client->request('GET', '/entrar?google=1&trust=1');
+        self::assertSelectorExists('input[name="email"]');
+        self::assertFalse($this->client->getRequest()->getSession()->has('quati_verifier'));
+        $this->googleChallenge($other);
+        self::assertSelectorExists('input[name="otp"]');
+        $this->googleChallenge($flow, age: 301);
+        self::assertSelectorNotExists('input[name="otp"]');
+        self::assertFalse($this->client->getRequest()->getSession()->has('quati_verifier'));
+        $stale = $flow;
+        --$stale['version'];
+        $this->googleChallenge($stale);
+        self::assertResponseRedirects('/entrar');
+        $sso = str_repeat('a', 64);
+        $this->googleChallenge($flow, $sso);
+        self::assertResponseRedirects('/sso/autorizar?request='.$sso);
+        $session = $this->client->getRequest()->getSession();
+        self::assertSame(0, $session->get('quati_mfa_at'));
+        self::assertFalse($session->has('sso_request'));
+        $device = $this->db->fetchOne('SELECT id FROM trusted_devices WHERE user_id = ?', [$flow['id']]);
+        self::assertSame($device, $this->db->fetchOne('SELECT trusted_id FROM auth_sessions WHERE id = ?', [$session->get('quati_session_id')]));
+        $sessions = static::getContainer()->get(SessionService::class);
+        self::assertTrue($sessions->revoke('trusted_devices', $device, $flow['id']));
+        $this->client->request('GET', '/conta');
+        self::assertResponseRedirects('/entrar');
+        $this->googleChallenge($flow);
+        self::assertSelectorExists('input[name="otp"]');
+    }
+
+    public function testGoogleTrustCannotMoveToAnotherBrowserOrUseAnInvalidCookie(): void
+    {
+        $this->enableGoogleForTest();
+        [$flow, $codes] = $this->linkedGoogleAccount();
+        $this->login(otp: $codes[1], trust: true);
+        $this->signOutKeepingBrowser();
+        $this->client->restart();
+        $this->googleChallenge($flow);
+        self::assertSelectorExists('input[name="otp"]');
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie(
+            SessionService::TRUST_COOKIE, str_repeat('0', 64), null, '/', 'auth.quati.test', true, true
+        ));
+        $this->googleChallenge($flow);
+        self::assertSelectorExists('input[name="otp"]');
+        self::assertSame(0, (int)$this->db->fetchOne('SELECT COUNT(*) FROM auth_sessions WHERE revoked_at IS NULL'));
     }
 
     private function user(string $email = 'claudio@example.com'): array

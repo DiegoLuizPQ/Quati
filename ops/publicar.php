@@ -6,8 +6,8 @@ umask 077
 export HOME=/home/goootech GIT_TERMINAL_PROMPT=0 GIT_NO_REPLACE_OBJECTS=1
 export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes'
 repo=Quati
-branch=feature/google-em-destaque
-base=cc174ea05d4d99cd793440d9755325b8e191888b
+branch=feature/google-navegador-confiavel
+base=6f68618183f8f3c7eb927a986ef580ee28b9a7bd
 root=$HOME/web/quati.goootech.net/public_html
 domain=quati.goootech.net
 target=${1:?Informe o commit aprovado}
@@ -97,7 +97,7 @@ git archive "$target" | tar -x -C "$stage/test"
     php8.3 tests/google-token.php
     php8.3 vendor/bin/phpunit --no-progress
 )
-echo "OK | Testes isolados"
+echo "OK | Testes isolados do Quati 0.2.2"
 activate
 warm
 php8.3 bin/console lint:container --env=prod --no-debug
@@ -109,8 +109,8 @@ verify_page(){
 <?php
 $html = file_get_contents(getenv('BODY'));
 $order = [
-    'name="quati-version" content="0.2.1"',
-    '/assets/app.css?v=0.2.1',
+    'name="quati-version" content="0.2.2"',
+    '/assets/app.css?v=0.2.2',
     'class="button auth-google"',
     'href="/google/iniciar"',
     'Continuar com Google',
@@ -126,16 +126,16 @@ foreach ($order as $needle) {
 PHP
 }
 for attempt in 1 2 3 4; do
-    if https /saude && grep -Fq '0.2.1' "$stage/body"; then break; fi
-    if ((attempt == 4)); then fail "Saúde da versão 0.2.1"; fi
+    if https /saude && grep -Fq '0.2.2' "$stage/body"; then break; fi
+    if ((attempt == 4)); then fail "Saúde da versão 0.2.2"; fi
     sleep 3
 done
 for url in /entrar /cadastro; do
     verify_page "$url" || fail "$url | Versão, botão, divisor ou formulário divergente."
     echo "HTTPS OK | $url | Google > ou > formulário"
 done
-https '/assets/app.css?v=0.2.1' && cmp -s "$stage/body" public/assets/app.css || fail "CSS divergente."
-echo "HTTPS OK | CSS 0.2.1"
+https '/assets/app.css?v=0.2.2' && cmp -s "$stage/body" public/assets/app.css || fail "CSS divergente."
+echo "HTTPS OK | CSS 0.2.2"
 clean
 [[ $(git rev-parse HEAD) == "$target" ]] || fail "HEAD mudou durante a verificação."
 echo "PUBLICAÇÃO VERIFICADA | $repo | $target | HTTPS OK | Git limpo"
