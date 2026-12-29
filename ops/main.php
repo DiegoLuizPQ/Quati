@@ -10,6 +10,7 @@ export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes'
 root=$HOME/web/quati.goootech.net/public_html
 domain=quati.goootech.net
 previous=9e044ae386966741e4c5aba23e848861adb1b259
+revision=5b71d826cb23bcaf14eff49d4c46e3d61cedb8ff
 target=$1
 main=refs/heads/main
 tracking=refs/remotes/origin/main
@@ -25,8 +26,6 @@ flock -n 9 || fail "Outro publicador ativo"
 for op in MERGE_HEAD rebase-apply rebase-merge CHERRY_PICK_HEAD REVERT_HEAD sequencer index.lock BISECT_START; do
     [[ ! -e .git/$op ]] || fail "Git ocupado: $op"
 done
-work=$(git worktree list --porcelain)
-[[ $(grep -c '^worktree ' <<< "$work") == 1 ]] || fail "Worktrees adicionais"
 origin=$(git config --get-all remote.origin.url)
 canonical=git@github.com:$repo
 host=github.com
@@ -45,6 +44,112 @@ cfg=$(ssh -G "git@$host")
 grep -Exq 'hostname (github\.com|ssh\.github\.com)' <<< "$cfg" || fail "Host SSH"
 echo "Destino efetivo | $canonical"
 
+# A lista NUL preserva espaços. Nunca usar worktree remove, unlock ou reset.
+# Prévia exata e cópia privada antes de podar apenas os registros ausentes.
+worktrees(){
+    command -v python3 >/dev/null || fail "WORKTREE | Python 3 indisponivel"
+    python3 -I - "$dir" "$1" <<'PY'
+import os, shutil, subprocess as sp, sys
+from pathlib import Path
+
+out, phase = Path(sys.argv[1]), sys.argv[2]
+root = Path.cwd()
+registry = root / '.git' / 'worktrees'
+first = phase == 'antes'
+def need(ok, msg):
+    if not ok:
+        sys.exit('ERRO | WORKTREE | ' + msg)
+def git(*args):
+    p = sp.run(['git','--no-optional-locks',*map(str,args)], stdout=sp.PIPE, stderr=sp.STDOUT)
+    need(p.returncode == 0, 'consulta Git falhou: ' + ascii(os.fsdecode(p.stdout[:300])))
+    return p.stdout
+def exists(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+def inventory():
+    return git('worktree','list','--porcelain','-z','--expire=now')
+def fields(block):
+    return dict(os.fsdecode(x).partition(' ')[::2] for x in block.split(b'\0'))
+def preview():
+    return git('worktree','prune','--dry-run','--verbose','--expire=now')
+def inspect(report=False):
+    data = inventory()
+    (out / ('worktrees-' + phase + '.nul')).write_bytes(data)
+    rows = [fields(block) for block in data.split(b'\0\0') if block]
+    need(rows and rows[0].get('worktree') == str(root), 'raiz divergente')
+    if report:
+        print('WORKTREES ANTES | total=' + str(len(rows)), flush=True)
+        for row in rows:
+            print('WORKTREE |', ascii(row.get('worktree')), '|', row.get('HEAD','?'),
+                  '|', ascii(row.get('branch','detached')),
+                  '|', ','.join(k for k in ('locked','prunable','bare') if k in row) or 'registrada', flush=True)
+    admins = {}
+    if exists(registry):
+        need(registry.is_dir() and not registry.is_symlink(), 'registro invalido')
+        for admin in registry.iterdir():
+            need(admin.is_dir() and not admin.is_symlink(), 'entrada invalida ' + ascii(admin.name))
+            meta = admin / 'gitdir'
+            need(meta.is_file() and not meta.is_symlink(), 'gitdir invalido ' + ascii(admin.name))
+            loc = Path(os.fsdecode(meta.read_bytes().rstrip(b'\n')))
+            need(loc.is_absolute() and loc.name == '.git' and loc.parent not in admins,
+                 'destino ambiguo ' + ascii(loc))
+            admins[loc.parent] = admin
+    stale = {}
+    for row in rows[1:]:
+        path = Path(row['worktree'])
+        label = ascii(str(path)) + ' | ' + ascii(row.get('branch','detached'))
+        admin = admins.pop(path, None)
+        need(admin and 'HEAD' in row and 'bare' not in row, 'registro inconsistente: ' + label)
+        need('locked' not in row and not exists(admin/'locked'), 'bloqueada, preservada: ' + label)
+        busy = ('MERGE_HEAD','rebase-apply','rebase-merge','CHERRY_PICK_HEAD','REVERT_HEAD',
+                'sequencer','BISECT_START','BISECT_LOG','index.lock','HEAD.lock','AUTO_MERGE')
+        need(not any(exists(admin/k) for k in busy), 'operacao pendente: ' + label)
+        need(path.resolve() == path, 'link ou caminho ambiguo: ' + label)
+        if exists(path):
+            need('prunable' not in row and (path/'.git').is_file() and not (path/'.git').is_symlink(),
+                 'diretorio existente com vinculo incompleto: ' + label)
+            need(git('-C',path,'rev-parse','--absolute-git-dir').rstrip(b'\n') == os.fsencode(admin),
+                 'vinculo divergente: ' + label)
+            need('detached' in row and 'branch' not in row, 'branch em uso, preservada: ' + label)
+            need(not git('-C',path,'status','--porcelain','-uall'), 'alteracoes locais, preservada: ' + label)
+            if report:
+                print('WORKTREE | detached limpa preservada |', ascii(str(path)), flush=True)
+            continue
+        need(first and 'prunable' in row, 'ausente sem autorizacao de prune: ' + label)
+        need((admin/'index').is_file() and not (admin/'index').is_symlink(),
+             'indice ausente ou invalido: ' + label)
+        staged = sp.run(['git','--no-optional-locks','--git-dir='+str(admin),'--work-tree='+str(root),
+                         'diff','--no-ext-diff','--quiet','--cached','HEAD','--'])
+        need(staged.returncode == 0, 'indice divergente ou com alteracoes: ' + label)
+        stale[admin] = path
+    need(not admins, 'registros ocultos ou incompletos: ' + ascii(list(admins)))
+    plan = preview()
+    expected = [b'Removing worktrees/' + os.fsencode(a.name) +
+                b': gitdir file points to non-existent location' for a in stale]
+    need(sorted(plan.splitlines()) == sorted(expected), 'previa do prune inesperada: ' + ascii(plan))
+    return data, stale, plan
+data, stale, plan = inspect(first)
+if stale:
+    saved = out / 'metadados-worktrees'
+    saved.mkdir(mode=0o700)
+    for admin, path in stale.items():
+        shutil.copytree(admin, saved/admin.name, symlinks=True)
+        print('WORKTREE | registro obsoleto |', ascii(str(path)), flush=True)
+    print('BACKUP_WORKTREES=' + str(saved), flush=True)
+    need(inspect() == (data,stale,plan), 'inventario mudou antes do prune')
+    result = git('worktree','prune','--verbose','--expire=now')
+    need(sorted(result.splitlines()) == sorted(plan.splitlines()), 'prune divergente')
+    need(all(not exists(a) for a in stale) and not preview(), 'prune incompleto')
+if first:
+    print('WORKTREES | registros obsoletos removidos=' + str(len(stale)), flush=True)
+else:
+    print('WORKTREES OK | ' + phase, flush=True)
+PY
+}
+
 clean(){
     local changes
     changes=$(git status --porcelain -uall) || fail Status
@@ -58,7 +163,7 @@ check(){
 clean
 old=$(git rev-parse HEAD)
 echo "HEAD_INICIAL=$old"
-[[ $old == "$previous" || $old == "$target" ]] || fail "HEAD inesperado"
+[[ $old == "$previous" || $old == "$revision" || $old == "$target" ]] || fail "HEAD inesperado"
 dir=$(mktemp -d "$HOME/.muse-quati-022.XXXXXXXX")
 echo "INVENTARIO=$dir"
 echo "LOCAIS ANTES"
@@ -103,9 +208,11 @@ done < "$dir/remotas"
 
 [[ ${#drop[@]} == 21 || ${#drop[@]} == 0 ]] || fail "Inventario parcial"
 echo "BRANCHES REMOTAS PARA EXCLUIR=${#drop[@]}"
-git fetch --no-tags --no-prune --no-recurse-submodules origin "$main:$tracking"
+git fetch --no-auto-maintenance --no-tags --no-prune --no-recurse-submodules origin "$main:$tracking"
 [[ $(git rev-parse "$tracking") == "$target" ]] || fail "Fetch divergente"
-[[ $(git rev-list --parents -1 "$target") == "$target $previous" ]] || fail "Commit pai"
+[[ $(git rev-list --parents -1 "$revision") == "$revision $previous" ]] || fail "Base da revisao"
+[[ $(git rev-list --parents -1 "$target") == "$target $revision" ]] || fail "Commit pai"
+[[ $(git diff --no-renames --name-status "$revision" "$target") == $'M\tops/main.php' ]] || fail "Revisao fora do script"
 [[ $(git diff --no-renames --name-status "$previous" "$target") == $'A\tops/main.php' ]] || fail "Mudanca fora do script"
 git diff --check "$previous" "$target"
 while read -r oid ref; do
@@ -116,6 +223,8 @@ while read -r oid ref; do
            echo "MESCLADA | $ref" ;;
     esac
 done < "$dir/remotas"
+worktrees antes
+worktrees pre-checkout
 [[ $(git rev-parse HEAD) == "$old" ]] || fail "HEAD mudou"
 clean
 # Evitar checkout intermediário da antiga versão de main.
@@ -201,6 +310,7 @@ while read -r oid ref; do
 done < "$dir/locais"
 check
 git ls-remote --heads origin | sort -k2 | cmp -s - "$dir/remotas" || fail "Inventario remoto mudou"
+worktrees pre-push
 if (( ${#drop[@]} )); then
     git push --atomic --no-follow-tags "${lease[@]}" origin "${drop[@]}" || fail "Limpeza remota recusada"
 fi
@@ -208,6 +318,7 @@ echo "GITHUB DEPOIS"
 git ls-remote --heads origin | tee "$dir/final"
 [[ $(cat "$dir/final") == "$only" ]] || fail "GitHub divergente"
 check
+worktrees pre-exclusao-local
 if [[ -s $dir/excluir ]]; then
     git update-ref --no-deref --stdin < "$dir/excluir"
 fi
@@ -226,6 +337,7 @@ echo "LOCAIS DEPOIS"
 git show-ref --heads
 [[ $(git for-each-ref --format='%(refname)' refs/heads/) == "$main" ]] || fail "Branches locais restantes"
 git branch -r
+worktrees final
 git ls-remote --heads origin | cmp -s - "$dir/final" || fail "Main mudou"
 web
 check
